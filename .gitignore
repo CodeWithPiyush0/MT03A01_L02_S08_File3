@@ -1,0 +1,32 @@
+# Dev-only material - kept on disk, not in the repo (and not served by Vercel)
+
+# SME feedback decks, the review deck, and the SME's G2 mock-up
+*.pptx
+mockup_325_plus_218.png
+
+# the v1 build kept as a local backup (incl. the 29 replaced voice clips) and the review screenshots (they are in the review .pptx)
+# ...except the two files the build scripts read: tools/build_card_r1.py and tools/build_vo_manifest_r1.py start from them
+_archive_v1/*
+!_archive_v1/card.json
+!_archive_v1/MT03A01_L02_S08_VO_manifest.xlsx
+_review_shots/
+
+# tool outputs that are not part of the game
+_build_report.json
+
+# secrets and the Vercel CLI link folder (machine-specific)
+.env
+.env.*
+.vercel/
+
+# Office lock files, OS files
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python / Node tooling leftovers
+__pycache__/
+*.pyc
+node_modules/

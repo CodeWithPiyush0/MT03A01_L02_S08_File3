@@ -1,0 +1,1066 @@
+{
+  "version": "0.1",
+  "skill_code": "MT03A01_L02_S08",
+  "lo_code": "MT03A01_L02",
+  "grade": "G3",
+  "attribute": "A01",
+  "skill_type": "CORE",
+  "part_label": "",
+  "theme": "toybox",
+  "title": {
+    "hi": "जोड़ और घटाव का संबंध",
+    "en": "Inverse Relationship of Addition & Subtraction"
+  },
+  "landing_hero": {
+    "kind": "image",
+    "src": "assets/hto_hero.webp"
+  },
+  "skill_description_hi": "जोड़ और घटाव के बीच के उलटे (व्युत्क्रम) संबंध को पहचानता है और उसका उपयोग करके घटाव की जाँच जोड़ से करता है।",
+  "phase_distribution": {
+    "tutorial": 3,
+    "guided": 4,
+    "practice": 7
+  },
+  "scaffold_rules": {
+    "nudge_timeout_ms": {
+      "tutorial": 7000,
+      "guided": 7000,
+      "practice": 7000,
+      "independent": 7000
+    },
+    "max_attempts": 3
+  },
+  "signals_expected": [
+    "slide_entered",
+    "slide_completed",
+    "hto_inv_demo_done",
+    "hto_family_demo_done",
+    "mcq_correct",
+    "hto_inv_checked",
+    "hto_check_solved",
+    "mastery_score",
+    "lesson_completed"
+  ],
+  "slides": [
+    {
+      "id": "T1",
+      "phase": "tutorial",
+      "eis": "enactive",
+      "type": "HTO_INV",
+      "prompt_hi": "हटाया, फिर वापस रखा",
+      "audio": {
+        "intro": "vo_t1_intro",
+        "sub": "vo_t1_sub",
+        "take": "vo_t1_take",
+        "left": "vo_t1_left",
+        "predict": "vo_t1_predict",
+        "back": "vo_t1_back",
+        "add_o": "vo_t1_add_o",
+        "add_t": "vo_t1_add_t",
+        "add_h": "vo_t1_add_h",
+        "match": "vo_t1_match",
+        "rule": "vo_t1_rule"
+      },
+      "data": {
+        "a": 245,
+        "b": 123,
+        "mode": "tut",
+        "start": "do",
+        "cues": {
+          "take": [
+            0.0,
+            0.288,
+            0.538
+          ],
+          "back": [
+            0.329,
+            0.622
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "T2",
+      "phase": "tutorial",
+      "eis": "iconic",
+      "type": "HTO_INV",
+      "prompt_hi": "जोड़कर घटाव की जाँच",
+      "audio": {
+        "intro": "vo_t2_intro",
+        "why": "vo_t2_why",
+        "back": "vo_t2_back",
+        "add_o": "vo_t2_add_o",
+        "carry_o": "vo_t2_carry_o",
+        "add_t": "vo_t2_add_t",
+        "add_h": "vo_t2_add_h",
+        "match": "vo_t2_match",
+        "rule": "vo_t2_rule"
+      },
+      "data": {
+        "a": 362,
+        "b": 145,
+        "mode": "tut",
+        "start": "done",
+        "cues": {
+          "intro": [
+            0.277,
+            0.506,
+            0.807
+          ],
+          "back": [
+            0.0,
+            0.385
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "T3",
+      "phase": "tutorial",
+      "eis": "iconic",
+      "type": "HTO_FAMILY",
+      "prompt_hi": "तीन संख्याओं का परिवार",
+      "audio": {
+        "intro": "vo_t3_intro",
+        "whole": "vo_t3_whole",
+        "add1": "vo_t3_add1",
+        "add2": "vo_t3_add2",
+        "sub1": "vo_t3_sub1",
+        "sub2": "vo_t3_sub2",
+        "rule": "vo_t3_rule"
+      },
+      "data": {
+        "whole": 362,
+        "p1": 217,
+        "p2": 145,
+        "cues": {
+          "intro": [
+            0.0,
+            0.173,
+            0.373
+          ],
+          "add1": [
+            0.0,
+            0.296,
+            0.778
+          ],
+          "add2": [
+            0.0,
+            0.333,
+            0.789
+          ],
+          "sub1": [
+            0.0,
+            0.317,
+            0.8
+          ],
+          "sub2": [
+            0.048,
+            0.349,
+            0.762
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "G1",
+      "phase": "guided",
+      "eis": "enactive",
+      "type": "HTO_INV",
+      "prompt_hi": "हटाइए, फिर वापस रखकर देखिए।",
+      "audio": {
+        "intro": "vo_g1_intro",
+        "sub": "vo_g1_sub",
+        "take_o": "vo_g1_take_o",
+        "take_t": "vo_g1_take_t",
+        "take_h": "vo_g1_take_h",
+        "left": "vo_g1_left",
+        "ask": "vo_g1_ask",
+        "hint1": "vo_g1_hint1",
+        "hint2": "vo_g1_hint2",
+        "reveal": "vo_g1_reveal",
+        "yes": "vo_g1_yes",
+        "back": "vo_g1_back",
+        "add_o": "vo_g1_add_o",
+        "add_t": "vo_g1_add_t",
+        "add_h": "vo_g1_add_h",
+        "match": "vo_g1_match",
+        "correct": "vo_g1_correct",
+        "correct_late": "vo_g1_correct_late",
+        "idle_take": "vo_iv_idle_take",
+        "idle_back": "vo_iv_idle_back",
+        "tap_o": "vo_iv_tap_o",
+        "tap_t": "vo_iv_tap_t",
+        "tap_h": "vo_iv_tap_h"
+      },
+      "data": {
+        "a": 437,
+        "b": 215,
+        "mode": "guided",
+        "start": "do",
+        "ask": "predict",
+        "options": [
+          437,
+          222,
+          652
+        ],
+        "cues": {
+          "back": [
+            0.0,
+            0.453
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "G2",
+      "phase": "guided",
+      "eis": "iconic",
+      "type": "HTO_INV",
+      "prompt_hi": "जोड़कर जाँचिए।",
+      "audio": {
+        "intro": "vo_g2_intro",
+        "back": "vo_g2_back",
+        "h2": "vo_g2_h2",
+        "reveal": "vo_g2_reveal",
+        "match": "vo_g2_match",
+        "correct": "vo_g2_correct",
+        "correct_late": "vo_g2_correct_late",
+        "ask": "vo_iv_ask_sum",
+        "order": "vo_iv_add_order"
+      },
+      "data": {
+        "a": 543,
+        "b": 218,
+        "mode": "guided",
+        "start": "done",
+        "ask": "sum",
+        "options": [
+          543,
+          533,
+          107
+        ],
+        "cues": {
+          "intro": [
+            0.264,
+            0.54,
+            0.793
+          ],
+          "back": [
+            0.179,
+            0.582
+          ],
+          "h2": [
+            0.0,
+            0.223,
+            0.562,
+            0.786
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "G3",
+      "phase": "guided",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "सही जाँच चुनिए।",
+      "audio": {
+        "intro": "vo_g3_intro",
+        "ask": "vo_g3_ask",
+        "hint1": "vo_g3_hint1",
+        "hint2": "vo_g3_hint2",
+        "reveal": "vo_g3_reveal",
+        "sum": "vo_g3_sum",
+        "correct": "vo_g3_correct",
+        "correct_late": "vo_g3_correct_late"
+      },
+      "data": {
+        "kind": "pick",
+        "a": 614,
+        "b": 238,
+        "given": 376,
+        "options": [
+          "376+238",
+          "614+238",
+          "614+376"
+        ],
+        "cues": {
+          "intro": [
+            0.277,
+            0.494,
+            0.771
+          ],
+          "sum": [
+            0.36,
+            0.48,
+            0.6
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "G4",
+      "phase": "guided",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "जाँचिए: उत्तर सही है या गलत?",
+      "audio": {
+        "intro": "vo_g4_intro",
+        "h2": "vo_g4_h2",
+        "cmp": "vo_g4_cmp",
+        "stamp_reveal": "vo_g4_stamp_reveal",
+        "end": "vo_g4_end",
+        "back": "vo_g4_back",
+        "reveal": "vo_g4_reveal",
+        "stamp_hint": "vo_iv_stamp_hint",
+        "ask": "vo_iv_ask_sum",
+        "order": "vo_iv_add_order",
+        "stamp_ask": "vo_iv_stamp_ask"
+      },
+      "data": {
+        "kind": "record",
+        "a": 452,
+        "b": 237,
+        "given": 225,
+        "answer": "mcq",
+        "cues": {
+          "intro": [
+            0.248,
+            0.416,
+            0.619
+          ],
+          "h2": [
+            0.0,
+            0.525,
+            0.778
+          ],
+          "fix": 0.584,
+          "back": [
+            0.0,
+            0.481
+          ]
+        },
+        "options": [
+          462,
+          452,
+          352
+        ],
+        "form": "h"
+      }
+    },
+    {
+      "id": "P1",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
+      "audio": {
+        "intro": "vo_p1_intro",
+        "h2": "vo_p1_h2",
+        "cmp": "vo_p1_cmp",
+        "stamp_reveal": "vo_p1_stamp_reveal",
+        "end": "vo_p1_end",
+        "ask_type": "vo_iv_ask_type",
+        "keys": "vo_iv_keys",
+        "great": "vo_iv_great",
+        "stamp_hint": "vo_iv_stamp_hint",
+        "back": "vo_iv_pr_back",
+        "order": "vo_iv_add_order",
+        "stamp_ask": "vo_iv_stamp_ask_pr"
+      },
+      "data": {
+        "kind": "record",
+        "a": 586,
+        "b": 243,
+        "given": 343,
+        "answer": "type",
+        "cues": {
+          "intro": [
+            0.189,
+            0.441,
+            0.606
+          ],
+          "h2": [
+            0.0,
+            0.324,
+            0.647
+          ],
+          "fix": 0.55,
+          "back": [
+            0.317,
+            0.61
+          ]
+        },
+        "story": true,
+        "labels": {
+          "L": [
+            "शुरू में",
+            "भेजे",
+            "बचे"
+          ],
+          "R": [
+            "बचे",
+            "भेजे",
+            "जोड़"
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "P2",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
+      "audio": {
+        "intro": "vo_p2_intro",
+        "h2": "vo_p2_h2",
+        "cmp": "vo_p2_cmp",
+        "stamp_reveal": "vo_p2_stamp_reveal",
+        "end": "vo_p2_end",
+        "ask_type": "vo_iv_ask_type",
+        "keys": "vo_iv_keys",
+        "great": "vo_iv_great",
+        "stamp_hint": "vo_iv_stamp_hint",
+        "back": "vo_iv_pr_back",
+        "order": "vo_iv_add_order",
+        "stamp_ask": "vo_iv_stamp_ask_pr"
+      },
+      "data": {
+        "kind": "record",
+        "a": 471,
+        "b": 156,
+        "given": 325,
+        "answer": "type",
+        "cues": {
+          "intro": [
+            0.148,
+            0.457,
+            0.679
+          ],
+          "h2": [
+            0.0,
+            0.52,
+            0.775
+          ],
+          "fix": 0.495,
+          "back": [
+            0.317,
+            0.61
+          ]
+        },
+        "story": true,
+        "labels": {
+          "L": [
+            "शुरू में",
+            "भेजे",
+            "बचे"
+          ],
+          "R": [
+            "बचे",
+            "भेजे",
+            "जोड़"
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "P3",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
+      "audio": {
+        "intro": "vo_p3_intro",
+        "h2": "vo_p3_h2",
+        "cmp": "vo_p3_cmp",
+        "stamp_reveal": "vo_p3_stamp_reveal",
+        "end": "vo_p3_end",
+        "ask_type": "vo_iv_ask_type",
+        "keys": "vo_iv_keys",
+        "great": "vo_iv_great",
+        "stamp_hint": "vo_iv_stamp_hint",
+        "back": "vo_iv_pr_back",
+        "order": "vo_iv_add_order",
+        "stamp_ask": "vo_iv_stamp_ask_pr"
+      },
+      "data": {
+        "kind": "record",
+        "a": 730,
+        "b": 384,
+        "given": 346,
+        "answer": "type",
+        "cues": {
+          "intro": [
+            0.167,
+            0.458,
+            0.736
+          ],
+          "h2": [
+            0.0,
+            0.375,
+            0.794
+          ],
+          "fix": 0.55,
+          "back": [
+            0.317,
+            0.61
+          ]
+        },
+        "story": true,
+        "labels": {
+          "L": [
+            "शुरू में",
+            "भेजे",
+            "बचे"
+          ],
+          "R": [
+            "बचे",
+            "भेजे",
+            "जोड़"
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "P4",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "जोड़ देखकर बताइए: कितने बचे?",
+      "audio": {
+        "intro": "vo_p4_intro",
+        "prompt": "vo_p4_prompt",
+        "hint1": "vo_p4_hint1",
+        "hint2": "vo_p4_hint2",
+        "reveal": "vo_p4_reveal",
+        "correct": "vo_p4_correct",
+        "correct_late": "vo_p4_correct_late"
+      },
+      "data": {
+        "kind": "fact",
+        "a": 423,
+        "p1": 248,
+        "p2": 175,
+        "options": [
+          248,
+          175,
+          598
+        ],
+        "story": true,
+        "labels": {
+          "L": [
+            "लाल",
+            "नीले",
+            "कुल"
+          ],
+          "R": [
+            "कुल",
+            "भेजे",
+            "बचे"
+          ]
+        },
+        "tags": {
+          "L": "क्योंकि",
+          "R": "इसलिए"
+        },
+        "cues": {
+          "intro": [
+            0.097,
+            0.311,
+            0.583,
+            0.835
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "P5",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "मिटी हुई संख्या जोड़कर पता कीजिए।",
+      "audio": {
+        "intro": "vo_p5_intro",
+        "back": "vo_p5_back",
+        "h2": "vo_p5_h2",
+        "end": "vo_p5_end",
+        "ask_type": "vo_iv_ask_type",
+        "keys": "vo_iv_keys",
+        "great": "vo_iv_great",
+        "order": "vo_iv_add_order"
+      },
+      "data": {
+        "kind": "start",
+        "a": 405,
+        "b": 258,
+        "given": 147,
+        "answer": "type",
+        "story": true,
+        "labels": {
+          "L": [
+            "शुरू में",
+            "भेजे",
+            "बचे"
+          ],
+          "R": [
+            "बचे",
+            "भेजे",
+            "शुरू में"
+          ]
+        },
+        "cues": {
+          "intro": [
+            0.242,
+            0.427,
+            0.589
+          ],
+          "back": [
+            0.482,
+            0.714
+          ],
+          "h2": [
+            0.0,
+            0.388,
+            0.813
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "P6",
+      "phase": "practice",
+      "eis": "symbolic",
+      "type": "HTO_CHECK",
+      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
+      "audio": {
+        "intro": "vo_p6_intro",
+        "h2": "vo_p6_h2",
+        "cmp": "vo_p6_cmp",
+        "stamp_reveal": "vo_p6_stamp_reveal",
+        "end": "vo_p6_end",
+        "ask_type": "vo_iv_ask_type",
+        "keys": "vo_iv_keys",
+        "great": "vo_iv_great",
+        "stamp_hint": "vo_iv_stamp_hint",
+        "back": "vo_iv_pr_back",
+        "order": "vo_iv_add_order",
+        "stamp_ask": "vo_iv_stamp_ask_pr"
+      },
+      "data": {
+        "kind": "record",
+        "a": 905,
+        "b": 467,
+        "given": 438,
+        "answer": "type",
+        "cues": {
+          "intro": [
+            0.183,
+            0.479,
+            0.746
+          ],
+          "h2": [
+            0.0,
+            0.391,
+            0.804
+          ],
+          "fix": 0.55,
+          "back": [
+            0.317,
+            0.61
+          ]
+        },
+        "story": true,
+        "labels": {
+          "L": [
+            "शुरू में",
+            "भेजे",
+            "बचे"
+          ],
+          "R": [
+            "बचे",
+            "भेजे",
+            "जोड़"
+          ]
+        },
+        "form": "h"
+      }
+    },
+    {
+      "id": "CEL",
+      "phase": "practice",
+      "eis": "enactive",
+      "type": "CELEBRATION",
+      "prompt_hi": "",
+      "audio": {
+        "prompt": "vo_cel"
+      },
+      "data": {}
+    }
+  ],
+  "end_anim": {
+    "base": "assets/celebration/",
+    "vo": "vo_cel",
+    "meta": {
+      "cols": 6,
+      "frames": 36,
+      "fw": 329,
+      "fh": 440,
+      "shabaash": {
+        "src": "cel_shabaash.webp",
+        "pre": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "word": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "post": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ]
+      },
+      "talk": {
+        "src": "cel_talk.webp",
+        "open": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6,
+          8,
+          9,
+          10,
+          11,
+          15,
+          16,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          28,
+          29,
+          30,
+          31,
+          32
+        ]
+      },
+      "idle": {
+        "src": "cel_idle.webp",
+        "loop": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ]
+      }
+    },
+    "track": {
+      "bits": "000000000000110000111100000011110000001100000111100000001111000000000000000000110000110000001111111111111111110001111100000011100000000000000000",
+      "step_ms": 25,
+      "ms": 3611
+    }
+  },
+  "assets": {
+    "audio_ext": "ogg",
+    "img_ext": "webp",
+    "audio": {
+      "vo_t1_intro": "assets/voiceover/vo_t1_intro.ogg",
+      "vo_t1_sub": "assets/voiceover/vo_t1_sub.ogg",
+      "vo_t1_take": "assets/voiceover/vo_t1_take.ogg",
+      "vo_t1_left": "assets/voiceover/vo_t1_left.ogg",
+      "vo_t1_predict": "assets/voiceover/vo_t1_predict.ogg",
+      "vo_t1_back": "assets/voiceover/vo_t1_back.ogg",
+      "vo_t1_add_o": "assets/voiceover/vo_t1_add_o.ogg",
+      "vo_t1_add_t": "assets/voiceover/vo_t1_add_t.ogg",
+      "vo_t1_add_h": "assets/voiceover/vo_t1_add_h.ogg",
+      "vo_t1_match": "assets/voiceover/vo_t1_match.ogg",
+      "vo_t1_rule": "assets/voiceover/vo_t1_rule.ogg",
+      "vo_t2_intro": "assets/voiceover/vo_t2_intro.ogg",
+      "vo_t2_why": "assets/voiceover/vo_t2_why.ogg",
+      "vo_t2_back": "assets/voiceover/vo_t2_back.ogg",
+      "vo_t2_add_o": "assets/voiceover/vo_t2_add_o.ogg",
+      "vo_t2_carry_o": "assets/voiceover/vo_t2_carry_o.ogg",
+      "vo_t2_add_t": "assets/voiceover/vo_t2_add_t.ogg",
+      "vo_t2_add_h": "assets/voiceover/vo_t2_add_h.ogg",
+      "vo_t2_match": "assets/voiceover/vo_t2_match.ogg",
+      "vo_t2_rule": "assets/voiceover/vo_t2_rule.ogg",
+      "vo_t3_intro": "assets/voiceover/vo_t3_intro.ogg",
+      "vo_t3_whole": "assets/voiceover/vo_t3_whole.ogg",
+      "vo_t3_add1": "assets/voiceover/vo_t3_add1.ogg",
+      "vo_t3_add2": "assets/voiceover/vo_t3_add2.ogg",
+      "vo_t3_sub1": "assets/voiceover/vo_t3_sub1.ogg",
+      "vo_t3_sub2": "assets/voiceover/vo_t3_sub2.ogg",
+      "vo_t3_rule": "assets/voiceover/vo_t3_rule.ogg",
+      "vo_g1_intro": "assets/voiceover/vo_g1_intro.ogg",
+      "vo_g1_sub": "assets/voiceover/vo_g1_sub.ogg",
+      "vo_g1_take_o": "assets/voiceover/vo_g1_take_o.ogg",
+      "vo_g1_take_t": "assets/voiceover/vo_g1_take_t.ogg",
+      "vo_g1_take_h": "assets/voiceover/vo_g1_take_h.ogg",
+      "vo_g1_left": "assets/voiceover/vo_g1_left.ogg",
+      "vo_g1_ask": "assets/voiceover/vo_g1_ask.ogg",
+      "vo_g1_hint1": "assets/voiceover/vo_g1_hint1.ogg",
+      "vo_g1_hint2": "assets/voiceover/vo_g1_hint2.ogg",
+      "vo_g1_reveal": "assets/voiceover/vo_g1_reveal.ogg",
+      "vo_g1_yes": "assets/voiceover/vo_g1_yes.ogg",
+      "vo_g1_back": "assets/voiceover/vo_g1_back.ogg",
+      "vo_g1_add_o": "assets/voiceover/vo_g1_add_o.ogg",
+      "vo_g1_add_t": "assets/voiceover/vo_g1_add_t.ogg",
+      "vo_g1_add_h": "assets/voiceover/vo_g1_add_h.ogg",
+      "vo_g1_match": "assets/voiceover/vo_g1_match.ogg",
+      "vo_g1_correct": "assets/voiceover/vo_g1_correct.ogg",
+      "vo_g1_correct_late": "assets/voiceover/vo_g1_correct_late.ogg",
+      "vo_iv_idle_take": "assets/voiceover/vo_iv_idle_take.ogg",
+      "vo_iv_idle_back": "assets/voiceover/vo_iv_idle_back.ogg",
+      "vo_iv_tap_o": "assets/voiceover/vo_iv_tap_o.ogg",
+      "vo_iv_tap_t": "assets/voiceover/vo_iv_tap_t.ogg",
+      "vo_iv_tap_h": "assets/voiceover/vo_iv_tap_h.ogg",
+      "vo_g2_intro": "assets/voiceover/vo_g2_intro.ogg",
+      "vo_g2_back": "assets/voiceover/vo_g2_back.ogg",
+      "vo_g2_h2": "assets/voiceover/vo_g2_h2.ogg",
+      "vo_g2_reveal": "assets/voiceover/vo_g2_reveal.ogg",
+      "vo_g2_match": "assets/voiceover/vo_g2_match.ogg",
+      "vo_g2_correct": "assets/voiceover/vo_g2_correct.ogg",
+      "vo_g2_correct_late": "assets/voiceover/vo_g2_correct_late.ogg",
+      "vo_iv_ask_sum": "assets/voiceover/vo_iv_ask_sum.ogg",
+      "vo_iv_add_order": "assets/voiceover/vo_iv_add_order.ogg",
+      "vo_g3_intro": "assets/voiceover/vo_g3_intro.ogg",
+      "vo_g3_ask": "assets/voiceover/vo_g3_ask.ogg",
+      "vo_g3_hint1": "assets/voiceover/vo_g3_hint1.ogg",
+      "vo_g3_hint2": "assets/voiceover/vo_g3_hint2.ogg",
+      "vo_g3_reveal": "assets/voiceover/vo_g3_reveal.ogg",
+      "vo_g3_sum": "assets/voiceover/vo_g3_sum.ogg",
+      "vo_g3_correct": "assets/voiceover/vo_g3_correct.ogg",
+      "vo_g3_correct_late": "assets/voiceover/vo_g3_correct_late.ogg",
+      "vo_g4_intro": "assets/voiceover/vo_g4_intro.ogg",
+      "vo_g4_h2": "assets/voiceover/vo_g4_h2.ogg",
+      "vo_g4_cmp": "assets/voiceover/vo_g4_cmp.ogg",
+      "vo_g4_stamp_reveal": "assets/voiceover/vo_g4_stamp_reveal.ogg",
+      "vo_g4_end": "assets/voiceover/vo_g4_end.ogg",
+      "vo_g4_back": "assets/voiceover/vo_g4_back.ogg",
+      "vo_g4_reveal": "assets/voiceover/vo_g4_reveal.ogg",
+      "vo_iv_stamp_hint": "assets/voiceover/vo_iv_stamp_hint.ogg",
+      "vo_iv_stamp_ask": "assets/voiceover/vo_iv_stamp_ask.ogg",
+      "vo_p1_intro": "assets/voiceover/vo_p1_intro.ogg",
+      "vo_p1_h2": "assets/voiceover/vo_p1_h2.ogg",
+      "vo_p1_cmp": "assets/voiceover/vo_p1_cmp.ogg",
+      "vo_p1_stamp_reveal": "assets/voiceover/vo_p1_stamp_reveal.ogg",
+      "vo_p1_end": "assets/voiceover/vo_p1_end.ogg",
+      "vo_iv_ask_type": "assets/voiceover/vo_iv_ask_type.ogg",
+      "vo_iv_keys": "assets/voiceover/vo_iv_keys.ogg",
+      "vo_iv_great": "assets/voiceover/vo_iv_great.ogg",
+      "vo_iv_pr_back": "assets/voiceover/vo_iv_pr_back.ogg",
+      "vo_iv_stamp_ask_pr": "assets/voiceover/vo_iv_stamp_ask_pr.ogg",
+      "vo_p2_intro": "assets/voiceover/vo_p2_intro.ogg",
+      "vo_p2_h2": "assets/voiceover/vo_p2_h2.ogg",
+      "vo_p2_cmp": "assets/voiceover/vo_p2_cmp.ogg",
+      "vo_p2_stamp_reveal": "assets/voiceover/vo_p2_stamp_reveal.ogg",
+      "vo_p2_end": "assets/voiceover/vo_p2_end.ogg",
+      "vo_p3_intro": "assets/voiceover/vo_p3_intro.ogg",
+      "vo_p3_h2": "assets/voiceover/vo_p3_h2.ogg",
+      "vo_p3_cmp": "assets/voiceover/vo_p3_cmp.ogg",
+      "vo_p3_stamp_reveal": "assets/voiceover/vo_p3_stamp_reveal.ogg",
+      "vo_p3_end": "assets/voiceover/vo_p3_end.ogg",
+      "vo_p4_intro": "assets/voiceover/vo_p4_intro.ogg",
+      "vo_p4_prompt": "assets/voiceover/vo_p4_prompt.ogg",
+      "vo_p4_hint1": "assets/voiceover/vo_p4_hint1.ogg",
+      "vo_p4_hint2": "assets/voiceover/vo_p4_hint2.ogg",
+      "vo_p4_reveal": "assets/voiceover/vo_p4_reveal.ogg",
+      "vo_p4_correct": "assets/voiceover/vo_p4_correct.ogg",
+      "vo_p4_correct_late": "assets/voiceover/vo_p4_correct_late.ogg",
+      "vo_p5_intro": "assets/voiceover/vo_p5_intro.ogg",
+      "vo_p5_back": "assets/voiceover/vo_p5_back.ogg",
+      "vo_p5_h2": "assets/voiceover/vo_p5_h2.ogg",
+      "vo_p5_end": "assets/voiceover/vo_p5_end.ogg",
+      "vo_p6_intro": "assets/voiceover/vo_p6_intro.ogg",
+      "vo_p6_h2": "assets/voiceover/vo_p6_h2.ogg",
+      "vo_p6_cmp": "assets/voiceover/vo_p6_cmp.ogg",
+      "vo_p6_stamp_reveal": "assets/voiceover/vo_p6_stamp_reveal.ogg",
+      "vo_p6_end": "assets/voiceover/vo_p6_end.ogg",
+      "vo_cel": "assets/voiceover/vo_cel.ogg",
+      "vo_landing": "assets/voiceover/vo_landing.ogg",
+      "vo_pt_tutorial": "assets/voiceover/vo_pt_tutorial.ogg",
+      "vo_pt_guided": "assets/voiceover/vo_pt_guided.ogg",
+      "vo_pt_practice": "assets/voiceover/vo_pt_practice.ogg"
+    },
+    "audio_text": {
+      "vo_t1_intro": "देखिए, ये दो सौ पैंतालीस ब्लॉक हैं।",
+      "vo_t1_sub": "इनमें से एक सौ तेईस हटाते हैं।",
+      "vo_t1_take": "पहले तीन इकाई, फिर दो दहाई, फिर एक सैकड़ा हटाते हैं।",
+      "vo_t1_left": "बचे एक सौ बाईस।",
+      "vo_t1_predict": "अब सोचिए — हटाए हुए एक सौ तेईस अगर वापस रख दें, तो कितने हो जाएँगे?",
+      "vo_t1_back": "चलिए, वापस रखकर देखते हैं। बचे हुए एक सौ बाईस में, हटाए हुए एक सौ तेईस जोड़ते हैं।",
+      "vo_t1_add_o": "इकाई: दो और तीन, पाँच।",
+      "vo_t1_add_t": "दहाई: दो और दो, चार।",
+      "vo_t1_add_h": "सैकड़ा: एक और एक, दो।",
+      "vo_t1_match": "फिर से दो सौ पैंतालीस! वही संख्या, जिससे हमने शुरू किया था।",
+      "vo_t1_rule": "घटाने पर जो बचता है, उसमें हटाई हुई संख्या जोड़ें, तो शुरू की संख्या वापस मिल जाती है।",
+      "vo_t2_intro": "यह घटाव हल हो चुका है। तीन सौ बासठ में से एक सौ पैंतालीस हटाने पर, दो सौ सत्रह बचे।",
+      "vo_t2_why": "क्या यह उत्तर सही है? जोड़कर जाँच करते हैं।",
+      "vo_t2_back": "बचे हुए दो सौ सत्रह में, हटाए हुए एक सौ पैंतालीस वापस जोड़ते हैं।",
+      "vo_t2_add_o": "इकाई: सात और पाँच, बारह इकाई।",
+      "vo_t2_carry_o": "दस इकाई मिलकर फिर से एक दहाई बन गईं! इकाई में दो लिखते हैं, और यह एक दहाई, दहाई वाले खाने में जाती है।",
+      "vo_t2_add_t": "दहाई: एक, चार, और यह आई हुई एक — छह।",
+      "vo_t2_add_h": "सैकड़ा: दो और एक, तीन।",
+      "vo_t2_match": "तीन सौ बासठ! शुरू वाली संख्या मिल गई, तो घटाव सही है।",
+      "vo_t2_rule": "घटाव की जाँच ऐसे करते हैं: बचे हुए में, घटाई गई संख्या जोड़िए। शुरू की संख्या मिले, तो उत्तर सही है।",
+      "vo_t3_intro": "तीन सौ बासठ, दो सौ सत्रह और एक सौ पैंतालीस — ये तीन संख्याएँ एक परिवार हैं।",
+      "vo_t3_whole": "सबसे बड़ी संख्या, तीन सौ बासठ, बाकी दो संख्याओं को जोड़कर बनती है।",
+      "vo_t3_add1": "दो सौ सत्रह में एक सौ पैंतालीस जोड़ें, तो तीन सौ बासठ।",
+      "vo_t3_add2": "एक सौ पैंतालीस में दो सौ सत्रह जोड़ें, तब भी तीन सौ बासठ।",
+      "vo_t3_sub1": "तीन सौ बासठ में से एक सौ पैंतालीस हटाएँ, तो बचे दो सौ सत्रह।",
+      "vo_t3_sub2": "और तीन सौ बासठ में से दो सौ सत्रह हटाएँ, तो बचे एक सौ पैंतालीस।",
+      "vo_t3_rule": "देखा? एक जोड़ से दो घटाव बनते हैं। इसलिए घटाव की जाँच जोड़ से कर सकते हैं।",
+      "vo_g1_intro": "ये चार सौ सैंतीस ब्लॉक हैं।",
+      "vo_g1_sub": "इनमें से दो सौ पंद्रह हटाइए।",
+      "vo_g1_take_o": "इकाई वाले खाने पर टैप कीजिए — पाँच इकाई हट जाएँगी।",
+      "vo_g1_take_t": "अब दहाई वाले खाने पर टैप कीजिए — एक दहाई हटेगी।",
+      "vo_g1_take_h": "अब सैकड़े वाले खाने पर टैप कीजिए — दो सैकड़े हटेंगे।",
+      "vo_g1_left": "बचे दो सौ बाईस।",
+      "vo_g1_ask": "अगर हटाए हुए दो सौ पंद्रह वापस रख दें, तो कितने हो जाएँगे? सही संख्या चुनिए।",
+      "vo_g1_hint1": "हटाए हुए ब्लॉक वापस रखें, तो उतने ही हो जाएँगे, जितने हटाने से पहले थे।",
+      "vo_g1_hint2": "हटाने से पहले कितने थे? घटाव में सबसे पहले लिखी संख्या देखिए।",
+      "vo_g1_reveal": "हटाने से पहले चार सौ सैंतीस थे — वापस रखें, तो फिर से चार सौ सैंतीस।",
+      "vo_g1_yes": "चलिए, वापस रखकर जाँचते हैं।",
+      "vo_g1_back": "बचे हुए दो सौ बाईस में, हटाए हुए दो सौ पंद्रह जोड़िए।",
+      "vo_g1_add_o": "इकाई: दो और पाँच, सात।",
+      "vo_g1_add_t": "दहाई: दो और एक, तीन।",
+      "vo_g1_add_h": "सैकड़ा: दो और दो, चार।",
+      "vo_g1_match": "फिर से चार सौ सैंतीस — हटाने से पहले जितने थे!",
+      "vo_g1_correct": "शाबाश! आपका अंदाज़ा सही था।",
+      "vo_g1_correct_late": "हटाए हुए वापस रखे, तो शुरू की संख्या मिल गई।",
+      "vo_iv_idle_take": "चमकते खाने पर टैप कीजिए।",
+      "vo_iv_idle_back": "चमकते खाने के हटाए हुए ब्लॉकों पर टैप कीजिए।",
+      "vo_iv_tap_o": "अब वापस रखिए — पहले इकाई के हटाए हुए ब्लॉकों पर टैप कीजिए।",
+      "vo_iv_tap_t": "अब दहाई के हटाए हुए ब्लॉकों पर टैप कीजिए।",
+      "vo_iv_tap_h": "अब सैकड़े के हटाए हुए ब्लॉकों पर टैप कीजिए।",
+      "vo_g2_intro": "यह घटाव हल हो चुका है। पाँच सौ तैंतालीस में से दो सौ अठारह हटाने पर, तीन सौ पच्चीस बचे।",
+      "vo_g2_back": "जाँच कीजिए: बचे हुए तीन सौ पच्चीस में, हटाए हुए दो सौ अठारह जोड़िए।",
+      "vo_g2_h2": "इकाई: पाँच और आठ, तेरह — दस इकाई से एक दहाई बनी, इकाई में तीन। दहाई: दो, एक और एक, चार। सैकड़ा: तीन और दो, पाँच।",
+      "vo_g2_reveal": "जोड़ने पर पाँच सौ तैंतालीस।",
+      "vo_g2_match": "पाँच सौ तैंतालीस — शुरू वाली संख्या मिल गई, तो घटाव सही है।",
+      "vo_g2_correct": "शाबाश! आपने जाँच पूरी कर ली।",
+      "vo_g2_correct_late": "आपने जाँच पूरी कर ली।",
+      "vo_iv_ask_sum": "जोड़ने पर कितने होंगे? सही संख्या चुनिए।",
+      "vo_iv_add_order": "पहले इकाई जोड़िए, फिर दहाई, फिर सैकड़ा।",
+      "vo_g3_intro": "यह घटाव हल हो चुका है। छह सौ चौदह में से दो सौ अड़तीस घटाने पर, तीन सौ छिहत्तर बचे।",
+      "vo_g3_ask": "इसकी जाँच किस जोड़ से करेंगे? सही जोड़ चुनिए।",
+      "vo_g3_hint1": "जाँच में, बची हुई संख्या में घटाई गई संख्या जोड़ते हैं।",
+      "vo_g3_hint2": "बचे तीन सौ छिहत्तर, और घटाए दो सौ अड़तीस — इन दोनों का जोड़ चुनिए।",
+      "vo_g3_reveal": "तीन सौ छिहत्तर में दो सौ अड़तीस — यही सही जाँच है।",
+      "vo_g3_sum": "जोड़कर देखते हैं: इकाई, दहाई, सैकड़ा — छह सौ चौदह!",
+      "vo_g3_correct": "शाबाश! शुरू वाली संख्या मिल गई — सही जाँच चुनी।",
+      "vo_g3_correct_late": "शुरू वाली संख्या मिल गई, तो घटाव सही है।",
+      "vo_g4_intro": "यह घटाव किसी ने हल किया है: चार सौ बावन में से दो सौ सैंतीस घटाने पर, दो सौ पच्चीस। जाँचकर बताइए, क्या यह सही है?",
+      "vo_g4_h2": "इकाई: पाँच और सात, बारह — इकाई में दो, एक दहाई आगे। दहाई: दो, तीन और एक, छह। सैकड़ा: दो और दो, चार।",
+      "vo_g4_cmp": "चार सौ बासठ और चार सौ बावन — दहाई के अंक अलग हैं: छह और पाँच। संख्याएँ मेल नहीं खातीं।",
+      "vo_g4_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो उत्तर गलत है।",
+      "vo_g4_end": "सही पकड़ा! जाँच में चार सौ बासठ आया, चार सौ बावन नहीं — तो उत्तर गलत था। सही में दो सौ पंद्रह बचते हैं, और अब जाँच भी मिल गई।",
+      "vo_g4_back": "बचे हुए दो सौ पच्चीस में, घटाए गए दो सौ सैंतीस जोड़िए।",
+      "vo_g4_reveal": "जोड़ने पर चार सौ बासठ।",
+      "vo_iv_stamp_hint": "दोनों संख्याओं के अंक एक-एक करके मिलाइए।",
+      "vo_iv_stamp_ask": "अब जोड़ के उत्तर को घटाव की पहली संख्या से मिलाइए। उत्तर सही है या गलत?",
+      "vo_p1_intro": "यह दुकान का रजिस्टर है! शुरू में पाँच सौ छियासी पेन थे, भेजे दो सौ तैंतालीस, बचे तीन सौ तैंतालीस। जाँचिए, हिसाब सही है या नहीं।",
+      "vo_p1_h2": "इकाई: तीन और तीन, छह। दहाई: चार और चार, आठ। सैकड़ा: तीन और दो, पाँच।",
+      "vo_p1_cmp": "पाँच सौ छियासी और पाँच सौ छियासी — दोनों एक जैसी हैं।",
+      "vo_p1_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
+      "vo_p1_end": "हिसाब सही है! जोड़ने पर शुरू के पाँच सौ छियासी फिर से मिल गए।",
+      "vo_iv_ask_type": "जोड़ लिखिए — पहले इकाई का अंक।",
+      "vo_iv_keys": "चमकता हुआ बटन दबाइए।",
+      "vo_iv_great": "शाबाश!",
+      "vo_iv_pr_back": "जाँच के लिए, बचे हुए में भेजे हुए जोड़िए।",
+      "vo_iv_stamp_ask_pr": "अब जोड़ को शुरू की संख्या से मिलाइए। हिसाब सही है या गलत?",
+      "vo_p2_intro": "अगला पन्ना। शुरू में चार सौ इकहत्तर, भेजे एक सौ छप्पन, बचे तीन सौ पच्चीस। जाँचिए!",
+      "vo_p2_h2": "इकाई: पाँच और छह, ग्यारह — इकाई में एक, एक दहाई आगे। दहाई: दो, पाँच और एक, आठ। सैकड़ा: तीन और एक, चार।",
+      "vo_p2_cmp": "चार सौ इक्यासी और चार सौ इकहत्तर — दहाई के अंक अलग हैं: आठ और सात। संख्याएँ मेल नहीं खातीं।",
+      "vo_p2_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो हिसाब गलत है।",
+      "vo_p2_end": "आपने गलती पकड़ ली! जाँच में चार सौ इक्यासी आया। सही में तीन सौ पंद्रह बचे थे — अब जाँच भी मिल गई।",
+      "vo_p3_intro": "अगला पन्ना। शुरू में सात सौ तीस, भेजे तीन सौ चौरासी, बचे तीन सौ छियालीस।",
+      "vo_p3_h2": "इकाई: छह और चार, दस — इकाई में शून्य, एक दहाई आगे। दहाई: चार, आठ और एक, तेरह — दहाई में तीन, एक सैकड़ा आगे। सैकड़ा: तीन, तीन और एक, सात।",
+      "vo_p3_cmp": "सात सौ तीस और सात सौ तीस — दोनों एक जैसी हैं।",
+      "vo_p3_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
+      "vo_p3_end": "हिसाब सही है! सात सौ तीस फिर से मिल गए।",
+      "vo_p4_intro": "दुकान में दो सौ अड़तालीस लाल और एक सौ पचहत्तर नीले पेन थे — कुल चार सौ तेईस। फिर सारे नीले पेन भेज दिए।",
+      "vo_p4_prompt": "अब कितने बचे? बिना घटाए, जोड़ देखकर सही संख्या चुनिए।",
+      "vo_p4_hint1": "चार सौ तेईस, दो सौ अड़तालीस और एक सौ पचहत्तर को जोड़कर बना है।",
+      "vo_p4_hint2": "चार सौ तेईस में से एक सौ पचहत्तर हटाएँ, तो दूसरी संख्या बचेगी।",
+      "vo_p4_reveal": "दो सौ अड़तालीस बचे।",
+      "vo_p4_correct": "शाबाश! दो सौ अड़तालीस लाल पेन बचे — बिना घटाए!",
+      "vo_p4_correct_late": "दो सौ अड़तालीस लाल पेन बचे।",
+      "vo_p5_intro": "अरे! रजिस्टर पर पानी गिर गया, शुरू की संख्या मिट गई। भेजे दो सौ अट्ठावन, बचे एक सौ सैंतालीस। शुरू में तो इनसे ज़्यादा ही थे!",
+      "vo_p5_back": "शुरू की संख्या वापस बनाइए: बचे हुए में, भेजे हुए जोड़िए।",
+      "vo_p5_h2": "इकाई: सात और आठ, पंद्रह — इकाई में पाँच, एक दहाई आगे। दहाई: चार, पाँच और एक, दस — दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: एक, दो और एक, चार।",
+      "vo_p5_end": "शुरू में चार सौ पाँच पेन थे! मिटी हुई संख्या मिल गई।",
+      "vo_p6_intro": "आखिरी पन्ना। शुरू में नौ सौ पाँच, भेजे चार सौ सड़सठ, बचे चार सौ अड़तीस।",
+      "vo_p6_h2": "इकाई: आठ और सात, पंद्रह — इकाई में पाँच, एक दहाई आगे। दहाई: तीन, छह और एक, दस — दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: चार, चार और एक, नौ।",
+      "vo_p6_cmp": "नौ सौ पाँच और नौ सौ पाँच — दोनों एक जैसी हैं।",
+      "vo_p6_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
+      "vo_p6_end": "हिसाब सही है! पूरा रजिस्टर जाँच लिया — आप तो हिसाब-मास्टर बन गए!",
+      "vo_cel": "शाबाश! आपने कर दिखाया।",
+      "vo_landing": "नमस्ते दोस्त! मैं हूँ स्विफ्टी! आज हम सीखेंगे कि जोड़ से घटाव की जाँच कैसे करते हैं।",
+      "vo_pt_tutorial": "ध्यान से देखिए और मेरे साथ जानिए। चलिए, शुरू करें!",
+      "vo_pt_guided": "बहुत बढ़िया! अब हम साथ मिलकर शुरू करते हैं। चलिए, साथ में करें!",
+      "vo_pt_practice": "वाह! अब आपकी बारी।"
+    }
+  }
+}
