@@ -1,0 +1,318 @@
+{
+  "generator": "Built-in image_gen",
+  "status": "artwork; new articulated rig integration required",
+  "assets": [
+    {
+      "name": "character_full",
+      "description": "Full-body design reference",
+      "width": 768,
+      "height": 1536,
+      "png": "assets/character_full.png",
+      "webp": "assets/character_full.webp",
+      "source": "exec-754a8783-3d6e-468d-b229-50689c387d5e.png",
+      "source_content_box": [
+        200,
+        213,
+        712,
+        1716
+      ],
+      "export_content_size": [
+        507,
+        1488
+      ],
+      "export_offset": [
+        130,
+        24
+      ],
+      "scale": 0.9900199600798403,
+      "png_bytes": 575321,
+      "webp_bytes": 86712
+    },
+    {
+      "name": "head_neutral",
+      "description": "Friendly head, with neck",
+      "width": 512,
+      "height": 640,
+      "png": "assets/head_neutral.png",
+      "webp": "assets/head_neutral.webp",
+      "source": "exec-911ed07f-63a1-4256-b820-614804747bcf.png",
+      "source_content_box": [
+        126,
+        169,
+        993,
+        1208
+      ],
+      "export_content_size": [
+        464,
+        556
+      ],
+      "export_offset": [
+        24,
+        42
+      ],
+      "scale": 0.5351787773933102,
+      "png_bytes": 243817,
+      "webp_bytes": 33018
+    },
+    {
+      "name": "head_happy",
+      "description": "Happy head, with neck",
+      "width": 512,
+      "height": 640,
+      "png": "assets/head_happy.png",
+      "webp": "assets/head_happy.webp",
+      "source": "exec-d27a8456-09d3-4576-9fb9-d4f7ea38b9ae.png",
+      "source_content_box": [
+        126,
+        169,
+        993,
+        1208
+      ],
+      "export_content_size": [
+        464,
+        556
+      ],
+      "export_offset": [
+        24,
+        42
+      ],
+      "scale": 0.5351787773933102,
+      "png_bytes": 245568,
+      "webp_bytes": 32420
+    },
+    {
+      "name": "head_oops",
+      "description": "Oops head, with neck",
+      "width": 512,
+      "height": 640,
+      "png": "assets/head_oops.png",
+      "webp": "assets/head_oops.webp",
+      "source": "exec-5c718773-e46c-4183-9cba-8e1f7533a9d8.png",
+      "source_content_box": [
+        126,
+        169,
+        993,
+        1208
+      ],
+      "export_content_size": [
+        464,
+        556
+      ],
+      "export_offset": [
+        24,
+        42
+      ],
+      "scale": 0.5351787773933102,
+      "png_bytes": 242951,
+      "webp_bytes": 32130
+    },
+    {
+      "name": "body",
+      "description": "Torso and shorts, no sleeves",
+      "width": 512,
+      "height": 896,
+      "png": "assets/body.png",
+      "webp": "assets/body.webp",
+      "source": "exec-836db338-55eb-46bd-bd4e-6326389b6e6a.png",
+      "source_content_box": [
+        219,
+        170,
+        824,
+        1389
+      ],
+      "export_content_size": [
+        421,
+        848
+      ],
+      "export_offset": [
+        45,
+        24
+      ],
+      "scale": 0.6956521739130435,
+      "png_bytes": 281613,
+      "webp_bytes": 29128
+    },
+    {
+      "name": "upper_arm",
+      "description": "Sleeve and upper arm",
+      "width": 256,
+      "height": 640,
+      "png": "assets/upper_arm.png",
+      "webp": "assets/upper_arm.webp",
+      "source": "exec-d64c6749-187c-4eac-87b3-9746554c4bc5.png",
+      "source_content_box": [
+        211,
+        236,
+        679,
+        1488
+      ],
+      "export_content_size": [
+        208,
+        556
+      ],
+      "export_offset": [
+        24,
+        42
+      ],
+      "scale": 0.4444444444444444,
+      "png_bytes": 90524,
+      "webp_bytes": 13036
+    },
+    {
+      "name": "forearm",
+      "description": "Elbow-to-wrist forearm",
+      "width": 224,
+      "height": 640,
+      "png": "assets/forearm.png",
+      "webp": "assets/forearm.webp",
+      "source": "exec-c9e52836-bf09-4fe2-add1-c586c73f1fee.png",
+      "source_content_box": [
+        210,
+        283,
+        576,
+        1510
+      ],
+      "export_content_size": [
+        176,
+        590
+      ],
+      "export_offset": [
+        24,
+        25
+      ],
+      "scale": 0.4808743169398907,
+      "png_bytes": 81859,
+      "webp_bytes": 13134
+    },
+    {
+      "name": "hand_hold",
+      "description": "Loose gripping hand",
+      "width": 256,
+      "height": 320,
+      "png": "assets/hand_hold.png",
+      "webp": "assets/hand_hold.webp",
+      "source": "exec-03e19bfa-5239-4247-8556-09a036072c7e.png",
+      "source_content_box": [
+        303,
+        398,
+        857,
+        1099
+      ],
+      "export_content_size": [
+        208,
+        263
+      ],
+      "export_offset": [
+        24,
+        28
+      ],
+      "scale": 0.37545126353790614,
+      "png_bytes": 60836,
+      "webp_bytes": 11716
+    },
+    {
+      "name": "hand_open",
+      "description": "Open waving hand",
+      "width": 320,
+      "height": 384,
+      "png": "assets/hand_open.png",
+      "webp": "assets/hand_open.webp",
+      "source": "exec-c142a907-860d-4b7a-a0f7-c520e616af89.png",
+      "source_content_box": [
+        208,
+        241,
+        912,
+        1150
+      ],
+      "export_content_size": [
+        260,
+        336
+      ],
+      "export_offset": [
+        30,
+        24
+      ],
+      "scale": 0.3696369636963696,
+      "png_bytes": 76203,
+      "webp_bytes": 16754
+    },
+    {
+      "name": "thigh",
+      "description": "Upper leg; top hidden by shorts",
+      "width": 256,
+      "height": 640,
+      "png": "assets/thigh.png",
+      "webp": "assets/thigh.webp",
+      "source": "exec-2d0e931f-b2ab-40e6-8449-5ad73e3cd2a4.png",
+      "source_content_box": [
+        192,
+        288,
+        658,
+        1497
+      ],
+      "export_content_size": [
+        208,
+        540
+      ],
+      "export_offset": [
+        24,
+        50
+      ],
+      "scale": 0.44635193133047213,
+      "png_bytes": 89367,
+      "webp_bytes": 13348
+    },
+    {
+      "name": "shin",
+      "description": "Knee-to-ankle lower leg",
+      "width": 224,
+      "height": 640,
+      "png": "assets/shin.png",
+      "webp": "assets/shin.webp",
+      "source": "exec-6bccd0ed-956b-4d77-9cc3-ee7e2497479c.png",
+      "source_content_box": [
+        199,
+        203,
+        604,
+        1616
+      ],
+      "export_content_size": [
+        170,
+        592
+      ],
+      "export_offset": [
+        27,
+        24
+      ],
+      "scale": 0.418966737438075,
+      "png_bytes": 86309,
+      "webp_bytes": 12938
+    },
+    {
+      "name": "shoe",
+      "description": "Right-facing sneaker",
+      "width": 512,
+      "height": 320,
+      "png": "assets/shoe.png",
+      "webp": "assets/shoe.webp",
+      "source": "exec-4e5e0463-cd60-4918-9212-82afeea0b6cd.png",
+      "source_content_box": [
+        165,
+        175,
+        1349,
+        866
+      ],
+      "export_content_size": [
+        464,
+        271
+      ],
+      "export_offset": [
+        24,
+        24
+      ],
+      "scale": 0.3918918918918919,
+      "png_bytes": 115966,
+      "webp_bytes": 15750
+    }
+  ]
+}

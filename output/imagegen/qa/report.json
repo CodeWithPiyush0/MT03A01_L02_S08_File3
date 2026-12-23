@@ -1,0 +1,173 @@
+{
+  "errors": [],
+  "failed": [],
+  "requestedAssets": [
+    "t1_godown.webp",
+    "t1_hills.webp",
+    "t1_inside.webp",
+    "t1_road.webp",
+    "t1_sky.webp",
+    "truck_cab_blue.webp",
+    "truck_wheel.webp"
+  ],
+  "states": [
+    {
+      "ms": 500,
+      "screenshot": "t1-00500.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          },
+          {
+            "name": "t1_sky",
+            "loaded": true
+          },
+          {
+            "name": "t1_hills",
+            "loaded": true
+          },
+          {
+            "name": "t1_road",
+            "loaded": true
+          },
+          {
+            "name": "t1_godown",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 2800,
+      "screenshot": "t1-02800.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          },
+          {
+            "name": "t1_sky",
+            "loaded": true
+          },
+          {
+            "name": "t1_hills",
+            "loaded": true
+          },
+          {
+            "name": "t1_road",
+            "loaded": true
+          },
+          {
+            "name": "t1_godown",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 4500,
+      "screenshot": "t1-04500.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 6000,
+      "screenshot": "t1-06000.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 7600,
+      "screenshot": "t1-07600.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 10500,
+      "screenshot": "t1-10500.png",
+      "state": {
+        "pictures": [
+          {
+            "name": "t1_inside",
+            "loaded": true
+          }
+        ],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 18000,
+      "screenshot": "t1-18000.png",
+      "state": {
+        "pictures": [],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    },
+    {
+      "ms": 26000,
+      "screenshot": "t1-26000.png",
+      "state": {
+        "pictures": [],
+        "broken": [
+          "assets/btn-play-round-waiting.svg?r=17979284301372",
+          null
+        ],
+        "wheelBackground": "url(\"http://127.0.0.1:60877/assets/codex/truck_wheel.webp\")"
+      }
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+/* ===== [pv hto inverse r4] MT03A01_L02_S08 round 4 (2026-12-18): the user's 13 points. Isolated: .g4-* (and the r2/r3 classes
+   under .g4-bare, which every page's scene carries) ===== */
+
+/* ---- 1. BARE sentences (point 1: "remove that box where numbers are being written, write it directly on the screen ... many text
+   and its box is green which is confusing"). A digit is its figure only, in its place's colour; a box only where the child
+   writes (a dashed «?»); no green, no lit boxes - what is said glows (SYNC4, below) ---- */
+.g4-bare .pvs-vc.pvi-vc,.g4-bare .pvs-vc.pvi-vc.pvi-one{border:none !important;background:none !important;box-shadow:none !important;border-radius:0;animation:none;}
+.g4-bare .pvs-vc.pvi-vc .pv-d.pvs-d{width:.66em;height:100%;border:none !important;background:none !important;box-shadow:none !important;border-radius:.14em;}
+.g4-bare .pvs-vc .pv-d.pvs-dh{color:#1E56B8;}
+.g4-bare .pvs-vc .pv-d.pvs-dt{color:#2E7D0F;}
+.g4-bare .pvs-vc .pv-d.pvs-do{color:#C46A00;}
+/* where the child writes: dashed slots; the slot being typed: blue (File2 V2) */
+.g4-bare .pvs-vc.pvi-vc .pv-d.pvs-d.pv-qd{border:3px dashed #9FB3CF !important;background:rgba(255,255,255,.75) !important;color:#7A93B8;height:1.06em;align-self:center;width:.72em;}
+.g4-bare .pvs-vc.pvi-vc .pv-d.pvs-d.pvs-cur:not(.pv-df){border:3px solid #1987FC !important;background:#fff !important;box-shadow:0 0 0 5px rgba(25,135,252,.18) !important;height:1.06em;align-self:center;width:.72em;}
+.g4-bare .pvs-vc.pvi-vc .pv-d.pvs-d.pvs-wr{border:3px solid #F5A524 !important;background:#FFF1C9 !important;color:#A85F00 !important;height:1.06em;align-self:center;}
+.g4-bare .pvi-vc.pvi-one.pvi-q1{border:3px dashed #9FB3CF !important;background:rgba(255,255,255,.75) !important;border-radius:.22em;}
+.g4-bare .pvi-vc.pvi-one.pvi-topq{border:3px dashed #B8A887 !important;background:repeating-linear-gradient(-45deg,#F4EEE2 0 8px,#E9DFCB 8px 16px) !important;border-radius:.22em;}
+.g4-bare .pvi-vc.pvi-one.pvi-empty{border:none !important;background:none !important;}
+/* no lit / matched / green boxes: the voice lights what it says */
+.g4-bare .pvs-vc .pv-d.pvs-on:not(.pvs-blank),.g4-bare .pvs-vc.pvs-vc.pvi-vc.pvi-one .pv-d.pvs-d.pvs-on{background:none !important;}
+.g4-bare .pvs-vc.pvi-ok .pv-d,.g4-bare .pvs-vc.pvi-no .pv-d,.g4-bare .pvs-vc.pvi-row-on .pv-d{animation:none !important;}
+.g4-bare .pvs-vc.pvs-vc.pvi-vc.pvi-one .pv-d.pvs-d.pvi-fixed{background:none !important;color:#012F76 !important;}
+/* the digits that differ (the compare): amber, a bar under them */
+.g4-bare .pvs-vc .pv-d.pvs-d.pvi-diff{color:#E07800 !important;scale:1.12;box-shadow:inset 0 -.12em 0 #F5A524 !important;background:none !important;border:none !important;}
+/* the line's name: a quiet word; the signs navy; the labels under the numbers small */
+.g4-bare .pvi-tag{background:none !important;border:none !important;color:#6A7A94;justify-content:flex-start;padding:0;}
+.g4-bare .pvi-sign,.g4-bare .pvs-minus{color:#0B3D8C;}
+.g4-bare .pvi-hlab{color:#6A7A94;font-weight:700;}
+/* the carry: a small bare 1 in its column's colour */
+.g4-bare .pvs-ex.pvi-cm b{background:none !important;border:none !important;box-shadow:none !important;min-width:0;padding:0;font-size:1.15em;}
+.g4-bare .pvi-fly{background:none !important;border:none !important;box-shadow:none !important;color:#012F76;}
+
+/* ---- 2. SYNC4 (point 6): File2's H3 - a digit said glows (a warm halo round the figure) and breathes, no box ---- */
+.g4-bare .pvs-vc .pv-d.g4-say,.g4-bare .pvs-ex.pvi-cm.g4-say b{text-shadow:0 0 .1em #fff,0 0 .2em rgba(255,196,30,.95),0 0 .42em rgba(255,170,0,.75);
+  animation:g4Say 1s cubic-bezier(.45,0,.55,1) infinite;will-change:scale;}
+@keyframes g4Say{0%,100%{scale:1.04;}50%{scale:1.16;}}
+/* a whole number on a card (an option, a weight, a bar, the truck's count): File6's yellow card */
+.mq-opts .mq-opt.g4-say{border-color:#F5B301 !important;box-shadow:0 0 0 6px #FFE58A,0 7px 0 #E9B320 !important;}
+.g4-wt.g4-say .g4-wt-plate{background:#FFF6D6;box-shadow:0 0 0 4px #F5B301,0 0 16px rgba(255,190,30,.8);animation:g4Say 1s cubic-bezier(.45,0,.55,1) infinite;}
+.pvi-bar.g4-say b,.tk .tk-count.g4-say{text-shadow:0 0 .08em #fff,0 0 .18em rgba(255,196,30,.95),0 0 .36em rgba(255,170,0,.75);}
+.pvi-bar.g4-say{box-shadow:0 0 0 5px #FFE58A,0 0 18px rgba(255,190,30,.7) !important;}
+.g4-num.g4-say .pv-d{text-shadow:0 0 .1em #fff,0 0 .2em rgba(255,196,30,.95),0 0 .42em rgba(255,170,0,.75);animation:g4Say 1s cubic-bezier(.45,0,.55,1) infinite;}
+
+/* ---- 3. THE CARD (G1-G4, P1-P6; points 5 / 9): one paper slip sized to its sentences, the truck brings it ---- */
+.g4-card{position:absolute;box-sizing:border-box;border-radius:24px;background:#FFFDF8;border:4px solid #E9D3A6;
+  box-shadow:0 7px 0 #E2C893,0 16px 30px rgba(80,50,10,.13);z-index:5;pointer-events:none !important;}
+.g4-card::before{content:"";position:absolute;left:50%;top:-14px;width:92px;height:26px;translate:-50% 0;rotate:-2deg;border-radius:4px;
+  background:rgba(255,226,150,.78);box-shadow:0 1px 2px rgba(120,80,20,.18);}
+.g4-card > *{pointer-events:none !important;}
+.g4-card.g4-carried{box-shadow:0 4px 0 #E2C893;}
+/* the tutorial's sentences: on the card's white, no slip */
+.g4-sent{position:absolute;pointer-events:none !important;z-index:5;}
+
+/* ---- 4. THE LANE (T1 / T3; point 2) ---- */
+.g4-ln{position:absolute;pointer-events:none !important;overflow:visible;}
+.g4-ln svg{display:block;overflow:visible;}
+.g4-ln-sign{position:absolute;translate:-50% 0;padding:0 12px 2px;border-radius:9px;background:#2F6DB5;color:#fff;font-family:var(--font-hi);font-weight:800;font-size:19px;line-height:1.3;white-space:nowrap;box-shadow:0 3px 0 #1E4E86;}
+.g4-boom{position:absolute;height:10px;border-radius:5px;transform-origin:0 50%;rotate:0deg;transition:rotate .55s cubic-bezier(.3,1.4,.5,1);
+  background:repeating-linear-gradient(90deg,#E84A3C 0 18px,#fff 18px 36px);box-shadow:0 0 0 2px #9E2E24;}
+.g4-boom.up{rotate:-82deg;}
+.g4-boom-hub{position:absolute;width:18px;height:18px;border-radius:50%;background:#4A5568;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);}
+/* ---- the truck facing left (point 2: it comes back from the right): mirrored, its number still reads ---- */
+.tk.tk-left{scale:-1 1;}
+.tk.tk-left .tk-board{scale:-1 1;}
+.tk.tk-rev .tk-wheel svg{animation-direction:reverse;}
+
+/* ---- 5. THE BALANCE SCALE (P1-P6; point 12) ---- */
+.g4-sc{position:absolute;pointer-events:none !important;}
+.g4-sc > *{position:absolute;pointer-events:none !important;}
+.g4-sc svg{display:block;overflow:visible;}
+.g4-sc-post{z-index:1;}
+.g4-sc-dial{z-index:2;}
+.g4-sc-needle{width:6px;height:46px;border-radius:3px;background:#C0392B;transform-origin:3px 50px;z-index:3;}
+.g4-sc-beam{z-index:4;transform-origin:50% 50%;}
+.g4-sc-hub{width:28px;height:28px;border-radius:50%;background:#7E5530;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 0 4px #C98F52;z-index:5;}
+.g4-sc-pan{z-index:3;}
+.g4-sc-pan > .g4-wt{position:absolute;}
+.g4-sc-chock{z-index:2;box-sizing:border-box;border-radius:8px 8px 4px 4px;border:3px solid #8E5F2E;
+  background:repeating-linear-gradient(180deg,#D9A56A 0 12px,#C99456 12px 14px);transition:translate .5s cubic-bezier(.5,0,.75,.4),opacity .5s;}
+.g4-sc-chock.out{translate:0 120px;opacity:0;}
+/* ---- the weights ---- */
+.g4-wt{position:absolute;pointer-events:none !important;z-index:4;filter:drop-shadow(0 4px 3px rgba(40,40,50,.25));}
+.g4-wt svg{display:block;position:absolute;left:0;top:0;}
+.g4-wt .g4-wt-plate{position:absolute;left:50%;translate:-50% 0;padding:2px .22em 0;border-radius:.22em;background:#fff;color:#012F76;
+  font-family:var(--font-hi);font-weight:800;line-height:1.12;letter-spacing:.02em;box-shadow:inset 0 -3px 0 #DCE3EE;white-space:nowrap;}
+.g4-wt.g4-wt-q .g4-wt-plate{background:radial-gradient(circle at 40% 45%,#D9CDB4 0 30%,#ECE3D1 62%,#F6F1E6 100%);color:#8A7A5C;}
+.g4-wt.g4-wt-join .g4-wt-body{fill:#5E7DA8;}
+.g4-wt.g4-wt-pop{animation:g4WtPop .5s ease-out 1;}
+@keyframes g4WtPop{0%{scale:.6;}60%{scale:1.1;}100%{scale:1;}}
+.g4-wt.g4-wt-bad .g4-wt-plate{box-shadow:0 0 0 4px #F5A524;}
+.g4-wt-slot{position:absolute;box-sizing:border-box;border:4px dashed #B8A887;border-radius:14px;background:rgba(255,250,238,.55);pointer-events:none !important;}
+
+/* ---- 6. THE PICTURE BUTTONS: a level scale «बराबर», a tipped one «बराबर नहीं» (point 10) ---- */
+.mq-opts.g4-sbs{gap:34px;}
+.mq-opts .mq-opt.g4-sb{width:230px;min-width:230px;height:200px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  border-radius:22px;border:4px solid #C9D6EA;background:#fff;box-shadow:0 7px 0 #D5DDEA;color:#012F76;}
+.g4-sb .g4-sb-svg{width:180px;height:122px;display:block;overflow:visible;}
+.g4-sb .g4-sb-word{font-family:var(--font-hi);font-weight:800;font-size:34px;line-height:1.1;white-space:nowrap;}
+.g4-sb .g4-sb-beam{transform-box:view-box;transform-origin:90px 34px;rotate:var(--a);}
+.g4-sb .g4-sb-pan-l{translate:0 calc(-1 * var(--dy, 0px));}
+.g4-sb .g4-sb-pan-r{translate:0 var(--dy, 0px);}
+.g4-sb .g4-sb-pan-l{--dy:0px;}
+.g4-sb .g4-sb-tip .g4-sb-pan-l{translate:0 -15px;}
+.g4-sb .g4-sb-tip .g4-sb-pan-r{translate:0 15px;}
+/* the button tapped comes alive: its beam swings to its state */
+.g4-sb.g4-sb-alive .g4-sb-level .g4-sb-beam{animation:g4SbWob 1.3s ease-out 1;}
+.g4-sb.g4-sb-alive .g4-sb-tip .g4-sb-beam{animation:g4SbTip .9s cubic-bezier(.3,1.5,.5,1) 1;}
+.g4-sb.g4-sb-alive .g4-sb-tip .g4-sb-pan-r{animation:g4SbPanR .9s cubic-bezier(.3,1.5,.5,1) 1;}
+.g4-sb.g4-sb-alive .g4-sb-tip .g4-sb-pan-l{animation:g4SbPanL .9s cubic-bezier(.3,1.5,.5,1) 1;}
+@keyframes g4SbWob{0%{rotate:10deg;}30%{rotate:-7deg;}55%{rotate:4deg;}80%{rotate:-1.5deg;}100%{rotate:0deg;}}
+@keyframes g4SbTip{0%{rotate:0deg;}100%{rotate:14deg;}}
+@keyframes g4SbPanR{0%{translate:0 0;}100%{translate:0 15px;}}
+@keyframes g4SbPanL{0%{translate:0 0;}100%{translate:0 -15px;}}
+.mq-opts.in .mq-opt.g4-sb.correct{border-color:#00B132;box-shadow:0 7px 0 #0B8A35,0 0 0 6px rgba(0,177,50,.25);}
+.mq-opts.in .mq-opt.g4-sb.hint-on{border-color:#00B132;box-shadow:0 7px 0 #0B8A35,0 0 0 6px rgba(0,177,50,.28);}
+
+/* ---- 7. THE OPTIONS (point 5: "the option as well, it does not feels appealing"): a clean parcel - a box with its flaps, the
+   number big on a white label ---- */
+.mq-opts.g3-parcels .mq-opt.g3-parcel{border-radius:14px;border:4px solid #B07A3E;background:linear-gradient(180deg,#F2CF98 0%,#E5B373 100%);
+  box-shadow:0 7px 0 #9E6A31,inset 0 10px 0 rgba(255,255,255,.18);}
+.mq-opts.g3-parcels .mq-opt.g3-parcel::before{content:"";position:absolute;left:8px;right:8px;top:-12px;height:14px;border-radius:6px 6px 0 0;
+  background:linear-gradient(90deg,#E2AC67 0 48%,transparent 48% 52%,#E2AC67 52%);border:3px solid #B07A3E;border-bottom:none;}
+.g3-parcel .g3-pc-tape{background:rgba(255,244,214,.55);width:16%;}
+.g3-parcel .g3-pc-lab{min-width:74%;border-radius:10px;border:3px solid #D9B57C;font-size:1em;}
+.mq-opts.g3-parcels:not(.pvi-mqs) .mq-opt.g3-parcel:not(.g3-parcel-w),.mq-opts.g3-parcels.g4-opts .mq-opt.g3-parcel:not(.g3-parcel-w){width:214px;min-width:214px;height:108px;font-size:58px;}
+.mq-opts.g3-parcels.pvi-mqs .mq-opt.g3-parcel{font-size:56px;}
+.mq-opts .mq-opt.g3-parcel.g3-parcel-w{min-width:300px;height:108px;}
+.g3-parcel-w .g3-pc-lab.pvi-mini-h{font-size:46px;}
+
+@media (prefers-reduced-motion:reduce){
+  .g4-bare .pvs-vc .pv-d.g4-say,.g4-wt.g4-say .g4-wt-plate,.g4-num.g4-say .pv-d,.g4-sb.g4-sb-alive .g4-sb-beam,.g4-sb.g4-sb-alive .g4-sb-pan-r,.g4-sb.g4-sb-alive .g4-sb-pan-l,.g4-wt.g4-wt-pop{animation:none !important;}
+  .g4-boom,.g4-sc-chock{transition:none;}
+}
+
+/* ---- T2 (family, round 4 point 3): the whole's copy, its crack, the two clean columns ---- */
+.pvi-bar.g4-copy{box-shadow:0 10px 22px rgba(1,47,118,.18);}
+.g4-crack{position:absolute;width:18px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0 6px,#fff 6px 12px,transparent 12px);
+  clip-path:polygon(40% 0,70% 18%,30% 36%,75% 55%,35% 74%,65% 100%,40% 100%,10% 74%,50% 55%,5% 36%,45% 18%,15% 0);
+  filter:drop-shadow(0 0 3px rgba(11,63,140,.55));animation:g4Crack .38s ease-out both;}
+@keyframes g4Crack{from{clip-path:inset(0 0 100% 0);opacity:.4;}to{opacity:1;}}
+.g4-colhead{position:absolute;display:block;text-align:center;font-family:var(--font-hi);font-size:40px;font-weight:800;line-height:54px;letter-spacing:.5px;}
+.g4-colhead::after{content:"";display:block;width:64px;height:5px;margin:-2px auto 0;border-radius:3px;background:currentColor;opacity:.35;}
+.g4-ch-add{color:#2E7D0F;}
+.g4-ch-sub{color:#C44A00;}
+.g4-colhead.g4-ch-on{animation:g4ChOn 1.1s ease-out 1;}
+@keyframes g4ChOn{0%{transform:scale(1);text-shadow:none;}30%{transform:scale(1.16);text-shadow:0 0 18px rgba(245,179,1,.95),0 0 4px #FFF6D6;}100%{transform:scale(1);text-shadow:none;}}
+.g4-coldiv{position:absolute;width:4px;border-radius:2px;background:linear-gradient(#D5DEEA,#D5DEEA 70%,transparent);}
+@media (prefers-reduced-motion: reduce){.g4-crack,.g4-colhead.g4-ch-on{animation:none;}}
+/* (round 4) a truck with no number: no white panel on its side */
+.tk .tk-panel{transition:opacity .25s;}
+.tk.tk-empty .tk-panel{opacity:0;}
+/* (round 4) the judge row centred; P4's weights as the options (the weight itself is the button); G4's pair under the card */
+.mq-opts.g4-sbs{justify-content:center;}
+.mq-opts.g4-wtopts{gap:28px;justify-content:center;}
+.mq-opts .mq-opt.g4-wtopt{position:relative;width:126px;min-width:126px;height:121px;padding:0;border:none;background:none;box-shadow:none;border-radius:16px;}
+.mq-opts .mq-opt.g4-wtopt .g4-wt{left:0;top:0;}
+.mq-opts .mq-opt.g4-wtopt.wrong .g4-wt .g4-wt-plate,.mq-opts .mq-opt.g4-wtopt.pvh-amber .g4-wt .g4-wt-plate{box-shadow:0 0 0 4px #F5A524;}
+.mq-opts .mq-opt.g4-wtopt.hint-on .g4-wt .g4-wt-plate{box-shadow:0 0 0 5px #FFE58A,0 0 16px rgba(255,190,30,.8);}
+.mq-opts .mq-opt.g4-wtopt.faded{opacity:.35;}
+.g4-cmp-rule{position:absolute;height:4px;border-radius:2px;background:#C9D6EA;}
+
+/* ---- (round 4) P1-P6 backdrop "weigh": a plain warm wall, the wooden counter the scale stands on (simple - the numbers lead) ---- */
+.stage[data-bg="weigh"]{background:
+  linear-gradient(#C99A62,#B07C45) 0 100%/100% 46px no-repeat,
+  linear-gradient(#E2B47C,#E2B47C) 0 calc(100% - 46px)/100% 7px no-repeat,
+  linear-gradient(90deg,transparent 0 210px,#F1E4CC 210px 222px,transparent 222px) 0 0/430px 100% repeat-x,
+  linear-gradient(180deg,#FCF6EC 0%,#F7EEDD 100%);}
+.stage-bleed[data-bg="weigh"] .b-b,.stage-bleed[data-bg="weigh"] .b-bl,.stage-bleed[data-bg="weigh"] .b-br{background:#B07C45 !important;}
+
+/* ---- 9. (round 4, point 13 - codex.md) THE PICTURES: body.pic-<name> is set only when assets/codex/<name>.webp is on disk
+   (PIC4, from ASSET_SIZES). Each pair of rules hides the drawn stand-in and paints the picture in the same box. ---- */
+.pic-bg_godown .stage[data-bg="godown"]{background:url("assets/codex/bg_godown.webp") 0 0/100% 100% no-repeat,#FBEFD9;}
+.pic-bg_weigh .stage[data-bg="weigh"]{background:url("assets/codex/bg_weigh.webp") 0 0/100% 100% no-repeat,#FCF6EC;}
+.pic-lane_far .g4-ln-far > svg,.pic-lane_mid .g4-ln-mid > svg,.pic-lane_near .g4-ln-near > svg{visibility:hidden;}
+/* a lane picture spans 400 px left of the layer (the outside, seen while the camera pans in) and 20 px right of it, as the drawn one */
+.pic-lane_far .g4-ln-far::before,.pic-lane_mid .g4-ln-mid::before,.pic-lane_near .g4-ln-near::before{content:"";position:absolute;left:-400px;top:0;width:calc(100% + 420px);height:100%;background:0 0/100% 100% no-repeat;pointer-events:none;}
+.pic-lane_far .g4-ln-far::before{background-image:url("assets/codex/lane_far.webp");}
+.pic-lane_mid .g4-ln-mid::before{background-image:url("assets/codex/lane_mid.webp");}
+.pic-lane_near .g4-ln-near::before{background-image:url("assets/codex/lane_near.webp");}
+.pic-truck_wheel .tk .tk-wheel svg{background:url("assets/codex/truck_wheel.webp") center/100% 100% no-repeat;border-radius:50%;}
+.pic-truck_wheel .tk .tk-wheel svg > *{visibility:hidden;}
+/* the card: the paper as a 9-slice frame (its corners stay, its edges stretch); the tape stays drawn */
+.pic-card_paper .g4-card{background:none;border-color:transparent;box-shadow:none;isolation:isolate;}
+.pic-card_paper .g4-card::after{content:"";position:absolute;inset:-4px;z-index:-1;pointer-events:none;border-style:solid;border-width:32px;
+  border-image:url("assets/codex/card_paper.webp") 64 fill / 32px stretch;filter:drop-shadow(0 6px 4px rgba(120,84,30,.18));}
+/* the parcels: the box is the picture; the number's label stays (its own white is the picture's label area) */
+.pic-parcel .mq-opts.g3-parcels .mq-opt.g3-parcel:not(.g3-parcel-w),.pic-parcel_wide .mq-opts.g3-parcels .mq-opt.g3-parcel.g3-parcel-w{border-color:transparent;box-shadow:none;background-color:transparent;background-position:0 0;background-size:100% 100%;background-repeat:no-repeat;}
+.pic-parcel .mq-opts.g3-parcels .mq-opt.g3-parcel:not(.g3-parcel-w){background-image:url("assets/codex/parcel.webp");}
+.pic-parcel_wide .mq-opts.g3-parcels .mq-opt.g3-parcel.g3-parcel-w{background-image:url("assets/codex/parcel_wide.webp");}
+.pic-parcel .mq-opts.g3-parcels .mq-opt.g3-parcel:not(.g3-parcel-w)::before,.pic-parcel .g3-parcel:not(.g3-parcel-w) .g3-pc-tape,
+.pic-parcel_wide .mq-opts.g3-parcels .mq-opt.g3-parcel.g3-parcel-w::before,.pic-parcel_wide .g3-parcel.g3-parcel-w .g3-pc-tape{display:none;}
+.pic-parcel .g3-parcel:not(.g3-parcel-w) .g3-pc-lab,.pic-parcel_wide .g3-parcel.g3-parcel-w .g3-pc-lab{background:transparent;border-color:transparent;}
+.pic-parcel .mq-opts.in .mq-opt.g3-parcel.correct,.pic-parcel_wide .mq-opts.in .mq-opt.g3-parcel.correct,
+.pic-parcel .mq-opts.in .mq-opt.g3-parcel.hint-on,.pic-parcel_wide .mq-opts.in .mq-opt.g3-parcel.hint-on{border-color:transparent;box-shadow:none;filter:drop-shadow(0 0 6px #FFD54A) drop-shadow(0 0 2px #F5B301);}
+/* the scale and its weights */
+.pic-scale_post .g4-sc-post > svg,.pic-scale_beam .g4-sc-beam > svg,.pic-scale_pan .g4-sc-pan > svg,.pic-scale_dial .g4-sc-dial > svg,.pic-weight .g4-wt > svg{visibility:hidden;}
+.pic-scale_post .g4-sc-post{background:url("assets/codex/scale_post.webp") 0 0/100% 100% no-repeat;}
+.pic-scale_beam .g4-sc-beam{background:url("assets/codex/scale_beam.webp") 0 0/100% 100% no-repeat;}
+.pic-scale_pan .g4-sc-pan{background:url("assets/codex/scale_pan.webp") 0 0/100% 100% no-repeat;}
+.pic-scale_dial .g4-sc-dial{background:url("assets/codex/scale_dial.webp") 0 0/100% 100% no-repeat;}
+.pic-scale_chock .g4-sc-chock{background:url("assets/codex/scale_chock.webp") 0 0/100% 100% no-repeat;border:none;box-shadow:none;border-radius:0;}
+.pic-weight .g4-wt{background:url("assets/codex/weight.webp") 0 0/100% 100% no-repeat;}
+.pic-weight .g4-wt.g4-wt-join{filter:drop-shadow(0 0 5px #5E7DA8) drop-shadow(0 0 2px #5E7DA8) drop-shadow(0 4px 3px rgba(40,40,50,.25));}
+/* the judge buttons' pictures (they wobble when tapped - the drawn beam's swing is in the stand-in only) */
+.pic-sb_level .g4-sb-svg.g4-sb-level,.pic-sb_tipped .g4-sb-svg.g4-sb-tip{background-position:center;background-size:100% 100%;background-repeat:no-repeat;}
+.pic-sb_level .g4-sb-svg.g4-sb-level{background-image:url("assets/codex/sb_level.webp");}
+.pic-sb_tipped .g4-sb-svg.g4-sb-tip{background-image:url("assets/codex/sb_tipped.webp");}
+.pic-sb_level .g4-sb-svg.g4-sb-level > *,.pic-sb_tipped .g4-sb-svg.g4-sb-tip > *{visibility:hidden;}
+.pic-sb_level .g4-sb.g4-sb-alive .g4-sb-svg.g4-sb-level,.pic-sb_tipped .g4-sb.g4-sb-alive .g4-sb-svg.g4-sb-tip{animation:g4SbPic .9s ease-in-out 1;}
+@keyframes g4SbPic{0%,100%{rotate:0deg;}25%{rotate:-4deg;}50%{rotate:3deg;}75%{rotate:-1.5deg;}}
+@media (prefers-reduced-motion: reduce){.pic-sb_level .g4-sb.g4-sb-alive .g4-sb-svg,.pic-sb_tipped .g4-sb.g4-sb-alive .g4-sb-svg{animation:none;}}

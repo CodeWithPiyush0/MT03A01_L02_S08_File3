@@ -1,0 +1,21 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "slide": 6,
+      "background": "url(\"http://127.0.0.1:63656/assets/codex/bg_godown.webp\"), none"
+    },
+    {
+      "slide": 4,
+      "background": "url(\"http://127.0.0.1:63656/assets/codex/bg_godown.webp\"), none"
+    },
+    {
+      "slide": 5,
+      "background": "url(\"http://127.0.0.1:63656/assets/codex/bg_godown.webp\"), none"
+    },
+    {
+      "slide": 3,
+      "background": "url(\"http://127.0.0.1:63656/assets/codex/bg_godown.webp\"), none"
+    }
+  ]
+}

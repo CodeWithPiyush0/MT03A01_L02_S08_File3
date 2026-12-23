@@ -1,0 +1,94 @@
+/* ================= round 7 (2026-12-22): G1-G4 - the Scanner bot, its beam scan and the glowing chips (r7_bot.js) =================
+   The design board's picks: the low bot (the table gets the height), the Scanner bot, beam rays, glowing chips "just make the small
+   stripe made little smaller so that focus must be on the number not chip". */
+/* ---- the bot: the art (z 0), the rays (z 1, behind the cards), the screen with the sentences (z 2) ---- */
+.r7-bot{position:absolute;transform-origin:50% 100%;}
+.r7-bot > svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;}
+.r7-bot > .r7-art{z-index:0;}
+.r7-bot > .r7-beams{z-index:1;}
+.r7-screen{position:absolute;z-index:2;}
+.r7-screen > *{position:absolute;}
+.r7-body,.r7-dome{stroke:#7FB7C6;stroke-width:4;}
+.r7-frame{fill:#D4EAF1;}
+.r7-glass{fill:#FFFDF7;}
+.r7-visor{fill:#0E2A3A;}
+.r7-ear{fill:#2DD4BF;}
+.r7-pad{fill:#8FC3D0;}
+.r7-padglow{fill:#2DD4BF;opacity:.28;transition:opacity .4s;transform-box:fill-box;transform-origin:center;}
+.r7-ant{fill:#7FB7C6;}
+.r7-bulb{fill:#A9BEC6;transition:fill .3s;}
+.r7-slot{fill:#0E2A3A;stroke:#7FB7C6;stroke-width:2;transition:fill .2s;}
+.r7-slot.r7-in{fill:#5EEAD4;filter:drop-shadow(0 0 6px rgba(94,234,212,.95));}
+.r7-led{fill:#A9BEC6;transition:fill .25s;}
+.r7-led.on{fill:#2DD4BF;filter:drop-shadow(0 0 3px rgba(45,212,191,.95));}
+.r7-lens{fill:#3A5560;transition:fill .3s;transform-box:fill-box;transform-origin:center;}
+.r7-lens-halo{fill:rgba(94,234,212,.32);opacity:0;transition:opacity .3s;transform-box:fill-box;transform-origin:center;}
+.r7-lens-hi{fill:#fff;opacity:.4;}
+/* asleep until the right chip charges it (.r7-off); awake: the lens lit (it blinks now and then), the antenna's bulb, brighter pads */
+.r7-on .r7-lens{fill:#5EEAD4;animation:r7Blink 4.6s ease-in-out infinite;}
+.r7-on .r7-lens-halo{opacity:1;animation:r7Halo 2.4s ease-in-out infinite;}
+.r7-on .r7-lens-hi{opacity:.9;}
+.r7-on .r7-bulb{fill:#2DD4BF;filter:drop-shadow(0 0 4px rgba(45,212,191,.9));}
+.r7-on .r7-padglow{opacity:.6;}
+@keyframes r7Blink{0%,93%,100%{scale:1 1;}96%{scale:1 .12;}}
+@keyframes r7Halo{0%,100%{scale:1;opacity:.85;}50%{scale:1.18;opacity:1;}}
+/* scanning: the lens bright cyan, its halo pulsing quickly */
+.r7-bot.r7-scan .r7-lens{fill:#CFFAFE;animation:none;}
+.r7-bot.r7-scan .r7-lens-halo{opacity:1;fill:rgba(103,232,249,.5);animation:r7Halo .7s ease-in-out infinite;}
+/* oops: the visor flickers amber (never red) */
+.r7-bot.r7-ouch .r7-lens{fill:#F5A524;animation:r7Flick .3s steps(2,jump-none) 3;}
+.r7-bot.r7-ouch .r7-lens-halo{opacity:1;fill:rgba(245,165,36,.4);}
+@keyframes r7Flick{0%{opacity:1;}100%{opacity:.35;}}
+/* all matched: the pads flare */
+.r7-bot.r7-glow .r7-padglow{opacity:1;animation:r7Pad .8s ease-in-out 3;}
+@keyframes r7Pad{50%{scale:1.25 1.7;}}
+.r7-bot.r7-drive .r7-padglow{opacity:.95;}
+.r7-bot.r7-hop{animation:r7Hop .9s cubic-bezier(.3,1.4,.5,1) 1;}
+@keyframes r7Hop{0%{translate:0 0;scale:1 1;}18%{translate:0 5px;scale:1.015 .97;}45%{translate:0 -10px;scale:.995 1.02;}70%{translate:0 0;scale:1.005 .995;}100%{translate:0 0;scale:1 1;}}
+.r7-bot.r7-gulp{animation:r7Gulp .5s cubic-bezier(.3,1.5,.5,1) 1;}
+@keyframes r7Gulp{30%{scale:1.015 .97;}60%{scale:.995 1.02;}}
+.r7-zap{position:absolute;z-index:40;width:18px;height:18px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 30%,#5EEAD4 60%,rgba(94,234,212,0) 72%);box-shadow:0 0 14px 4px rgba(94,234,212,.85);}
+/* ---- the rays: a soft cone and a bright core from the lens (they pass behind the cards) ---- */
+.r7-beam{opacity:0;transition:opacity .18s;}
+.r7-beam.on{opacity:1;}
+.r7-cone{fill:rgba(103,232,249,.26);transition:fill .2s;}
+.r7-core{fill:none;stroke:#CFFAFE;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .22s ease-out,stroke .2s;filter:drop-shadow(0 0 3px #22D3EE);}
+.r7-beam.on .r7-core{stroke-dashoffset:0;}
+.r7-flare{fill:rgba(207,250,254,.85);filter:drop-shadow(0 0 8px #22D3EE);}
+.r7-beam.ok .r7-cone{fill:rgba(74,222,128,.24);} .r7-beam.ok .r7-core{stroke:#BBF7D0;filter:drop-shadow(0 0 3px #22C55E);}
+.r7-beam.bad .r7-cone{fill:rgba(245,165,36,.22);} .r7-beam.bad .r7-core{stroke:#FDE68A;filter:drop-shadow(0 0 3px #F59E0B);}
+.r7-beam.soft .r7-cone{fill:rgba(103,232,249,.16);} .r7-beam.soft .r7-core{stroke-width:2;}
+.r7-ring{fill:none;stroke:#8CFFAE;stroke-width:5;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #8CFFAE);}
+/* while the bot scans, ITS rays are the number's light (the scan runs as the line says the number): the yellow "said" glow
+   (SYNC4) stays off the screen's cards, so a card never shows yellow, cyan and green at once */
+.r5c .r7-bot.r7-scan .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.g4-say:not(.r7-lock):not(.r7-ok):not(.r7-bad):not(.pvi-diff){border-color:#D5D8DF !important;background:#fff !important;box-shadow:0 4px 0 #D9D9D9 !important;animation:none;}
+/* the digit cards a ray reaches: a cyan lock, then green (equal) or amber (not) - never red */
+.r5c .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.r7-lock{border-color:#22D3EE !important;background:#ECFEFF !important;
+  box-shadow:0 0 0 4px rgba(34,211,238,.45),0 0 18px 4px rgba(34,211,238,.5) !important;animation:r7Lock .3s ease-out 1;}
+@keyframes r7Lock{0%{scale:1.18;}60%{scale:.97;}100%{scale:1;}}
+.r5c .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.r7-ok{border-color:#46B04A !important;background:#E9F8E4 !important;box-shadow:0 4px 0 #3A9A3E,0 0 14px rgba(91,227,122,.55) !important;}
+.r5c .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.r7-bad,.r5c .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.pvi-diff{border-color:#F08C00 !important;background:#FFF1DC !important;
+  box-shadow:0 4px 0 #D97800,0 0 14px rgba(240,140,0,.55) !important;}
+/* ---- the answers: glowing chips - the number big on a white face, a short thin row of gold pins under it ---- */
+.mq-opts.r7-chips{gap:18px;justify-content:center;}
+.mq-opts.r7-chips .mq-opt.r7-chip{position:relative;min-width:0;padding:0;flex:none;border:3px solid #2DD4BF;border-radius:18px;background:#16243F;overflow:visible;
+  box-shadow:0 0 0 4px rgba(45,212,191,.2),0 6px 0 #0B1426;color:inherit;}
+.r7-chip .r7-face{position:absolute;left:8px;right:8px;top:8px;bottom:17px;border-radius:11px;background:#F3FBFF;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 2px 0 rgba(22,36,63,.08);}
+.r7-chip .r7-num{display:flex;align-items:center;font-family:var(--font-hi);font-weight:800;font-size:var(--r7f,62px);line-height:1;letter-spacing:.01em;}
+.r7-chip .r7-num i{font-style:normal;}
+.r7-dh{color:#1E56B8;} .r7-dt{color:#2E7D0F;} .r7-do{color:#C46A00;}
+.r7-chip .r7-plus{color:#0B3D8C;margin:0 .16em;font-size:.86em;}
+.r7-chip .r7-pins{position:absolute;left:50%;bottom:6px;width:56px;margin-left:-28px;height:5px;border-radius:2px;opacity:.9;
+  background:repeating-linear-gradient(90deg,#E9B949 0 6px,rgba(233,185,73,0) 6px 10px);}
+.mq-opts.r7-chips .mq-opt.r7-chip:active{box-shadow:0 0 0 4px rgba(45,212,191,.2),0 3px 0 #0B1426;}
+.mq-opts.in.r7-chips .mq-opt.r7-chip.correct,.mq-opts.in.r7-chips .mq-opt.r7-chip.pvs-reveal{border:3px solid #22C55E;background:#16243F;
+  box-shadow:0 0 0 5px rgba(34,197,94,.35),0 0 22px rgba(34,197,94,.6),0 6px 0 #0B1426;}
+.mq-opts.r7-chips .mq-opt.r7-chip.correct .r7-face,.mq-opts.r7-chips .mq-opt.r7-chip.pvs-reveal .r7-face{background:#ECFCF1;}
+.mq-opts.r7-chips .mq-opt.r7-chip.hint-on{border-color:#5EEAD4;box-shadow:0 0 0 6px rgba(94,234,212,.45),0 0 26px rgba(94,234,212,.7),0 6px 0 #0B1426;}
+@media (prefers-reduced-motion:reduce){
+  .r7-on .r7-lens,.r7-on .r7-lens-halo,.r7-bot.r7-scan .r7-lens-halo,.r7-bot.r7-ouch .r7-lens,.r7-bot.r7-glow .r7-padglow,.r7-bot.r7-hop,.r7-bot.r7-gulp,
+  .r5c .r7-screen .pvs-vc.pvi-vc .pv-d.pvs-d.r7-lock{animation:none !important;}
+  .r7-beam,.r7-core{transition:none;}
+}

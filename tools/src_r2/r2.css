@@ -1,0 +1,181 @@
+
+/* ===== [pv hto inverse r2] MT03A01_L02_S08 round 2 (2026-12-18): one story - Rohan's godown and its truck. Isolated: .g3-* / .tk-* ===== */
+.g3-layer{position:absolute;}
+.g3-layer > *{position:absolute;pointer-events:auto;}
+
+/* ---- the truck (r2_art.js ART3.truck): its parts move together; the board is its container's side ---- */
+.tk{position:absolute;pointer-events:none;}
+.tk .tk-body{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:72% 100%;}
+.tk .tk-svg{position:absolute;left:0;top:0;display:block;overflow:visible;}
+.tk .tk-board{border-radius:12px;transition:box-shadow .25s;}
+.tk .tk-wheel{position:absolute;display:block;z-index:2;}
+.tk .tk-wheel svg{display:block;width:100%;height:100%;}
+.tk .tk-shadow{position:absolute;height:16px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,50,70,.32),rgba(40,50,70,0));}
+.tk.tk-go .tk-wheel svg{animation:tkSpin .45s linear infinite;}
+.tk.tk-go .tk-body{animation:tkRock .34s ease-in-out infinite;}
+@keyframes tkSpin{to{rotate:360deg;}}
+@keyframes tkRock{0%,100%{translate:0 0;rotate:0deg;}50%{translate:0 -2px;rotate:-.35deg;}}
+.tk.tk-stop .tk-body{animation:tkStop .5s ease-out 1;}
+@keyframes tkStop{0%{rotate:0deg;}30%{rotate:1.4deg;}65%{rotate:-.5deg;}100%{rotate:0deg;}}
+.tk.tk-bump .tk-body{animation:tkBump .3s ease-out 1;}
+@keyframes tkBump{50%{translate:0 4px;}}
+.tk.tk-happy .tk-body{animation:tkHop .9s ease-out 1;}
+@keyframes tkHop{0%,100%{translate:0 0;}25%{translate:0 -14px;}50%{translate:0 0;}72%{translate:0 -6px;}}
+.tk.tk-happy .tk-lamp,.tk.tk-honk .tk-lamp{animation:tkLamp .32s steps(1) 3;}
+@keyframes tkLamp{50%{fill:#FFFBD6;}}
+.tk.tk-honk .tk-body{animation:tkHonk .28s ease-in-out 2;}
+@keyframes tkHonk{50%{scale:1.012 .99;}}
+.tk.tk-happy .tk-eye{animation:tkEye .9s ease-in-out 1;}
+@keyframes tkEye{20%,60%{scale:1 .25;}}
+/* a wrong answer: a small side-shake (±5 px, R4) and the board's edge amber - never red */
+.tk.tk-oops .tk-body{animation:tkOops .48s ease-in-out 1;}
+.tk.tk-oops .tk-board{box-shadow:0 0 0 6px #F5A524,0 0 18px rgba(245,165,36,.55);}
+@keyframes tkOops{20%{translate:-5px 0;}40%{translate:5px 0;}60%{translate:-4px 0;}80%{translate:3px 0;}}
+
+/* the number cards on a board: crate labels */
+.g3-crates .pvi-vc.pvi-one{background:#FFFDF6;border-color:#D9B47F;box-shadow:0 4px 0 #CFA46A;}
+.g3-crates .pvi-vc.pvi-one.pvi-q1{background:#F4F9FF;border-color:#8DB8E8;box-shadow:none;}
+.pvi-tag.g3-tagl{border-radius:16px;letter-spacing:.01em;}
+
+/* ---- the goods: a box, a bundle of ten, a heap of a hundred (in their blocks' shapes) ---- */
+.g3-good{position:absolute;display:block;pointer-events:none !important;}
+.g3-good svg{display:block;width:100%;height:100%;}
+.g3-flying{z-index:45;filter:drop-shadow(0 6px 6px rgba(60,40,10,.25));}
+
+/* ---- T1's opening: the godown inside / its front ---- */
+.g3-in-wall,.g3-front{position:absolute;pointer-events:none !important;}
+.g3-in-wall svg,.g3-front svg{display:block;}
+.g3-sign{position:absolute;padding:4px 26px 8px;border-radius:14px;background:#fff;border:4px solid #3F72A6;color:#1E56B8;font-family:var(--font-hi);font-weight:800;font-size:40px;line-height:1.2;box-shadow:0 5px 0 #2C5B8C;white-space:nowrap;}
+
+/* ---- a ten made: the room left for it, the band that ties ten ones (a bundle of ten boxes) ---- */
+.g3-hole{position:absolute;box-sizing:border-box;border:3px dashed #2FB457;border-radius:8px;background:rgba(47,180,87,.08);pointer-events:none !important;animation:g3Hole .8s ease-in-out infinite;z-index:1;}
+@keyframes g3Hole{50%{background:rgba(47,180,87,.2);}}
+.g3-tie{position:absolute;pointer-events:none !important;z-index:35;animation:g3Tie .35s ease-out 1;}
+.g3-tie-v{background:linear-gradient(#B5651D,#B5651D) 0 24%/100% 7px no-repeat,linear-gradient(#B5651D,#B5651D) 0 76%/100% 7px no-repeat;}
+.g3-tie-h{background:linear-gradient(90deg,#B5651D,#B5651D) 24% 0/7px 100% no-repeat,linear-gradient(90deg,#B5651D,#B5651D) 76% 0/7px 100% no-repeat;}
+@keyframes g3Tie{0%{scale:1.3;opacity:0;}100%{scale:1;opacity:1;}}
+
+/* ---- the parcels (the option cards) ---- */
+.mq-opts.g3-parcels .mq-opt.g3-parcel{position:relative;overflow:visible;border-radius:12px;border:4px solid #A8743A;color:#3A2408;padding:0;
+  background:linear-gradient(180deg,#ECC388 0%,#DDA766 100%);box-shadow:0 7px 0 #A0682F,inset 0 -8px 0 rgba(120,70,20,.12);display:flex;align-items:center;justify-content:center;}
+.g3-parcel .g3-pc-tape{position:absolute;left:50%;top:-4px;bottom:-4px;width:24%;translate:-50% 0;background:rgba(255,238,196,.8);pointer-events:none;}
+.g3-parcel .g3-pc-lab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-width:62%;padding:2px 12px 4px;box-sizing:border-box;
+  background:#FFFDF6;border:3px solid #C49A63;border-radius:9px;color:#012F76;font-weight:800;line-height:1.05;}
+.mq-opts.in .mq-opt.g3-parcel.correct{border-color:#00B132;background:linear-gradient(180deg,#E9FBEF 0%,#C9F1D6 100%);box-shadow:0 7px 0 #0B8A35;}
+.mq-opts.in .mq-opt.g3-parcel.hint-on{border-color:#00B132;box-shadow:0 7px 0 #0B8A35,0 0 0 6px rgba(0,177,50,.28);}
+.mq-opts .mq-opt.g3-parcel.g3-parcel-w{width:auto;min-width:280px;height:100px;padding:0 14px;}
+.g3-parcel-w .g3-pc-lab.pvi-mini-h{font-size:40px;}
+
+/* ---- the rubber stamps (G4, P1-P3, P6): words, no ✓ / ✗ (point 17) ---- */
+.mq-opts.g3-stamps{gap:36px;justify-content:flex-start;}
+.mq-opts.g3-stamps .mq-opt.g3-stamp,.mq-opts.in.g3-stamps .mq-opt.g3-stamp.correct{width:190px;min-width:190px;height:150px;padding:0;border:none;background:none;box-shadow:none;display:block;position:relative;overflow:visible;}
+.g3-stamp .g3-st-knob{position:absolute;left:50%;top:0;width:62px;height:46px;translate:-50% 0;border-radius:50% 50% 38% 38%;background:linear-gradient(180deg,#D19356,#9E6430);box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);}
+.g3-stamp .g3-st-neck{position:absolute;left:50%;top:40px;width:32px;height:34px;translate:-50% 0;background:linear-gradient(90deg,#8E5526,#B57A40,#8E5526);}
+.g3-stamp .g3-st-face{position:absolute;left:0;right:0;bottom:8px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-hi);font-weight:900;font-size:42px;line-height:1;color:#fff;}
+.g3-stamp.g3-st-ok .g3-st-face{background:#139A45;box-shadow:0 7px 0 #0B6B2E;}
+.g3-stamp.g3-st-no .g3-st-face{background:#E08A12;box-shadow:0 7px 0 #A9620A;}
+.mq-opts.in .mq-opt.g3-stamp.correct .g3-st-face{box-shadow:0 7px 0 #0B6B2E,0 0 0 6px rgba(0,177,50,.3);}
+.mq-opts.in .mq-opt.g3-stamp.hint-on .g3-st-face{box-shadow:0 7px 0 #0B6B2E,0 0 0 7px rgba(0,177,50,.32);}
+.g3-stamp.g3-thump{animation:g3Thump .38s ease-in 1;}
+@keyframes g3Thump{40%{translate:0 22px;scale:1 .94;}100%{translate:0 0;}}
+/* the ink a stamp leaves (on the board) */
+.pvi-stamp.g3-ink{background:rgba(255,255,255,.55);border-width:5px;rotate:-12deg;letter-spacing:.04em;font-size:38px;padding:2px 18px;z-index:30;}
+.pvi-stamp.g3-ink.ok{color:#0B8A35;border-color:#0B8A35;}
+.pvi-stamp.g3-ink.no{color:#C46A00;border-color:#C46A00;}
+/* the two numbers to compare, digit over digit */
+.g3-cmpbox{position:absolute;box-sizing:border-box;border-radius:18px;background:rgba(255,255,255,.88);border:3px dashed #9FB3CF;z-index:5;pointer-events:none !important;}
+.pvs-vc.g3-cmp{z-index:6;pointer-events:none !important;}
+.pvs-vc.g3-cmp .pv-d{background:#fff;border:3px solid #C9D6EA;color:#012F76;}
+
+/* ---- G2: the godown's tag; the slip behind the two sentences ---- */
+.g3-gd-tag{position:absolute;padding:2px 16px 5px;border-radius:12px;background:#FFF4DE;border:3px solid #D5A35E;color:#7A4A12;font-family:var(--font-hi);font-weight:800;font-size:24px;line-height:1.2;z-index:6;pointer-events:none !important;}
+.g3-slip{position:absolute;box-sizing:border-box;border-radius:20px;background:#FFFDF6;border:3px solid #E8D9B5;box-shadow:0 8px 20px rgba(1,47,118,.10);z-index:0;pointer-events:none !important;}
+.g3-glow{filter:drop-shadow(0 0 6px rgba(25,135,252,.9));}
+
+/* ---- T3: the bars as rows of boxes; the measuring lines; a part driven away; the window ---- */
+.pvi-bar.g3-bar{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 40px,rgba(0,0,0,.07) 40px 43px);z-index:5;}
+.g3-guide{position:absolute;width:0;border-left:4px dashed #9FB3CF;opacity:0;transition:opacity .3s,border-color .3s;z-index:4;pointer-events:none !important;}
+.g3-guide.on{opacity:1;border-color:#1987FC;}
+.g3-ghost{position:absolute;box-sizing:border-box;border:3px dashed #F0A04B;border-radius:14px;background:repeating-linear-gradient(-45deg,rgba(255,235,209,.85) 0 8px,rgba(255,255,255,0) 8px 16px);z-index:3;pointer-events:none !important;}
+.g3-view{position:absolute;overflow:hidden;pointer-events:none !important;}
+.g3-pane{pointer-events:none !important;}
+
+
+/* ---- the backgrounds (point 10): guided - inside the godown; practice - the bridge (round 3). Drawn, light, behind the content ---- */
+.stage[data-bg="godown"]{background:
+  linear-gradient(#E3CCA6,#DCC197) 0 100%/100% 70px no-repeat,
+  linear-gradient(#CDB287,#CDB287) 0 calc(100% - 70px)/100% 5px no-repeat,
+  linear-gradient(90deg,transparent 0 160px,#EBD3AB 160px 176px,transparent 176px) 0 0/440px 100% repeat-x,
+  repeating-linear-gradient(0deg,#FBEFD9 0 38px,#F3E1C2 38px 40px);}
+.stage-bleed[data-bg="godown"] .b-b,.stage-bleed[data-bg="godown"] .b-bl,.stage-bleed[data-bg="godown"] .b-br{background:#DCC197 !important;}
+/* (round 3) practice - the bridge: sky, far hills; the cliffs, the river and the road are drawn by the page (ART3.bridge) */
+.stage[data-bg="bridge"]{background:
+  radial-gradient(ellipse 360px 120px at 12% 78%,#CFE9C0 98%,transparent) no-repeat,
+  radial-gradient(ellipse 420px 140px at 50% 82%,#DCEFD0 98%,transparent) no-repeat,
+  radial-gradient(ellipse 380px 120px at 88% 78%,#CFE9C0 98%,transparent) no-repeat,
+  radial-gradient(ellipse 70px 24px at 18% 22%,#fff 98%,transparent) no-repeat,
+  radial-gradient(ellipse 52px 20px at 23% 19%,#fff 98%,transparent) no-repeat,
+  radial-gradient(ellipse 64px 22px at 74% 14%,rgba(255,255,255,.9) 98%,transparent) no-repeat,
+  linear-gradient(180deg,#BFE5FF 0%,#E4F4FF 70%,#EEF8FF 100%);}
+.stage-bleed[data-bg="bridge"] .b-b,.stage-bleed[data-bg="bridge"] .b-bl,.stage-bleed[data-bg="bridge"] .b-br{background:#B9875A !important;}
+
+/* ---- the cover (r2_cover.js) ---- */
+.sg-story .cb-scene.g3-cover{background:#EAF7FF;}
+.g3-cover .g3-cv-bg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.g3-cover .g3-cv-sign{left:968px;top:210px;font-size:30px;padding:2px 18px 6px;z-index:2;}
+.g3-cv-stage{left:0;top:0;width:1213px;height:630px;z-index:3;}
+.g3-cv-stage > *,.g3-cv-stage .g3-layer > *{pointer-events:none !important;}
+
+@media (prefers-reduced-motion:reduce){
+  .tk.tk-go .tk-wheel svg,.tk.tk-go .tk-body,.tk.tk-stop .tk-body,.tk.tk-bump .tk-body,.tk.tk-happy .tk-body,.tk.tk-oops .tk-body,.tk.tk-honk .tk-body,.g3-hole,.g3-tie,.g3-stamp.g3-thump,.tk .tk-count.tk-cn,.g3-good-pulse{animation:none !important;}
+}
+/* the parcels: one size everywhere (a row of three fits the 644 px a row is given; on a truck's board they stay inside it) */
+.mq-opts.g3-parcels:not(.pvi-mqs) .mq-opt.g3-parcel:not(.g3-parcel-w){width:200px;min-width:200px;height:88px;font-size:52px;}
+/* ================= round 3 ================= */
+/* the truck's board: how many boxes it carries */
+.tk .tk-board{display:flex;align-items:center;justify-content:center;}
+.tk.tk-away{visibility:hidden;}
+.tk .tk-count{position:static;font-family:var(--font-hi);font-weight:900;line-height:1;color:#012F76;letter-spacing:.02em;pointer-events:none;}
+.tk .tk-count.tk-cn{animation:tkCn .34s ease-out 1;}
+@keyframes tkCn{0%{scale:1.3;color:#E07800;}100%{scale:1;}}
+/* G2: one table, two halves - the dashed line between the godown's blocks (top) and the truck's (bottom) */
+.g3-split{position:absolute;z-index:2;height:0;border-top:4px dashed #B9A27A;pointer-events:none !important;transition:opacity .5s;}
+.g3-half-tag{font-size:20px;padding:1px 10px 3px;border-width:2px;}
+.g3-half-tag.g3-tk-tag{background:#E8F2FF;border-color:#7FA8DA;color:#0B3F8C;}
+.g3-good-pulse{animation:g3GoodPulse 1.1s ease-in-out infinite;}
+@keyframes g3GoodPulse{0%,100%{scale:1;filter:none;}50%{scale:1.1;filter:drop-shadow(0 0 8px rgba(242,201,76,.95));}}
+/* (G1, T1) the boxes are back: the grey blocks wait to be tapped */
+.g3-due{outline:3px dashed #D5A35E;outline-offset:2px;border-radius:6px;}
+/* ---- the bridge (P1-P6) ---- */
+.g3-br{position:absolute;pointer-events:none !important;}
+.g3-br svg{display:block;}
+.g3-shop{position:absolute;pointer-events:none !important;}
+.g3-shop svg{display:block;}
+.g3-shop-sign{position:absolute;left:50%;top:-6px;translate:-50% -100%;padding:0 12px 3px;border-radius:10px;background:#fff;border:3px solid #D5A35E;color:#7A4A12;font-family:var(--font-hi);font-weight:800;line-height:1.25;white-space:nowrap;}
+.g3-plank{position:absolute;box-sizing:border-box;border-radius:8px;border:4px solid #8E5F35;box-shadow:0 6px 0 #7A4F2A;pointer-events:none !important;
+  background:linear-gradient(180deg,#F0C687 0%,#DFA864 58%,#C98F4E 100%);transition:box-shadow .25s,filter .25s;}
+.g3-plank .g3-pl-grain{position:absolute;inset:5px 8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 8px,rgba(142,95,53,.25) 8px 10px);}
+.g3-plank .g3-pl-card{position:absolute;}
+.g3-plank.g3-pl-q{border-color:#2E9E1A;box-shadow:0 6px 0 #1E5E10;}
+.g3-plank.g3-pl-b{border-color:#F08A00;box-shadow:0 6px 0 #8A4A00;}
+.g3-plank.g3-pl-j{border-color:#1987FC;box-shadow:0 6px 0 #0B3F8C;}
+.g3-plank.g3-pl-lit{filter:brightness(1.06);box-shadow:0 6px 0 #7A4F2A,0 0 0 7px rgba(242,201,76,.75);}
+.g3-plank.g3-pl-bad{border-color:#E07800;box-shadow:0 6px 0 #8A4A00,0 0 0 7px rgba(245,165,36,.45);}
+.g3-plank.g3-pl-in{box-shadow:0 3px 0 #7A4F2A;}
+.g3-plank.g3-pl-try{opacity:.92;}
+.g3-measure{position:absolute;height:0;border-top:4px solid #1987FC;pointer-events:none !important;}
+.g3-measure .g3-ms-l,.g3-measure .g3-ms-r{position:absolute;top:-16px;width:4px;height:28px;border-radius:2px;background:#1987FC;}
+.g3-measure .g3-ms-l{left:0;}
+.g3-measure .g3-ms-r{right:0;}
+.pvs-vc.g3-ms-lab{padding:0 10px;margin-left:-10px;box-sizing:content-box;border-radius:14px;background:#EEF8FF;}
+.pvs-vc.g3-ms-lab .pv-d{border-color:#1987FC;}
+.pvs-vc.g3-ms-lab.g3-smudge .pv-d{background:radial-gradient(circle at 40% 45%,#C9BBA0 0 30%,#E6DCC8 60%,#F4EEE2 100%);border-style:dashed;color:#8A7A5C;}
+/* P4: the planks to choose from - all one length (the length would give the answer away) */
+.mq-opts.g3-plopts{flex-direction:column;align-items:center;gap:12px;}
+.mq-opts.g3-plopts .mq-opt.g3-plopt{position:relative;width:236px;min-width:236px;height:66px;padding:0;border-radius:10px;border:4px solid #8E5F35;box-shadow:0 6px 0 #7A4F2A;
+  background:linear-gradient(180deg,#F0C687 0%,#DFA864 58%,#C98F4E 100%);color:#3A2408;font-size:44px;font-weight:800;}
+.mq-opts.g3-plopts .mq-opt.g3-plopt .g3-pl-grain{position:absolute;inset:6px 10px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 8px,rgba(142,95,53,.22) 8px 10px);}
+.mq-opts.g3-plopts .mq-opt.g3-plopt b{position:relative;z-index:1;display:inline-block;padding:0 14px 2px;border-radius:10px;background:rgba(255,253,246,.92);line-height:1.15;}
+.mq-opts.in .mq-opt.g3-plopt.correct{border-color:#00B132;box-shadow:0 6px 0 #0B8A35,0 0 0 6px rgba(0,177,50,.28);}
+.mq-opts.in .mq-opt.g3-plopt.hint-on{border-color:#00B132;box-shadow:0 6px 0 #0B8A35,0 0 0 6px rgba(0,177,50,.28);}

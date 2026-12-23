@@ -1,0 +1,65 @@
+[
+  {
+    "file": "assets/codex/t1_godown.webp",
+    "width": 1200,
+    "height": 1064,
+    "bytes": 28556,
+    "alpha": true,
+    "quality": 88,
+    "source": "exec-2b067563-246f-43e1-a708-31780bbb1bab.png"
+  },
+  {
+    "file": "assets/codex/t1_road.webp",
+    "width": 3200,
+    "height": 264,
+    "bytes": 9596,
+    "alpha": false,
+    "quality": 88,
+    "source": "exec-32ad11c0-be6a-451d-ad7c-acf60cac0745.png"
+  },
+  {
+    "file": "assets/codex/t1_hills.webp",
+    "width": 2920,
+    "height": 524,
+    "bytes": 42182,
+    "alpha": true,
+    "quality": 88,
+    "source": "exec-ed031522-2b8d-4d65-9bb7-0b951886e43c.png"
+  },
+  {
+    "file": "assets/codex/t1_sky.webp",
+    "width": 2800,
+    "height": 1400,
+    "bytes": 23296,
+    "alpha": false,
+    "quality": 88,
+    "source": "exec-4fc5438f-d35c-4a92-80e3-adc2c51afd43.png"
+  },
+  {
+    "file": "assets/codex/t1_inside.webp",
+    "width": 2666,
+    "height": 1500,
+    "bytes": 20670,
+    "alpha": false,
+    "quality": 88,
+    "source": "exec-06290c8b-5304-48a2-a8ba-de2efbd9bf7b.png"
+  },
+  {
+    "file": "assets/codex/truck_cab_blue.webp",
+    "width": 264,
+    "height": 310,
+    "bytes": 4096,
+    "alpha": true,
+    "quality": 88,
+    "source": "exec-742cf415-1f3b-4b0b-917a-7e72faff6dc8.png"
+  },
+  {
+    "file": "assets/codex/truck_wheel.webp",
+    "width": 116,
+    "height": 116,
+    "bytes": 2826,
+    "alpha": true,
+    "quality": 88,
+    "source": "exec-dd365ecc-5621-497f-bed6-d71baea735d3.png"
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "errors": [],
+  "failed": [],
+  "records": [
+    {
+      "slide": 7,
+      "classes": "r8-rohan r8-fwd",
+      "parts": [
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_arm_back.webp",
+        "assets/codex/rohan_body.webp",
+        "assets/codex/rohan_head.webp",
+        "assets/codex/rohan_arm_front.webp",
+        "assets/codex/rohan_hand.webp"
+      ]
+    },
+    {
+      "slide": 8,
+      "classes": "r8-rohan r8-fwd",
+      "parts": [
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_arm_back.webp",
+        "assets/codex/rohan_body.webp",
+        "assets/codex/rohan_head.webp",
+        "assets/codex/rohan_arm_front.webp",
+        "assets/codex/rohan_hand.webp"
+      ]
+    },
+    {
+      "slide": 9,
+      "classes": "r8-rohan r8-fwd",
+      "parts": [
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_arm_back.webp",
+        "assets/codex/rohan_body.webp",
+        "assets/codex/rohan_head.webp",
+        "assets/codex/rohan_arm_front.webp",
+        "assets/codex/rohan_hand.webp"
+      ]
+    },
+    {
+      "slide": 11,
+      "classes": "r8-rohan r8-wet r8-oops r8-fwd",
+      "parts": [
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_leg.webp",
+        "assets/codex/rohan_arm_back.webp",
+        "assets/codex/rohan_body.webp",
+        "assets/codex/rohan_head.webp",
+        "assets/codex/rohan_arm_front.webp",
+        "assets/codex/rohan_hand.webp"
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "name": "Standing",
+      "images": 7
+    },
+    {
+      "name": "Posting slip",
+      "images": 7
+    },
+    {
+      "name": "Wave / happy",
+      "images": 7
+    },
+    {
+      "name": "Oops",
+      "images": 7
+    },
+    {
+      "name": "Wet slip",
+      "images": 7
+    },
+    {
+      "name": "Walking left",
+      "images": 7
+    },
+    {
+      "name": "Receipt / cheer",
+      "images": 7
+    },
+    {
+      "name": "Running",
+      "images": 7
+    }
+  ]
+}

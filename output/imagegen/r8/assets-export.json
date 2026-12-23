@@ -1,0 +1,176 @@
+[
+  {
+    "file": "assets/codex/rohan_head.webp",
+    "width": 390,
+    "height": 372,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 10224,
+    "pivots": [
+      [
+        195,
+        198
+      ]
+    ],
+    "guide_bounds": [
+      18,
+      19,
+      372,
+      366
+    ],
+    "source": "exec-29698a06-ac63-45c4-b2d8-fdce3499d0bc.png",
+    "source_alpha_bounds": [
+      62,
+      50,
+      1178,
+      1181
+    ]
+  },
+  {
+    "file": "assets/codex/rohan_body.webp",
+    "width": 270,
+    "height": 372,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 6140,
+    "pivots": [
+      [
+        30,
+        72
+      ],
+      [
+        240,
+        72
+      ],
+      [
+        90,
+        312
+      ],
+      [
+        180,
+        312
+      ]
+    ],
+    "guide_bounds": [
+      18,
+      18,
+      252,
+      360
+    ],
+    "source": "exec-a93901d3-0a5e-4cc0-8ebe-ca7c3aafede6.png",
+    "source_alpha_bounds": [
+      70,
+      72,
+      992,
+      1404
+    ]
+  },
+  {
+    "file": "assets/codex/rohan_arm_back.webp",
+    "width": 108,
+    "height": 300,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 3374,
+    "pivots": [
+      [
+        54,
+        36
+      ]
+    ],
+    "guide_bounds": [
+      9,
+      9,
+      99,
+      288
+    ],
+    "source": "exec-9f3ae9ad-5b6f-4547-ad03-230da31cb957.png",
+    "source_alpha_bounds": [
+      73,
+      85,
+      656,
+      2020
+    ]
+  },
+  {
+    "file": "assets/codex/rohan_arm_front.webp",
+    "width": 108,
+    "height": 300,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 2956,
+    "pivots": [
+      [
+        54,
+        36
+      ]
+    ],
+    "guide_bounds": [
+      9,
+      9,
+      99,
+      246
+    ],
+    "source": "exec-c802e905-47c5-4889-bb9c-7ee8b61f37fc.png",
+    "source_alpha_bounds": [
+      60,
+      66,
+      688,
+      1715
+    ]
+  },
+  {
+    "file": "assets/codex/rohan_hand.webp",
+    "width": 84,
+    "height": 84,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 1382,
+    "pivots": [
+      [
+        42,
+        42
+      ]
+    ],
+    "guide_bounds": [
+      12,
+      12,
+      72,
+      72
+    ],
+    "source": "exec-370f7c54-e066-4f31-ab68-9b2e4145f1f9.png",
+    "source_alpha_bounds": [
+      281,
+      257,
+      964,
+      1013
+    ]
+  },
+  {
+    "file": "assets/codex/rohan_leg.webp",
+    "width": 120,
+    "height": 294,
+    "alpha": true,
+    "quality": 88,
+    "bytes": 2420,
+    "pivots": [
+      [
+        42,
+        18
+      ]
+    ],
+    "guide_bounds": [
+      9,
+      18,
+      111,
+      285
+    ],
+    "source": "exec-3bbe8739-29b9-455e-9a0c-db51f33add35.png",
+    "source_alpha_bounds": [
+      33,
+      119,
+      704,
+      2070
+    ]
+  }
+]

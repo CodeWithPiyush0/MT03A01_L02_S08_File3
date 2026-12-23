@@ -1,0 +1,10 @@
+{
+  "errors": [],
+  "actions": [
+    "walk",
+    "post",
+    "wave",
+    "run"
+  ],
+  "recordedSeconds": 9.8
+}

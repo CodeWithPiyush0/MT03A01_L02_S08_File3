@@ -1,0 +1,7 @@
+/* ================= round 6 (2026-12-22): G1-G4 - Rohan's godown + the checking bot (r6_bot.js) =================
+   (round 7: the bot, its scan and the answer cards are R7's now - r7.css; File2's bot, its scan screen and the power cells are gone
+   from here.) The G pages' sentences are in digit cards (the scene carries .r5c like T1-T3, so G1-G4's numbers are File2's digit cards). */
+/* an answer still to come (G4's sum before the bot gives it out): File2's dashed "?" digit cards, as G1/G2 - the engine's one
+   big "?" over a hidden box lost its border under the card look (.r5c), leaving a bare "?" */
+.r6 .pvi-vc.pvi-one.pvi-q1 .pv-d{visibility:visible;}
+.r6 .pvi-vc.pvi-one.pvi-q1::after{content:none;}

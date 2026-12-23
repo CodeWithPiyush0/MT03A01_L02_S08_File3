@@ -1,0 +1,58 @@
+/* ================= round 8 (2026-12-22): P1-P6 - Rohan's slips at the Scanner bot (r8_rohan.js) =================
+   The demo the user played and picked ("go ahead and add the game in the file, also remove the progress bar"): Rohan walks in and
+   posts his slip into the bot's side slot, the child checks it, he comes back for the receipt. No progress row. */
+/* ---- Rohan ---- */
+.r8-rohan{position:absolute;z-index:6;pointer-events:none !important;}
+.r8-rohan.r8-gone{visibility:hidden;}
+.r8-rohan svg{display:block;overflow:visible;}
+.r8-rohan.r8-flip svg{transform:scaleX(-1);}
+.r8-rohan.r8-jump svg{animation:r8Jmp .5s ease-out 2;}
+.r8-rohan.r8-flip.r8-jump svg{animation:r8JmpF .5s ease-out 2;}
+.r8-rohan.r8-sway svg{animation:r8Sway .6s ease-in-out 2;}
+@keyframes r8Sway{25%{transform:rotate(-8deg) translateY(-10px);}75%{transform:rotate(8deg) translateY(-10px);}}
+@keyframes r8Jmp{40%{transform:translateY(-38px);}}
+@keyframes r8JmpF{0%,100%{transform:scaleX(-1);}40%{transform:scaleX(-1) translateY(-38px);}}
+.r8-rohan .r8-arF,.r8-rohan .r8-ppr{transition:transform .35s ease;}
+.r8-rohan .r8-arF{transform:rotate(-10deg);}
+.r8-rohan .r8-ppr{transform-origin:0 74px;transform:rotate(10deg);}
+.r8-rohan.r8-fwd .r8-arF{transform:rotate(-95deg);} .r8-rohan.r8-fwd .r8-ppr{transform:rotate(95deg);}
+.r8-rohan.r8-up .r8-arF{transform:rotate(-165deg);} .r8-rohan.r8-up .r8-ppr{transform:rotate(165deg);}
+.r8-rohan.r8-walk .r8-lgA,.r8-rohan.r8-walk .r8-arB,.r8-rohan.r8-run .r8-lgA,.r8-rohan.r8-run .r8-arB{animation:r8SwA .5s ease-in-out infinite;}
+.r8-rohan.r8-walk .r8-lgB,.r8-rohan.r8-run .r8-lgB{animation:r8SwB .5s ease-in-out infinite;}
+.r8-rohan.r8-walk .r8-bob,.r8-rohan.r8-run .r8-bob{animation:r8Bob .25s ease-in-out infinite alternate;}
+.r8-rohan.r8-run .r8-lgA,.r8-rohan.r8-run .r8-arB,.r8-rohan.r8-run .r8-lgB{animation-duration:.32s;} .r8-rohan.r8-run .r8-bob{animation-duration:.16s;}
+@keyframes r8SwA{0%,100%{transform:rotate(22deg);}50%{transform:rotate(-22deg);}}
+@keyframes r8SwB{0%,100%{transform:rotate(-22deg);}50%{transform:rotate(22deg);}}
+@keyframes r8Bob{to{transform:translateY(-5px);}}
+.r8-rohan .r8-e2,.r8-rohan .r8-m2,.r8-rohan .r8-m3,.r8-rohan .r8-br{display:none;}
+.r8-rohan.r8-happy .r8-e1,.r8-rohan.r8-happy .r8-m1{display:none;} .r8-rohan.r8-happy .r8-e2,.r8-rohan.r8-happy .r8-m2{display:inline;}
+.r8-rohan.r8-oops .r8-m1{display:none;} .r8-rohan.r8-oops .r8-m3,.r8-rohan.r8-oops .r8-br{display:inline;}
+.r8-rohan .r8-tk,.r8-rohan .r8-blot,.r8-rohan .r8-drips{display:none;}
+.r8-rohan.r8-rcpt .r8-tk{display:inline;} .r8-rohan.r8-wet .r8-blot,.r8-rohan.r8-wet .r8-drips{display:inline;}
+.r8-rohan.r8-nop .r8-ppr{visibility:hidden;}
+.r8-rohan .r8-drips circle{animation:r8Drip 1s ease-in infinite;}
+.r8-rohan .r8-drips circle + circle{animation-delay:.45s;}
+@keyframes r8Drip{0%{transform:translateY(0);opacity:1;}100%{transform:translateY(46px);opacity:0;}}
+/* the slip flying into the slot / the receipt out of it: squeezed at the slit (its right edge) */
+.r8-paper{position:absolute;z-index:7;pointer-events:none;border-radius:4px;background:#fff;border:2px solid #CDB98F;transform-origin:100% 50%;
+  background-image:repeating-linear-gradient(transparent 0 8px,#B9C6D6 8px 10px);background-size:70% 100%;background-repeat:no-repeat;background-position:8px 6px;}
+.r8-paper.r8-wet::after{content:"";position:absolute;left:4px;top:6px;width:20px;height:20px;border-radius:50%;background:#7FB6E8;opacity:.75;}
+/* ---- the bot's side slot (the left ear becomes it, R7.bot's G.mouth): a teal mouth with a dark slit; it gulps the slip ---- */
+.r8-mouth{fill:#45C0B5;stroke:#2A9A90;stroke-width:4;}
+.r8-slit{fill:#0F2C3C;transition:fill .2s;}
+.r8-mouthg{transform-box:fill-box;transform-origin:100% 50%;}
+.r8-mouthg.r8-gulp{animation:r8Gulp .6s ease-out 1;}
+.r8-mouthg.r8-gulp .r8-slit{fill:#5EEAD4;}
+@keyframes r8Gulp{40%{scale:1.12 1.08;filter:drop-shadow(0 0 8px rgba(127,224,210,.95));}}
+/* the bot's dance (the last slip) */
+.r7-bot.r8-dance{animation:r8Dance .5s ease-in-out 3;}
+@keyframes r8Dance{25%{rotate:-2.5deg;translate:0 -8px;}75%{rotate:2.5deg;translate:0 -8px;}}
+/* ---- P5: the start number under a water blot - blue cards, a faded "?" - it dries when the sum fills it ---- */
+.r5c .pvs-vc.pvi-vc.r8-wet .pv-d.pvs-d.pv-qd{background:radial-gradient(circle at 45% 50%,#9CC8F0 0 30%,#BFDBF5 46%,#E5F0FA 70%) !important;border-color:#A8C8E8 !important;border-style:solid !important;
+  box-shadow:0 4px 0 #A8C8E8 !important;color:#6E95BE !important;}
+.r8-dry.pvi-vc .pv-d.pvs-d{animation:r8Dry .9s ease-out 1;}
+@keyframes r8Dry{0%{background:#BFDBF5;}100%{background:#fff;}}
+@media (prefers-reduced-motion:reduce){
+  .r8-rohan svg,.r8-rohan .r8-drips circle,.r8-mouthg.r8-gulp,.r7-bot.r8-dance,.r8-dry.pvi-vc .pv-d.pvs-d{animation:none !important;}
+  .r8-rohan .r8-arF,.r8-rohan .r8-ppr{transition:none;}
+}

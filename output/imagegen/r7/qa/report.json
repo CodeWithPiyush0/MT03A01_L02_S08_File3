@@ -1,0 +1,503 @@
+{
+  "errors": [],
+  "failed": [],
+  "states": [
+    {
+      "name": "g3",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel vo-busy spk-busy",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "g2",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "g4",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel vo-busy spk-busy",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "g1",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel spk-busy vo-busy",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "t1-entry",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel tut-page vo-busy spk-busy",
+        "background": "none",
+        "images": [
+          {
+            "src": "assets/codex/t1_inside.webp",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_sky.webp",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_hills.webp",
+            "loaded": true
+          },
+          {
+            "src": "blob:http://127.0.0.1:54824/13f1d4ba-d986-4bdd-b7ad-4932b52b965a",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_godown.webp",
+            "loaded": true
+          }
+        ],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-r",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-t",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "t1-door",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel tut-page vo-busy spk-busy",
+        "background": "none",
+        "images": [
+          {
+            "src": "assets/codex/t1_inside.webp",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_sky.webp",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_hills.webp",
+            "loaded": true
+          },
+          {
+            "src": "blob:http://127.0.0.1:54824/13f1d4ba-d986-4bdd-b7ad-4932b52b965a",
+            "loaded": true
+          },
+          {
+            "src": "assets/codex/t1_godown.webp",
+            "loaded": true
+          }
+        ],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-r",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-t",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "t1-inside",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel tut-page vo-busy spk-busy",
+        "background": "none",
+        "images": [
+          {
+            "src": "assets/codex/t1_inside.webp",
+            "loaded": true
+          }
+        ],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-r",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-t",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(255, 255, 255)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "g3-wide",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel vo-busy spk-busy",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "g4-tall",
+      "state": {
+        "bodyClasses": "loaded pic-bg_godown pic-t1_godown pic-t1_hills pic-t1_inside pic-t1_road pic-t1_sky pic-truck_cab_blue pic-truck_wheel vo-busy spk-busy",
+        "background": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+        "images": [],
+        "bleed": [
+          {
+            "class": "b-l",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-r",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-t",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-b",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-tl",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-tr",
+            "bg": "url(\"http://127.0.0.1:54824/assets/codex/bg_godown.webp\"), none",
+            "color": "rgb(251, 239, 217)"
+          },
+          {
+            "class": "b-bl",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          },
+          {
+            "class": "b-br",
+            "bg": "none",
+            "color": "rgb(220, 193, 151)"
+          }
+        ]
+      }
+    }
+  ]
+}

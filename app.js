@@ -295,7 +295,14 @@ function setPlaying(on){
      no tap while a voice plays (body.spk-busy), and stays so 0.7s after it stops, so it never flashes blue between two lines */
   clearTimeout(setPlaying._spkT);
   if(on){ document.body.classList.add("spk-busy"); navHold(true); }
-  else setPlaying._spkT = setTimeout(()=>{ if(!isPlaying){ document.body.classList.remove("spk-busy"); navHold(false); } }, 700);
+  else { const back = ()=>{ if(!isPlaying){ document.body.classList.remove("spk-busy"); navHold(false); } };
+    setPlaying._spkT = setTimeout(back, 700);
+    /* (round 30 - File1's QA 2026-12-17: "after wrong attempt swifty get sad … speaker button get disabled which is correct but
+       there is slight delay in enabling speaker button") the line over and the page WAITING FOR THE CHILD (its build / cards /
+       keypad step live and not busy - pvReplay's waits, read once the line's end work has run): the speaker is back at once,
+       with Swiftie - not 0.7s after. Between two lines of a page (its step busy) the 0.7s hold as before, so it never flashes
+       blue between them */
+    setTimeout(()=>{ if(!isPlaying && state.pvWaiting && state.pvWaiting()){ clearTimeout(setPlaying._spkT); back(); if(state.pvSync) state.pvSync(); } }, 0); }
   bgmDuck();
   /* [QA 05] only the chip the audio is actually coming FROM animates, and only one at a time.
      It used to pulse every chip for every sound - option words, feedback, the count-aloud. */
@@ -488,19 +495,23 @@ const SW_STILL = (() => { try { const q=new URLSearchParams(location.search);
   return q.has("still") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(e){ return false; } })();
 let swMood = "point";
 function swApplyPose(){ /* [20a] retired: heads no longer couple to isPlaying (setSwMood drives them). */ }
+let _legacyCheerUrl = "";
 function setSwMood(m){ swMood = m;
   const img = document.getElementById("swBuddyImg"), w = document.getElementById("swBuddy");
   if(!img) return;
   if(window.SwiftieSprites) SwiftieSprites.clear(img);
-  const expr = SW_POSE[m] || "talking";
-  const animated = expr !== "talking" && !SW_STILL;
-  img.onerror = () => { img.onerror = null; img.src = "assets/mascot.webp"; };   // [mascot-10]
-  // Only the character changes. The blue disc and white border live in CSS.
-  img.src = "assets/swifty/idle-cutout.webp";
-  const key = {hint:"hint",tryagain:"tryagain",celebrate:"cheer"}[expr];
-  if(key && window.SwiftieSprites) SwiftieSprites.image(img, key, {still:SW_STILL});
+  const expr = SW_POSE[m] || "talking", animated = expr !== "talking" && !SW_STILL;
+  const src = "assets/" + (animated ? "gif/" : "") + "sw_head_" + expr + (animated ? "_anim" : "") + ".webp";
+  img.onerror = () => { img.onerror = null; img.src = "assets/mascot.webp"; };
+  img.setAttribute("data-asset", src);
+  img.dataset.legacyAnimation = animated ? expr : "still";
+  if(animated && expr === "celebrate"){
+    if(_legacyCheerUrl.startsWith("blob:")) URL.revokeObjectURL(_legacyCheerUrl);
+    img.src = _legacyCheerUrl = Assets.fresh(src);
+  }else img.src = Assets.url(src);
   if(w){ w.dataset.expr = expr; w.classList.toggle("anim", animated);
-         w.classList.remove("react"); void w.offsetWidth; w.classList.add("react"); } }   // .react pop kept from MTG
+    w.classList.remove("react"); void w.offsetWidth; w.classList.add("react"); }
+}
 /* ===== FLN ANIMATION KIT: confetti (call site) BEGIN =====
    Recipe 7 REPLACES the correct-answer celebration rather than tuning it, so the
    two-sided .conf-shot cannon below is retired to _confettiCannonOld. The kit
@@ -1142,6 +1153,8 @@ const PVK = (function(){
         return new Promise(res =>{
           if(!C.alive()) return res();
           const src = audioFor(slide, role);
+          /* (File3 round 4, point 6) the numbers said in the line light as they are said (SYNC4, r4_sync.js) */
+          if(src && typeof SYNC4 !== "undefined") cues = SYNC4.merge(C, src, cues);
           /* (round 21, row 2) o.idle - an idle reminder: only the line's last sentence (CARD.assets.audio_last[clip]: where it starts,
              s); the cues before it are passed over, the rest fire as usual */
           const id = src && o && o.idle ? (src.split("/").pop() || "").replace(/\.[^.]+$/, "") : "";
@@ -2524,11 +2537,15 @@ function pvReplay(C){ state.replayAudio = ()=>{ if(isPlaying || !C.alive()) retu
      (a build / take-away / cards / keypad step that is not itself talking) or its flow has ended - never while the page
      talks (its opening lines and the pauses between them, a hint sequence, the lines after a right answer), and never
      once the page is answered. While the page talks its chip pulses steadily (no on-off between two lines). */
+  const waits = ()=> (C.waits || []).some(w => w.live() && !w.busy());
   const sync = ()=>{ if(!C.alive()) return false;
-    const waiting = (C.waits || []).some(w => w.live() && !w.busy());
+    const waiting = waits();
     state.speakerLive = !state.slideDone && !state.locked && (!C.seq || waiting);
     state.seqTalk = !!C.seq && !waiting && !state.slideDone;
     pvChipPaint(); return true; };
+  /* (round 30) for setPlaying: is this page waiting for the child right now (a line just over) - then its speaker comes back at
+     once; and the chip repainted then, not at the next tick */
+  state.pvWaiting = ()=> C.alive() && !state.slideDone && !state.locked && waits(); state.pvSync = sync;
   sync(); const iv = setInterval(()=>{ if(!sync()) clearInterval(iv); }, 120);
 }
 /* (round 26 - File1 2026-12-14, the QA sheet's Sheet1 BUG_07: "There should be no ability to play the sound after answer is chosen") the
@@ -4619,7 +4636,7 @@ function mountSlideNow(idx){
   state.attempts = 0; state.selectedKey = null; state.locked = false;
   state.hintUsed = false; state.nudgeUsed = false; state.scaffoldLevel = 0; state.hintActive = false;
   state.audioReplays = 0; state.gateNavUntilAudio = false; state.endBtnPending = false;
-  state.speakerLive = undefined; state.seqTalk = false; state.slideDone = false;   // [QA BUG_09/07] the speaker, per page
+  state.speakerLive = undefined; state.seqTalk = false; state.slideDone = false; state.pvWaiting = state.pvSync = null;   // [QA BUG_09/07] the speaker, per page
   document.body.classList.remove("spk-done");
   state.replayAudio = null;   // a module may set a slide-specific replay (e.g. teach slides whose
                               // audio roles aren't in the autoPlayChain order); else the chip replays the chain
@@ -4995,6 +5012,20 @@ const ASSET_SIZES = {
   "assets/char_rumi_full_blink.webp": 30892,
   "assets/char_rumi_side.webp": 31772,
   "assets/char_sona.webp": 17236,
+  "assets/codex/bg_godown.webp": 28508,
+  "assets/codex/rohan_arm_back.webp": 3374,
+  "assets/codex/rohan_arm_front.webp": 2956,
+  "assets/codex/rohan_body.webp": 6140,
+  "assets/codex/rohan_hand.webp": 1382,
+  "assets/codex/rohan_head.webp": 10224,
+  "assets/codex/rohan_leg.webp": 2420,
+  "assets/codex/t1_godown.webp": 50190,
+  "assets/codex/t1_hills.webp": 42182,
+  "assets/codex/t1_inside.webp": 20670,
+  "assets/codex/t1_road.webp": 9596,
+  "assets/codex/t1_sky.webp": 23296,
+  "assets/codex/truck_cab_blue.webp": 4096,
+  "assets/codex/truck_wheel.webp": 2826,
   "assets/end_screen.webp": 33634,
   "assets/fonts/baloo2-600.woff2": 87020,
   "assets/fonts/baloo2-700.woff2": 86108,
@@ -5060,137 +5091,160 @@ const ASSET_SIZES = {
   "assets/swifty/tryagain-cutout.webp": 811698,
   "assets/swifty/wave-soft.webp": 2101024,
   "assets/voiceover/sfx_celebrate.ogg": 8344,
-  "assets/voiceover/vo_cel.ogg": 12334,
-  "assets/voiceover/vo_g1_add_h.ogg": 8774,
-  "assets/voiceover/vo_g1_add_o.ogg": 8660,
-  "assets/voiceover/vo_g1_add_t.ogg": 7846,
-  "assets/voiceover/vo_g1_ask.ogg": 23910,
-  "assets/voiceover/vo_g1_back.ogg": 16824,
-  "assets/voiceover/vo_g1_correct.ogg": 10517,
-  "assets/voiceover/vo_g1_correct_late.ogg": 14134,
-  "assets/voiceover/vo_g1_hint1.ogg": 22687,
-  "assets/voiceover/vo_g1_hint2.ogg": 20121,
-  "assets/voiceover/vo_g1_intro_r1.ogg": 8359,
-  "assets/voiceover/vo_g1_left_r1.ogg": 5942,
-  "assets/voiceover/vo_g1_match.ogg": 15172,
-  "assets/voiceover/vo_g1_reveal.ogg": 23085,
-  "assets/voiceover/vo_g1_sub_r1.ogg": 9759,
-  "assets/voiceover/vo_g1_take_h_r1.ogg": 9894,
-  "assets/voiceover/vo_g1_take_o_r1.ogg": 11292,
-  "assets/voiceover/vo_g1_take_t_r1.ogg": 9922,
-  "assets/voiceover/vo_g1_yes.ogg": 10248,
-  "assets/voiceover/vo_g2_add_h.ogg": 10850,
-  "assets/voiceover/vo_g2_add_o.ogg": 12009,
-  "assets/voiceover/vo_g2_add_t.ogg": 10605,
-  "assets/voiceover/vo_g2_ask.ogg": 20140,
-  "assets/voiceover/vo_g2_correct_late_r1.ogg": 10759,
-  "assets/voiceover/vo_g2_hint1.ogg": 15732,
-  "assets/voiceover/vo_g2_hint2.ogg": 17002,
-  "assets/voiceover/vo_g2_intro_r1.ogg": 16616,
-  "assets/voiceover/vo_g2_make_o.ogg": 12212,
-  "assets/voiceover/vo_g2_match_r1.ogg": 12215,
-  "assets/voiceover/vo_g2_open_o.ogg": 12730,
-  "assets/voiceover/vo_g2_reveal_r1.ogg": 14596,
-  "assets/voiceover/vo_g2_rm_h.ogg": 10136,
-  "assets/voiceover/vo_g2_rm_o.ogg": 10565,
-  "assets/voiceover/vo_g2_sum_h.ogg": 7600,
-  "assets/voiceover/vo_g2_sum_t.ogg": 5259,
-  "assets/voiceover/vo_g2_take.ogg": 18631,
-  "assets/voiceover/vo_g3_ask.ogg": 14340,
-  "assets/voiceover/vo_g3_correct.ogg": 15975,
-  "assets/voiceover/vo_g3_correct_late.ogg": 13045,
-  "assets/voiceover/vo_g3_hint1.ogg": 16337,
-  "assets/voiceover/vo_g3_hint2.ogg": 19628,
-  "assets/voiceover/vo_g3_intro.ogg": 27387,
-  "assets/voiceover/vo_g3_reveal.ogg": 15462,
-  "assets/voiceover/vo_g3_sum.ogg": 17580,
-  "assets/voiceover/vo_g4_back.ogg": 17992,
-  "assets/voiceover/vo_g4_cmp.ogg": 27759,
-  "assets/voiceover/vo_g4_end.ogg": 39991,
-  "assets/voiceover/vo_g4_h2.ogg": 35551,
-  "assets/voiceover/vo_g4_intro.ogg": 37377,
-  "assets/voiceover/vo_g4_reveal.ogg": 7930,
-  "assets/voiceover/vo_g4_stamp_reveal.ogg": 12253,
-  "assets/voiceover/vo_iv_add_order.ogg": 12895,
-  "assets/voiceover/vo_iv_ask_sum.ogg": 12858,
-  "assets/voiceover/vo_iv_ask_type.ogg": 10175,
-  "assets/voiceover/vo_iv_great.ogg": 3571,
-  "assets/voiceover/vo_iv_keys.ogg": 8142,
-  "assets/voiceover/vo_iv_pr_back.ogg": 12748,
-  "assets/voiceover/vo_iv_stamp_ask.ogg": 21188,
-  "assets/voiceover/vo_iv_stamp_ask_pr.ogg": 18047,
-  "assets/voiceover/vo_iv_stamp_hint.ogg": 12264,
-  "assets/voiceover/vo_iv_tap_h.ogg": 12873,
-  "assets/voiceover/vo_iv_tap_o.ogg": 18397,
-  "assets/voiceover/vo_iv_tap_t.ogg": 12525,
-  "assets/voiceover/vo_landing.ogg": 24955,
-  "assets/voiceover/vo_p1_cmp.ogg": 17352,
-  "assets/voiceover/vo_p1_end.ogg": 19336,
-  "assets/voiceover/vo_p1_h2.ogg": 25589,
-  "assets/voiceover/vo_p1_intro.ogg": 42037,
-  "assets/voiceover/vo_p1_stamp_reveal.ogg": 12240,
-  "assets/voiceover/vo_p2_cmp.ogg": 28320,
-  "assets/voiceover/vo_p2_end.ogg": 30903,
-  "assets/voiceover/vo_p2_h2.ogg": 35855,
-  "assets/voiceover/vo_p2_intro.ogg": 27152,
-  "assets/voiceover/vo_p2_stamp_reveal.ogg": 12817,
-  "assets/voiceover/vo_p3_cmp.ogg": 15216,
-  "assets/voiceover/vo_p3_end.ogg": 14025,
-  "assets/voiceover/vo_p3_h2.ogg": 46935,
-  "assets/voiceover/vo_p3_intro.ogg": 24007,
-  "assets/voiceover/vo_p3_stamp_reveal.ogg": 12240,
-  "assets/voiceover/vo_p4_correct.ogg": 16238,
-  "assets/voiceover/vo_p4_correct_late.ogg": 9458,
-  "assets/voiceover/vo_p4_hint1.ogg": 20027,
-  "assets/voiceover/vo_p4_hint2.ogg": 20036,
-  "assets/voiceover/vo_p4_intro.ogg": 31579,
-  "assets/voiceover/vo_p4_prompt.ogg": 17591,
-  "assets/voiceover/vo_p4_reveal.ogg": 7490,
-  "assets/voiceover/vo_p5_back.ogg": 18113,
-  "assets/voiceover/vo_p5_end.ogg": 16186,
-  "assets/voiceover/vo_p5_h2.ogg": 47845,
-  "assets/voiceover/vo_p5_intro.ogg": 39655,
-  "assets/voiceover/vo_p6_cmp.ogg": 14779,
-  "assets/voiceover/vo_p6_end.ogg": 20358,
-  "assets/voiceover/vo_p6_h2.ogg": 46560,
-  "assets/voiceover/vo_p6_intro.ogg": 23760,
-  "assets/voiceover/vo_p6_stamp_reveal.ogg": 12240,
-  "assets/voiceover/vo_pt_guided.ogg": 21018,
-  "assets/voiceover/vo_pt_practice.ogg": 9534,
-  "assets/voiceover/vo_pt_tutorial.ogg": 18083,
-  "assets/voiceover/vo_t1_add_h.ogg": 7918,
-  "assets/voiceover/vo_t1_add_o.ogg": 8418,
-  "assets/voiceover/vo_t1_add_t.ogg": 8337,
-  "assets/voiceover/vo_t1_back.ogg": 27444,
-  "assets/voiceover/vo_t1_intro_r1.ogg": 21771,
-  "assets/voiceover/vo_t1_left.ogg": 6451,
-  "assets/voiceover/vo_t1_match.ogg": 19103,
-  "assets/voiceover/vo_t1_predict.ogg": 21093,
-  "assets/voiceover/vo_t1_rule.ogg": 26045,
-  "assets/voiceover/vo_t1_story1.ogg": 24890,
-  "assets/voiceover/vo_t1_story2.ogg": 20007,
-  "assets/voiceover/vo_t1_sub_r1.ogg": 10294,
-  "assets/voiceover/vo_t1_take_r1.ogg": 14963,
-  "assets/voiceover/vo_t2_add_h_r1.ogg": 9068,
-  "assets/voiceover/vo_t2_add_o_r1.ogg": 10436,
-  "assets/voiceover/vo_t2_add_t_r1.ogg": 14517,
-  "assets/voiceover/vo_t2_back.ogg": 20823,
-  "assets/voiceover/vo_t2_carry_o_r1.ogg": 27342,
-  "assets/voiceover/vo_t2_intro.ogg": 28560,
-  "assets/voiceover/vo_t2_match_r1.ogg": 16934,
-  "assets/voiceover/vo_t2_rule_r1.ogg": 27473,
-  "assets/voiceover/vo_t2_why.ogg": 13454,
-  "assets/voiceover/vo_t3_add1_r1.ogg": 16494,
-  "assets/voiceover/vo_t3_add2_r1.ogg": 17960,
-  "assets/voiceover/vo_t3_family.ogg": 8739,
-  "assets/voiceover/vo_t3_intro1.ogg": 20562,
-  "assets/voiceover/vo_t3_intro2.ogg": 13851,
-  "assets/voiceover/vo_t3_intro_sub.ogg": 7948,
-  "assets/voiceover/vo_t3_rule_add.ogg": 12605,
-  "assets/voiceover/vo_t3_rule_r1.ogg": 20151,
-  "assets/voiceover/vo_t3_sub1.ogg": 20036,
-  "assets/voiceover/vo_t3_sub2_r1.ogg": 17545,
-  "assets/voiceover/vo_t3_whole.ogg": 21463
+  "assets/voiceover/vo2_cel.ogg": 11112,
+  "assets/voiceover/vo2_g1_add_h.ogg": 11699,
+  "assets/voiceover/vo2_g1_add_o.ogg": 12208,
+  "assets/voiceover/vo2_g1_add_t.ogg": 13809,
+  "assets/voiceover/vo2_g1_ask.ogg": 32719,
+  "assets/voiceover/vo2_g1_back.ogg": 18104,
+  "assets/voiceover/vo2_g1_correct.ogg": 15932,
+  "assets/voiceover/vo2_g1_correct_late.ogg": 10954,
+  "assets/voiceover/vo2_g1_hint1.ogg": 17977,
+  "assets/voiceover/vo2_g1_hint2.ogg": 22623,
+  "assets/voiceover/vo2_g1_intro.ogg": 13967,
+  "assets/voiceover/vo2_g1_match.ogg": 9194,
+  "assets/voiceover/vo2_g1_reveal.ogg": 21674,
+  "assets/voiceover/vo2_g1_yes.ogg": 9092,
+  "assets/voiceover/vo2_g2_ask.ogg": 31423,
+  "assets/voiceover/vo2_g2_correct.ogg": 15286,
+  "assets/voiceover/vo2_g2_correct_late.ogg": 10149,
+  "assets/voiceover/vo2_g2_hint1.ogg": 14805,
+  "assets/voiceover/vo2_g2_hint2.ogg": 17152,
+  "assets/voiceover/vo2_g2_intro.ogg": 26495,
+  "assets/voiceover/vo2_g2_make_o.ogg": 24636,
+  "assets/voiceover/vo2_g2_match.ogg": 15491,
+  "assets/voiceover/vo2_g2_open_o.ogg": 26411,
+  "assets/voiceover/vo2_g2_reveal.ogg": 17915,
+  "assets/voiceover/vo2_g2_sum_h.ogg": 10039,
+  "assets/voiceover/vo2_g2_sum_t.ogg": 8626,
+  "assets/voiceover/vo2_g2_take.ogg": 25039,
+  "assets/voiceover/vo2_g3_ask.ogg": 18078,
+  "assets/voiceover/vo2_g3_correct.ogg": 14152,
+  "assets/voiceover/vo2_g3_correct_late.ogg": 15149,
+  "assets/voiceover/vo2_g3_hint1.ogg": 19342,
+  "assets/voiceover/vo2_g3_hint2.ogg": 27621,
+  "assets/voiceover/vo2_g3_intro.ogg": 33799,
+  "assets/voiceover/vo2_g3_reveal.ogg": 20441,
+  "assets/voiceover/vo2_g3_sum.ogg": 24866,
+  "assets/voiceover/vo2_g4_back.ogg": 23417,
+  "assets/voiceover/vo2_g4_cmp.ogg": 26328,
+  "assets/voiceover/vo2_g4_end.ogg": 31804,
+  "assets/voiceover/vo2_g4_h2.ogg": 51039,
+  "assets/voiceover/vo2_g4_intro.ogg": 38886,
+  "assets/voiceover/vo2_g4_reveal.ogg": 9371,
+  "assets/voiceover/vo2_g4_stamp_reveal.ogg": 14867,
+  "assets/voiceover/vo2_iv_add_order.ogg": 17612,
+  "assets/voiceover/vo2_iv_ask_sum.ogg": 15323,
+  "assets/voiceover/vo2_iv_ask_type.ogg": 13306,
+  "assets/voiceover/vo2_iv_great.ogg": 4318,
+  "assets/voiceover/vo2_iv_keys.ogg": 9546,
+  "assets/voiceover/vo2_iv_pr_back.ogg": 15317,
+  "assets/voiceover/vo2_iv_stamp_hint.ogg": 16316,
+  "assets/voiceover/vo2_iv_tap_h.ogg": 15381,
+  "assets/voiceover/vo2_iv_tap_o.ogg": 16351,
+  "assets/voiceover/vo2_iv_tap_t.ogg": 15763,
+  "assets/voiceover/vo2_landing.ogg": 34679,
+  "assets/voiceover/vo2_p1_cmp.ogg": 21050,
+  "assets/voiceover/vo2_p1_h2.ogg": 36085,
+  "assets/voiceover/vo2_p1_stamp_reveal.ogg": 13361,
+  "assets/voiceover/vo2_p2_cmp.ogg": 27004,
+  "assets/voiceover/vo2_p2_h2.ogg": 51569,
+  "assets/voiceover/vo2_p2_stamp_reveal.ogg": 15085,
+  "assets/voiceover/vo2_p3_cmp.ogg": 19791,
+  "assets/voiceover/vo2_p3_h2.ogg": 69314,
+  "assets/voiceover/vo2_p3_stamp_reveal.ogg": 13354,
+  "assets/voiceover/vo2_p4_hint1.ogg": 24830,
+  "assets/voiceover/vo2_p4_hint2.ogg": 24212,
+  "assets/voiceover/vo2_p5_back.ogg": 23289,
+  "assets/voiceover/vo2_p5_h2.ogg": 68629,
+  "assets/voiceover/vo2_p6_cmp.ogg": 18667,
+  "assets/voiceover/vo2_p6_h2.ogg": 67708,
+  "assets/voiceover/vo2_p6_stamp_reveal.ogg": 13321,
+  "assets/voiceover/vo2_pt_guided.ogg": 16030,
+  "assets/voiceover/vo2_pt_tutorial.ogg": 22547,
+  "assets/voiceover/vo2_t1_add_h.ogg": 11597,
+  "assets/voiceover/vo2_t1_add_o.ogg": 12470,
+  "assets/voiceover/vo2_t1_add_t.ogg": 11941,
+  "assets/voiceover/vo2_t1_blocks.ogg": 49324,
+  "assets/voiceover/vo2_t1_match.ogg": 20657,
+  "assets/voiceover/vo2_t1_rule.ogg": 33484,
+  "assets/voiceover/vo2_t1_story1.ogg": 18712,
+  "assets/voiceover/vo2_t1_story2.ogg": 32933,
+  "assets/voiceover/vo2_t1_take.ogg": 19727,
+  "assets/voiceover/vo2_t3_add1.ogg": 21317,
+  "assets/voiceover/vo2_t3_add2.ogg": 31590,
+  "assets/voiceover/vo2_t3_family.ogg": 26207,
+  "assets/voiceover/vo2_t3_intro1.ogg": 14464,
+  "assets/voiceover/vo2_t3_intro2.ogg": 20109,
+  "assets/voiceover/vo2_t3_rule.ogg": 21608,
+  "assets/voiceover/vo2_t3_slide.ogg": 7476,
+  "assets/voiceover/vo2_t3_sub1.ogg": 24718,
+  "assets/voiceover/vo2_t3_sub2.ogg": 25832,
+  "assets/voiceover/vo3_g1_left.ogg": 22499,
+  "assets/voiceover/vo3_g1_sub.ogg": 27817,
+  "assets/voiceover/vo3_g1_take_h.ogg": 9300,
+  "assets/voiceover/vo3_g1_take_o.ogg": 9728,
+  "assets/voiceover/vo3_g1_take_t.ogg": 8591,
+  "assets/voiceover/vo3_g2_add_h.ogg": 6845,
+  "assets/voiceover/vo3_g2_add_o.ogg": 22885,
+  "assets/voiceover/vo3_g2_add_t.ogg": 7362,
+  "assets/voiceover/vo3_g2_rm_h.ogg": 9155,
+  "assets/voiceover/vo3_g2_rm_o.ogg": 9482,
+  "assets/voiceover/vo3_g2_rm_t.ogg": 8550,
+  "assets/voiceover/vo4_g4_ask.ogg": 24555,
+  "assets/voiceover/vo4_iv_scale_ask.ogg": 23731,
+  "assets/voiceover/vo4_p1_end.ogg": 13433,
+  "assets/voiceover/vo4_p1_intro.ogg": 55995,
+  "assets/voiceover/vo4_p2_end.ogg": 28513,
+  "assets/voiceover/vo4_p2_intro.ogg": 32275,
+  "assets/voiceover/vo4_p3_intro.ogg": 35733,
+  "assets/voiceover/vo4_p4_correct.ogg": 26284,
+  "assets/voiceover/vo4_p4_correct_late.ogg": 16655,
+  "assets/voiceover/vo4_p4_intro.ogg": 52449,
+  "assets/voiceover/vo4_p4_prompt.ogg": 28292,
+  "assets/voiceover/vo4_p4_reveal.ogg": 9680,
+  "assets/voiceover/vo4_p5_end.ogg": 20577,
+  "assets/voiceover/vo4_p5_intro.ogg": 51964,
+  "assets/voiceover/vo4_p6_end.ogg": 24757,
+  "assets/voiceover/vo4_p6_intro.ogg": 32089,
+  "assets/voiceover/vo4_pt_practice.ogg": 24745,
+  "assets/voiceover/vo5_t1_back.ogg": 34227,
+  "assets/voiceover/vo5_t1_intro.ogg": 24786,
+  "assets/voiceover/vo5_t1_left.ogg": 8524,
+  "assets/voiceover/vo5_t1_predict.ogg": 26897,
+  "assets/voiceover/vo5_t3_add_h.ogg": 15009,
+  "assets/voiceover/vo5_t3_add_o.ogg": 15392,
+  "assets/voiceover/vo5_t3_add_t.ogg": 23237,
+  "assets/voiceover/vo5_t3_back.ogg": 32970,
+  "assets/voiceover/vo5_t3_carry_o.ogg": 21634,
+  "assets/voiceover/vo5_t3_intro.ogg": 33889,
+  "assets/voiceover/vo5_t3_match.ogg": 24041,
+  "assets/voiceover/vo5_t3_rule.ogg": 37172,
+  "assets/voiceover/vo6_g1_ask.ogg": 32888,
+  "assets/voiceover/vo6_g2_ask.ogg": 31449,
+  "assets/voiceover/vo6_g3_ask.ogg": 17636,
+  "assets/voiceover/vo6_iv_ask_sum.ogg": 15487,
+  "assets/voiceover/vo8_iv_judge_ask.ogg": 24919,
+  "assets/voiceover/vo8_p1_end.ogg": 22730,
+  "assets/voiceover/vo8_p1_intro.ogg": 44379,
+  "assets/voiceover/vo8_p2_end.ogg": 27091,
+  "assets/voiceover/vo8_p2_fix.ogg": 27310,
+  "assets/voiceover/vo8_p2_intro.ogg": 31548,
+  "assets/voiceover/vo8_p3_end.ogg": 16405,
+  "assets/voiceover/vo8_p3_intro.ogg": 33143,
+  "assets/voiceover/vo8_p4_ask.ogg": 17293,
+  "assets/voiceover/vo8_p4_copy.ogg": 25113,
+  "assets/voiceover/vo8_p4_correct.ogg": 18819,
+  "assets/voiceover/vo8_p4_correct_late.ogg": 13698,
+  "assets/voiceover/vo8_p4_end.ogg": 15822,
+  "assets/voiceover/vo8_p4_intro.ogg": 30516,
+  "assets/voiceover/vo8_p4_reveal.ogg": 8340,
+  "assets/voiceover/vo8_p5_end.ogg": 20812,
+  "assets/voiceover/vo8_p5_fill.ogg": 19172,
+  "assets/voiceover/vo8_p5_intro.ogg": 42436,
+  "assets/voiceover/vo8_p6_end.ogg": 25993,
+  "assets/voiceover/vo8_p6_intro.ogg": 31237,
+  "assets/voiceover/vo8_pt_practice.ogg": 24092
 };
 /* @asset-sizes:end */
 /* (round 12, point 1) a Codex picture once it ships (listed in ASSET_SIZES - codex.md), else null: the drawn stand-in stays */
@@ -5299,9 +5353,10 @@ const Assets = (function(){
     if(d.bot || s.type === "HTO_VFIX")   // (round 15: + the bot's parts; G4's bot too)
       ["vb_body", "vb_cell", "vb_cell_ok", "vb_jet", "vb_arm", "vb_antenna", "vb_antenna_on", "vb_slot", "vb_screen", "vb_screen_on", "vb_meter"]
         .forEach(n =>{ const f = codexArt(n); if(f) out.push(f); });
+    if(d.rohan)   // (File3 round 8, part 2 - codex.md) Rohan's painted parts (P1-P6) - only those that exist
+      ["rohan_head", "rohan_body", "rohan_arm_back", "rohan_arm_front", "rohan_hand", "rohan_leg"].forEach(n =>{ const f = codexArt(n); if(f) out.push(f); });
     if(s.phase === "tutorial" && s.type !== "CELEBRATION") img("start_mascot");      // the tutorial card's Swiftie
-    if(/^HTO_/.test(s.type)) img("pv_flat_matched");
-    if(s.type === "HTO_INV" && d.story) img("char_rohan_full");                              // (MT03A01_L02_S08 r1) T1's warehouse: Rohan                                        // the hundreds (build 4: the softer-edged flat)
+    if(/^HTO_/.test(s.type)) img("pv_flat_matched");                                        // the hundreds (build 4: the softer-edged flat)
     if(s.type === "HTO_PICK" && ["expand","sentence"].includes(d.mode))
       ["number_machine_body","number_funnel_blue","number_funnel_green","number_funnel_amber","number_gear"].forEach(f=>out.push("assets/number_machine/"+f+".webp"));
     if(s.type === "HTO_SWEETS"){                                                       // (build 6) the sweet factory: wall, belt, machine, sweets, Swiftie
@@ -5347,7 +5402,8 @@ const Assets = (function(){
       perSlide[i] = [...new Set(list)].filter(known);
       perSlide[i].forEach(src => add(src, i));
     });
-    ["hint","tryagain","cheer","idle"].forEach(k=>add("assets/swifty/"+k+"-cutout.webp", UI));
+    ["hint","tryagain","celebrate"].forEach(k=>add("assets/gif/sw_head_"+k+"_anim.webp", UI));
+    ["talking","hint","tryagain","celebrate"].forEach(k=>add("assets/sw_head_"+k+".webp", UI));
     /* ...and EVERY other shipped file: the bar reaches 100% only when the whole lesson is local */
     Object.keys(ASSET_SIZES).forEach(src => add(src, REST));
   }
@@ -5568,10 +5624,68 @@ function boot(){
   window.addEventListener("pointerdown", ()=>{ if(onLandingNow() && !startWaiting()) armStartPulse(); }, true);
   const sgVo = $("sgVo"); if(sgVo) sgVo.onclick = (e)=>{ e.stopPropagation();
     if(replayTap(null, "landing_chip")) playLanding(); };   // [QA 11] the landing chip reports audio_replayed too
-  /* The original wave, repackaged at native resolution as a sprite sheet.
-     One canvas keeps the last frame painted while the cover is busy loading.
-     The gesture, existing frame timings and play-once behavior are retained. */
-  const sgMascotPlayer = window.SwiftieSprites ? SwiftieSprites.landing(document.querySelector(".sg-mascot")) : null;
+  /* Original animated cover clip; decode its original frames when supported. */
+  const sgMascotPlayer = (()=>{
+    const img = document.querySelector(".sg-mascot");
+    if(!img) return null;
+    const url = img.getAttribute("data-src") || (img.getAttribute("src") || "").split("?")[0], TYPE = "image/webp";
+    let dec = null, count = 0, first = null, ok = false, dead = false, blob = null, blobUrl = "", pending = true;
+    const shown = ()=> new Promise(res =>{
+      if(img.complete && img.naturalWidth) return res();
+      img.onload = ()=> res(); img.onerror = ()=>{ img.style.display = "none"; res(); };
+    });
+    const show = src =>{ img.removeAttribute("data-src"); img.src = src; return shown(); };
+    const ready = (async ()=>{                                     // fetch + decode start at once, under the loader
+      let buf = null;
+      try{ const b = await Assets.blobOf(url); if(b){ blob = new Blob([b], { type: TYPE }); buf = await blob.arrayBuffer(); } }catch(e){}   // the loader's one download (Assets, CRIT)
+      if(!buf){ pending = false; return show(url); }
+      try{
+        if(typeof ImageDecoder !== "undefined" && !(ImageDecoder.isTypeSupported && !(await ImageDecoder.isTypeSupported(TYPE)))){
+          dec = new ImageDecoder({ data: buf, type: TYPE });
+          await dec.tracks.ready; count = dec.tracks.selectedTrack.frameCount;
+          first = (await dec.decode({ frameIndex: 0 })).image;
+          ok = count > 0 && !dead;
+        }
+      }catch(e){ ok = false; }
+      pending = false;
+      if(!ok) return show(blobUrl = URL.createObjectURL(blob));
+    })().catch(()=>{ ok = false; pending = false; });
+    function start(){                                              // the loader lifting; false = keep the <img>
+      if(!ok || !img.isConnected){ dead = true; return false; }
+      try {
+        const r = img.getBoundingClientRect(), W = Math.max(1, Math.round(r.width * (window.devicePixelRatio || 1)));
+        const H = Math.max(1, Math.round(W * first.displayHeight / first.displayWidth));
+        const cv = document.createElement("canvas"); cv.className = img.className; cv.dataset.legacyAnimation = "wave"; cv.width = W; cv.height = H;
+        cv.setAttribute("role", "img"); cv.setAttribute("aria-label", img.getAttribute("alt") || "");
+        const ctx = cv.getContext("2d"); ctx.imageSmoothingQuality = "high";
+        const draw = f => { ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0, W, H); };   // one task: never shown half-drawn
+        draw(first); img.replaceWith(cv);
+        let i = 0, cur = first, due = performance.now() + (cur.duration || 90000) / 1000;   // VideoFrame.duration is in us
+        let next = count > 1 ? dec.decode({ frameIndex: 1 }) : null;
+        const step = async ()=>{
+          if(!next){ cur.close(); dec.close(); return; }             // plays once: the last frame stays drawn
+          let n; try { n = (await next).image; } catch(e){ return; }  // a failed decode: the frame on show simply stays
+          const wait = due - performance.now();
+          if(wait > 1) await new Promise(res => setTimeout(res, wait));
+          draw(n); cur.close(); cur = n; i++;
+          due = Math.max(due, performance.now() - 30) + (n.duration || 90000) / 1000;
+          next = i + 1 < count ? dec.decode({ frameIndex: i + 1 }) : null;   // decoded while this one is on show
+          step();
+        };
+        step();
+        return true;
+      } catch(e){ dead = true; return false; }
+    }
+    /* the plain <img>: the wave from frame 0 again - a fresh blob: URL of the same bytes (file://: a cache-bust of the
+       local file). Still downloading (the watchdog lifted the loader first): it shows from frame 0 when it lands. */
+    function restart(){
+      if(!img.isConnected || pending) return;
+      const old = blobUrl;
+      if(blob){ img.src = blobUrl = URL.createObjectURL(blob); if(old) URL.revokeObjectURL(old); }
+      else img.src = url + "?r=" + Date.now();
+    }
+    return { start, restart, ready };
+  })();
   // ---- [engine JS] r4/P2 boot loader: the loader until the LANDING's own files are in (Assets: CRIT + Swiftee's wave),
   // then it dismisses ITSELF into the landing (NO tap gate) - the rest of the lesson keeps loading behind the landing.
   // A 10s watchdog never strands the child; .done dedups the two. The same handler adds body.loaded (unblocks the
@@ -7263,10 +7377,20 @@ const HTO = (function(){
     return G; }
   /* the tutorial card's scene stands off by the card's border / margin (its layout offsets miss them): put it right */
   function scene(host){ const sc = K.scene(host);
-    if(host.closest(".tut-card")){ const fix = ()=>{ if(!sc.isConnected) return; const st = $("stage").getBoundingClientRect(), r = sc.getBoundingClientRect(), k = st.width / 1333 || 1;
-        const dx = (r.left - st.left) / k, dy = (r.top - st.top) / k;
+    /* (File3 round 5b, the user 2026-12-22: "sometimes the images/tables or elements getting outside of the main rectangular area,
+       feeling like they are moved up, but its fixed once I refresh the page") the scene's place was put right from the SCREEN while
+       the page could still be sliding in - a tab in the background holds the slide-in at its start (16 px low, 98.5% big), so every
+       check measured that and the scene stood ~22 px high and ~11 px left for good. Now from the LAYOUT, which no animation moves:
+       each step up to the stage, its offset AND its border (the card's 10 px border is what K.scene's own chain leaves out). The
+       screen measure stays only for a host the stage is not an offset-parent of. */
+    if(host.closest(".tut-card")){ const stage = $("stage");
+      const fix = ()=>{ if(!sc.isConnected) return; let x = 0, y = 0, e = host;
+        while(e && e !== stage){ x += e.offsetLeft + e.clientLeft; y += e.offsetTop + e.clientTop; e = e.offsetParent; }
+        if(e === stage){ const L = px(-x), T = px(-y); if(sc.style.left !== L) sc.style.left = L; if(sc.style.top !== T) sc.style.top = T; return; }
+        const st = stage.getBoundingClientRect(), r = sc.getBoundingClientRect(), k = st.width / 1333 || 1, dx = (r.left - st.left) / k, dy = (r.top - st.top) / k;
         if(Math.abs(dx) > .5 || Math.abs(dy) > .5){ sc.style.left = px(parseFloat(sc.style.left || 0) - dx); sc.style.top = px(parseFloat(sc.style.top || 0) - dy); } };
-      requestAnimationFrame(fix); [120, 450, 900].forEach(ms => setTimeout(fix, ms)); }
+      fix(); requestAnimationFrame(fix); [120, 450, 900].forEach(ms => setTimeout(fix, ms));
+      if(document.fonts && document.fonts.ready) document.fonts.ready.then(fix); }
     return sc; }
   /* push the speaker's "the page is waiting for the child" state while an interaction runs (QA BUG_09) */
   const waiting = (C, live, busy)=> (C.waits = C.waits || []).push({ live, busy });
@@ -8052,6 +8176,438 @@ function HTOS_lines(C, CU, W, T){
   return L;
 }
 
+/* ============================================================================================
+   [pv hto inverse r2] MT03A01_L02_S08 (File3) round 2 (2026-12-18) - the user's 19 points. One story for the lesson: Rohan's
+   godown and its truck (decisions D1-D3 in CHANGES.md). Every picture here is drawn in code (inline SVG): the truck, the
+   godown, its goods (a heap of 100 boxes, a bundle of 10, a box), the parcels the options sit on, the rubber stamps, the
+   bridge. No picture file is needed; real art can replace any of them later (LESSON_RULES V7).
+   (round 3, 2026-12-18: "truck is taking too much of space") the truck no longer carries the sentences: it comes only for the
+   story's moments, parked in the bay beside the slip, its side showing how many boxes it carries (T.count). The practice's
+   gate is gone: the practice is the bridge (ART3.bridge, plank, measure).
+   ============================================================================================ */
+const ART3 = (function(){
+  const K = PVK, { px, add, setXY } = K;
+  const r1 = n => Math.round(n * 10) / 10;
+  /* the truck's colours: body, its dark edge, its light rim, the cab */
+  const TRUCK = {
+    orange: { body: "#F6A93B", dark: "#D9821A", light: "#FFD58A", cab: "#3F86D1", cabD: "#2C66A8" },
+    blue:   { body: "#5FA8EE", dark: "#2F7BC9", light: "#B9DCFF", cab: "#F6A93B", cabD: "#CF8216" },
+    green:  { body: "#6CC46A", dark: "#3E9A3C", light: "#BDEBB9", cab: "#3F86D1", cabD: "#2C66A8" },
+    purple: { body: "#A98BEA", dark: "#7A5BC7", light: "#DCCEFA", cab: "#F6A93B", cabD: "#CF8216" },
+    teal:   { body: "#3DC3B8", dark: "#1F978D", light: "#A9EAE4", cab: "#F6A93B", cabD: "#CF8216" },
+    yellow: { body: "#F7CF3F", dark: "#D3A512", light: "#FFF0A6", cab: "#3F86D1", cabD: "#2C66A8" }
+  };
+  const WHEEL = r => '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="49" fill="#2B3442"/><circle r="40" fill="#3B4757"/>' +
+    '<circle r="27" fill="#C9D4E2"/><circle r="27" fill="none" stroke="#A9B6C7" stroke-width="4"/>' +
+    [0, 72, 144, 216, 288].map(a => '<circle cx="' + r1(16 * Math.cos(a * Math.PI / 180)) + '" cy="' + r1(16 * Math.sin(a * Math.PI / 180)) + '" r="4.5" fill="#7E8CA0"/>').join("") +
+    '<circle r="8" fill="#7E8CA0"/><rect x="-3" y="-44" width="6" height="12" rx="3" fill="#56667A"/></svg>';
+
+  /* ---- THE TRUCK (side view, facing right): a container whose side is a board for the number sentences (bw x bh, the
+     content's own px), a cab with two friendly eyes in its window, three wheels. Its parts move together (L18): the board
+     rides in the body. o { bw, bh, color, pad } ---- */
+  /* the truck's measures for a board bw x bh: the container W x H, the cab, the wheels' radius, the whole TW x TH */
+  function size(bw, bh, pad){
+    const P = pad == null ? 14 : pad, W = Math.round(bw + 2 * P), H = Math.round(bh + 2 * P);
+    const cabH = Math.round(Math.max(104, Math.min(196, H * .7))), cabW = Math.round(cabH * .8), rW = Math.round(Math.max(22, Math.min(40, cabH * .2)));
+    const CH = 16, x0 = W + 8, TW = x0 + cabW + 14, TH = H + CH + Math.round(rW * 1.3) + 6;
+    return { P, W, H, cabH, cabW, rW, CH, x0, TW, TH };
+  }
+  /* (round 3) the biggest truck (its board about 2.3 x as wide as tall) whose whole TW x TH fits maxW x maxH */
+  function fit(maxW, maxH){ let best = null;
+    for(let bh = 40; bh <= 420; bh += 2){ const z0 = size(10, bh); if(z0.TH > maxH) break;
+      const bw = Math.min(Math.round(bh * 2.3), Math.floor(maxW - (z0.TW - 10))); if(bw < bh * 1.5) break;
+      best = { bw, bh, Z: size(bw, bh) }; }
+    return best || { bw: 120, bh: 52, Z: size(120, 52) }; }
+  function truck(par, o){
+    const c = TRUCK[o.color || "orange"] || TRUCK.orange;
+    const { P, W, H, cabH, cabW, rW, CH, x0, TW, TH } = size(o.bw, o.bh, o.pad);
+    const el = add(par, "div", "tk tk-" + (o.color || "orange"), "width:" + px(TW) + ";height:" + px(TH));
+    /* (round 4, codex.md) the cab's picture by its colour: truck_cab_blue (the orange truck's), truck_cab_orange (the blue one's) */
+    const cabName = c.cab === "#3F86D1" ? "truck_cab_blue" : "truck_cab_orange", cabPic = typeof PIC4 !== "undefined" && PIC4.has(cabName);
+    const top = H - cabH, wx0 = x0 + cabW * .2, wx1 = x0 + cabW * .52, wy0 = top + cabH * .14, wy1 = top + cabH * .54;
+    const eyes = [0, 1].map(i =>{ const cx = wx0 + (wx1 - wx0) * (.3 + i * .44), cy = (wy0 + wy1) / 2 + 2, rx = cabW * .085, ry = cabH * .12;
+      return '<g class="tk-eye" style="transform-origin:' + r1(cx) + 'px ' + r1(cy) + 'px"><ellipse cx="' + r1(cx) + '" cy="' + r1(cy) + '" rx="' + r1(rx) + '" ry="' + r1(ry) + '" fill="#fff" stroke="#0B3D8C" stroke-width="2.5"/>' +
+        '<circle class="tk-pupil" cx="' + r1(cx + rx * .28) + '" cy="' + r1(cy + ry * .08) + '" r="' + r1(rx * .52) + '" fill="#0B3D8C"/><circle cx="' + r1(cx + rx * .44) + '" cy="' + r1(cy - ry * .22) + '" r="' + r1(rx * .17) + '" fill="#fff"/></g>'; }).join("");
+    const cab = 'M' + x0 + ' ' + (H + 4) + ' V' + (top + 16) + ' Q' + x0 + ' ' + top + ' ' + (x0 + 16) + ' ' + top + ' H' + r1(x0 + cabW * .58) +
+      ' L' + r1(x0 + cabW - 8) + ' ' + r1(top + cabH * .46) + ' Q' + (x0 + cabW) + ' ' + r1(top + cabH * .52) + ' ' + (x0 + cabW) + ' ' + r1(top + cabH * .6) + ' V' + (H + 4) + ' Z';
+    const win = 'M' + r1(wx0) + ' ' + r1(wy0) + ' H' + r1(x0 + cabW * .55) + ' L' + r1(x0 + cabW * .82) + ' ' + r1(wy1) + ' H' + r1(wx0) + ' Z';
+    el.innerHTML =
+      '<i class="tk-shadow" style="left:' + px(TW * .04) + ';width:' + px(TW * .92) + ';top:' + px(TH - 12) + '"></i>' +
+      '<div class="tk-body"><svg class="tk-svg" viewBox="0 0 ' + TW + ' ' + TH + '" width="' + TW + '" height="' + TH + '" aria-hidden="true">' +
+        '<rect x="6" y="' + (H - 2) + '" width="' + (x0 + cabW - 4) + '" height="' + CH + '" rx="8" fill="#3E4B5E"/>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="16" fill="' + c.body + '" stroke="' + c.dark + '" stroke-width="4"/>' +
+        '<rect x="8" y="5" width="' + (W - 16) + '" height="8" rx="4" fill="' + c.light + '" opacity=".7"/>' +
+        '<path d="M2 ' + (H - 20) + ' H' + (W - 2) + ' V' + (H - 14) + ' Q' + (W - 2) + ' ' + (H - 2) + ' ' + (W - 14) + ' ' + (H - 2) + ' H14 Q2 ' + (H - 2) + ' 2 ' + (H - 14) + ' Z" fill="' + c.dark + '"/>' +
+        '<rect class="tk-panel" x="' + (P - 3) + '" y="' + (P - 3) + '" width="' + (o.bw + 6) + '" height="' + (o.bh + 6) + '" rx="14" fill="#FFFDF6" stroke="' + c.dark + '" stroke-width="3"/>' +
+        /* (round 4, codex.md) the cab: Codex's picture in the cab's box (the eyes, smile and lamp stay drawn over it) - or drawn */
+        (cabPic ? '<image class="tk-cabpic" href="' + PIC4.url(cabName) + '" x="' + x0 + '" y="' + top + '" width="' + (cabW + 14) + '" height="' + (cabH + 8) + '" preserveAspectRatio="none"/>' :
+        '<path d="' + cab + '" fill="' + c.cab + '" stroke="' + c.cabD + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="' + win + '" fill="#DDF3FF" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>') + eyes +
+        '<path class="tk-smile" d="M' + r1(x0 + cabW * .74) + ' ' + r1(top + cabH * .7) + ' q' + r1(cabW * .09) + ' ' + r1(cabH * .07) + ' ' + r1(cabW * .18) + ' 0" fill="none" stroke="#0B3D8C" stroke-width="3.5" stroke-linecap="round"/>' +
+        (cabPic ? '' : '<rect x="' + r1(x0 + cabW * .12) + '" y="' + r1(top + cabH * .64) + '" width="' + r1(cabW * .16) + '" height="6" rx="3" fill="' + c.cabD + '"/>') +
+        '<circle class="tk-lamp" cx="' + r1(x0 + cabW - 9) + '" cy="' + r1(H - cabH * .2) + '" r="' + r1(cabH * .07) + '" fill="#FFE58A" stroke="#E7B93C" stroke-width="2.5"/>' +
+        (cabPic ? '' : '<rect x="' + (x0 + cabW - 6) + '" y="' + (H - 4) + '" width="20" height="12" rx="5" fill="#A6B3C3"/>') +
+      '</svg><div class="tk-board g3-layer" style="left:' + px(P) + ';top:' + px(P) + ';width:' + px(o.bw) + ';height:' + px(o.bh) + '"></div></div>' +
+      [W * .2, W * .76, x0 + cabW * .55].map(x => '<i class="tk-wheel" style="left:' + px(x - rW) + ';top:' + px(H + CH - rW * .55) + ';width:' + px(2 * rW) + ';height:' + px(2 * rW) + '">' + WHEEL() + '</i>').join("");
+    const body = el.querySelector(".tk-body"), board = el.querySelector(".tk-board");
+    const T = { el, body, board, W: TW, H: TH, cW: W, cH: H, P, bw: o.bw, bh: o.bh, x: 0, y: 0 };
+    T.place = (x, y)=>{ T.x = x; T.y = y; setXY(el, x, y); return T; };
+    /* the board's top-left and the container's mouth (where a box goes in) in the parent's px */
+    T.boardAt = ()=>({ x: T.x + P, y: T.y + P });
+    T.mouth = ()=>({ x: T.x + W * .5, y: T.y + 6 });
+    const cls = (c, ms)=>{ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); if(ms) setTimeout(()=> el.classList.remove(c), ms); };
+    const tone = (f, d, v, t)=>{ try{ _tone(f, t || "square", d, v); }catch(e){} };
+    /* drive: from dx (px, relative) to its place; the wheels roll and the body rocks while it moves; a soft engine */
+    /* parked off the stage, and unseen there: a page shrunk under the open band brings an off-stage spot into view (round 3) */
+    T.away = dx =>{ el.style.translate = px(dx) + " 0"; el.classList.add("tk-away"); return T; };
+    T.drive = (fromDx, ms, toDx)=>{ ms = ms || 1600; toDx = toDx || 0; el.classList.remove("tk-away");
+      try{ playSfxFile("sfx_whoosh", .35); }catch(e){}
+      if(K.reduce()){ el.style.translate = toDx ? px(toDx) + " 0" : ""; return Promise.resolve(); }
+      el.classList.add("tk-go");
+      const a = el.animate([{ translate: px(fromDx) + " 0" }, { translate: px(toDx + (toDx > fromDx ? 10 : -10)) + " 0", offset: .86 }, { translate: px(toDx) + " 0" }],
+        { duration: ms, easing: "cubic-bezier(.3,.6,.35,1)", fill: "forwards" });
+      return a.finished.catch(()=>{}).then(()=>{ el.classList.remove("tk-go"); el.style.translate = toDx ? px(toDx) + " 0" : ""; try{ a.cancel(); }catch(e){} cls("tk-stop", 520); K.knock(); }); };
+    T.driveIn = (fromDx, ms)=> T.drive(fromDx, ms, 0);
+    T.driveOut = (toDx, ms)=>{ ms = ms || 1300; el.classList.remove("tk-away"); try{ playSfxFile("sfx_whoosh", .35); }catch(e){}
+      if(K.reduce()){ el.style.translate = px(toDx) + " 0"; return Promise.resolve(); }
+      el.classList.add("tk-go");
+      const a = el.animate([{ translate: "0 0" }, { translate: px(-8) + " 0", offset: .12 }, { translate: px(toDx) + " 0" }], { duration: ms, easing: "cubic-bezier(.55,0,.75,.4)", fill: "forwards" });
+      return a.finished.catch(()=>{}).then(()=>{ el.classList.remove("tk-go"); el.style.translate = px(toDx) + " 0"; try{ a.cancel(); }catch(e){} }); };
+    /* (round 4, point 2: "when truck return it should return from right") the truck faces left (its drawing mirrored, the number
+       on its side still reads right); turn: it turns round where it stands; reverseOut: it backs out (the reversing beeps) */
+    T.left = false;
+    T.face = left =>{ T.left = !!left; el.classList.toggle("tk-left", T.left); return T; };
+    T.turn = ms =>{ ms = ms || 420; const to = !T.left; try{ PVSFX.move(); }catch(e){}
+      if(K.reduce()){ T.face(to); return Promise.resolve(); }
+      const a = el.animate([{ scale: T.left ? "-1 1" : "1 1" }, { scale: "0.06 1", offset: .5 }, { scale: to ? "-1 1" : "1 1" }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
+      return a.finished.catch(()=>{}).then(()=>{ T.face(to); try{ a.cancel(); }catch(e){} }); };
+    T.reverseOut = (toDx, ms)=>{ ms = ms || 1700; el.classList.remove("tk-away"); T.beeps(3);
+      if(K.reduce()){ el.style.translate = px(toDx) + " 0"; return Promise.resolve(); }
+      el.classList.add("tk-go", "tk-rev");
+      const a = el.animate([{ translate: "0 0" }, { translate: px(toDx * .08) + " 0", offset: .3 }, { translate: px(toDx) + " 0" }], { duration: ms, easing: "cubic-bezier(.5,0,.7,.4)", fill: "forwards" });
+      return a.finished.catch(()=>{}).then(()=>{ el.classList.remove("tk-go", "tk-rev"); el.style.translate = px(toDx) + " 0"; try{ a.cancel(); }catch(e){} }); };
+    /* the container's x at f (0..1 of its length) in the parent's px, whichever way the truck faces */
+    T.cargoX = f => T.left ? T.x + (T.W - W) + W * f : T.x + W * f;
+    /* the horn: two short friendly beeps, the lamp flashes */
+    T.honk = ()=>{ cls("tk-honk", 900); tone([523, 659], "square", .1, .05); setTimeout(()=> tone([523, 659], "square", .12, .05), 180); };
+    /* a right answer: lamps, a little hop, eyes happy */
+    T.happy = ()=>{ cls("tk-happy", 1100); T.honk(); };
+    /* a wrong answer: a small side-shake (±5 px, 0.48 s - LESSON_RULES R4), the board's edge amber */
+    T.oops = ()=>{ cls("tk-oops", 600); tone([196, 165], "triangle", .16, .05); };
+    /* a box dropped in: the body dips */
+    T.bump = ()=> cls("tk-bump", 320);
+    T.eyes = on => el.classList.toggle("tk-sleep", on === false);
+    /* (round 3) the number of boxes it carries, big on its side (SME T1 step 2: "the number 123 is written on it"); null: none */
+    T.n = null;
+    T.count = n =>{ let c = board.querySelector(".tk-count");
+      /* (round 4) no number: the white panel goes too (an empty panel looked like something missing) */
+      if(n == null){ if(c) c.remove(); T.n = null; el.classList.add("tk-empty"); return; }
+      el.classList.remove("tk-empty");
+      if(!c){ c = document.createElement("b"); c.className = "tk-count"; c.style.fontSize = px(Math.round(Math.min(o.bh * .6, o.bw / 3.1))); board.appendChild(c); }
+      c.textContent = devNumeral(n); T.n = n; c.classList.remove("tk-cn"); void c.offsetWidth; c.classList.add("tk-cn"); };
+    T.count(o.count == null ? null : o.count);
+    /* backing up: the reversing beeps */
+    T.beeps = n =>{ for(let i = 0; i < (n || 3); i++) setTimeout(()=> tone([988], "square", .09, .035), i * 420); };
+    return T;
+  }
+
+  /* ---- THE GOODS: one box (a cube's shape), a bundle of ten boxes tied (a rod's shape), a heap of a hundred (a flat's shape:
+     ten by ten) - each drawn in its block's own box so it can turn into that block where it stands ---- */
+  function goods(kind, w, h){
+    const box = (x, y, bw, bh, lw)=> '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="' + r1(Math.min(bw, bh) * .12) +
+      '" fill="#DDA766" stroke="#A8743A" stroke-width="' + r1(lw) + '"/><rect x="' + r1(x + bw * .42) + '" y="' + r1(y) + '" width="' + r1(bw * .16) + '" height="' + r1(bh) + '" fill="#F2D39B"/>';
+    let s = "";
+    if(kind === "o") s = box(2, 2, w - 4, h - 4, 2.4) + '<rect x="' + r1(w * .14) + '" y="' + r1(h * .14) + '" width="' + r1(w * .2) + '" height="' + r1(h * .14) + '" rx="2" fill="#fff" opacity=".7"/>';
+    else if(kind === "t"){ const n = 10, bh = (h - 4) / n;
+      for(let i = 0; i < n; i++) s += box(2, 2 + i * bh, w - 4, bh - 1, 1.6);
+      s += '<rect x="1" y="' + r1(h * .22) + '" width="' + (w - 2) + '" height="3" fill="#8B5A2B"/><rect x="1" y="' + r1(h * .74) + '" width="' + (w - 2) + '" height="3" fill="#8B5A2B"/>'; }
+    else { const n = 10, bw = (w - 6) / n, bh = (h - 6) / n;
+      s += '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="6" fill="#C48C4C"/>';
+      for(let r = 0; r < n; r++) for(let q = 0; q < n; q++) s += '<rect x="' + r1(3 + q * bw) + '" y="' + r1(3 + r * bh) + '" width="' + r1(bw - 1.2) + '" height="' + r1(bh - 1.2) + '" rx="1.5" fill="' + ((r + q) % 2 ? "#DDA766" : "#E3B074") + '"/>';
+      s += '<rect x="' + r1(w * .47) + '" y="0" width="' + r1(w * .06) + '" height="' + h + '" fill="#8B5A2B" opacity=".75"/><rect x="0" y="' + r1(h * .47) + '" width="' + w + '" height="' + r1(h * .06) + '" fill="#8B5A2B" opacity=".75"/>'; }
+    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="' + r1(w) + '" height="' + r1(h) + '" aria-hidden="true">' + s + '</svg>';
+  }
+  /* a piece of goods at (x, y) w x h in par */
+  function good(par, kind, x, y, w, h){ const e = add(par, "i", "g3-good g3-" + kind, "width:" + px(w) + ";height:" + px(h)); e.innerHTML = goods(kind, w, h); setXY(e, x, y); e._kind = kind; e._w = w; e._h = h; return e; }
+  /* a small cardboard box flying (from a block into the truck, or back) */
+  function flyBox(par, w){ const e = add(par, "i", "g3-fly", "width:" + px(w) + ";height:" + px(w * .86)); e.innerHTML = goods("o", w, w * .86); return e; }
+
+  /* ---- THE GODOWN (T1's story, the cover): an open shed - its back wall, roof, sign and floor behind the truck; its left
+     door-post IN FRONT of the truck, so the truck really drives in through the door (LESSON_RULES M10). In px of its box w x h:
+     the door's gap x 0.13w - 0.24w; the floor at 0.86h ---- */
+  function godown(par, x, y, w, h, o){
+    o = o || {};
+    const back = add(par, "div", "g3-gd g3-gd-back", "width:" + px(w) + ";height:" + px(h)); setXY(back, x, y);
+    const fy = h * .86, ry = h * .2, wl = w * .13;
+    back.innerHTML = '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="' + r1(w) + '" height="' + r1(h) + '" aria-hidden="true">' +
+      '<rect x="' + r1(wl) + '" y="' + r1(ry) + '" width="' + r1(w - wl - 8) + '" height="' + r1(fy - ry) + '" fill="#FFF1DA"/>' +
+      '<rect x="' + r1(wl) + '" y="' + r1(ry) + '" width="' + r1(w - wl - 8) + '" height="' + r1(fy - ry) + '" fill="url(#g3wall)"/>' +
+      '<defs><pattern id="g3wall" width="46" height="46" patternUnits="userSpaceOnUse"><path d="M0 45.5H46M45.5 0V46" stroke="#F1DDBB" stroke-width="2"/></pattern></defs>' +
+      [.36, .62].map(f => '<rect x="' + r1(w * f) + '" y="' + r1(ry + (fy - ry) * .12) + '" width="' + r1(w * .14) + '" height="' + r1((fy - ry) * .3) + '" rx="8" fill="#D8EEFF" stroke="#C9A77A" stroke-width="4"/>').join("") +
+      '<rect x="0" y="' + r1(fy) + '" width="' + r1(w) + '" height="' + r1(h - fy) + '" fill="#E3CCA6"/><rect x="0" y="' + r1(fy) + '" width="' + r1(w) + '" height="5" fill="#CDB287"/>' +
+      '<polygon points="' + r1(wl - 26) + ',' + r1(ry + 6) + ' ' + r1(w * .56) + ',' + r1(ry - h * .16) + ' ' + r1(w + 14) + ',' + r1(ry + 6) + '" fill="#5B8FC9" stroke="#3F72A6" stroke-width="6" stroke-linejoin="round"/>' +
+      '<rect x="' + r1(w - 22) + '" y="' + r1(ry) + '" width="22" height="' + r1(fy - ry) + '" fill="#E2B985"/>' +
+      '</svg>' + (o.sign !== false ? '<b class="g3-gd-sign" style="left:' + px(w * .56) + ';top:' + px(ry - h * .1) + ';font-size:' + px(Math.max(24, h * .065)) + '">गोदाम</b>' : "");
+    /* the door-post and the wall left of the door, in front of the truck */
+    const front = add(par, "div", "g3-gd g3-gd-front", "width:" + px(wl + 24) + ";height:" + px(h)); setXY(front, x, y);
+    front.innerHTML = '<svg viewBox="0 0 ' + r1(wl + 24) + ' ' + r1(h) + '" width="' + r1(wl + 24) + '" height="' + r1(h) + '" aria-hidden="true">' +
+      '<rect x="0" y="' + r1(ry) + '" width="' + r1(wl) + '" height="' + r1(fy - ry) + '" fill="#F3D9AE"/>' +
+      '<rect x="' + r1(wl - 4) + '" y="' + r1(ry) + '" width="26" height="' + r1(fy - ry + 6) + '" rx="6" fill="#E2B985" stroke="#C9A77A" stroke-width="3"/>' +
+      '<rect x="' + r1(wl * .2) + '" y="' + r1(ry + (fy - ry) * .2) + '" width="' + r1(wl * .6) + '" height="' + r1((fy - ry) * .24) + '" rx="6" fill="#D8EEFF" stroke="#C9A77A" stroke-width="3"/></svg>';
+    const sign = back.querySelector(".g3-gd-sign");
+    return { back, front, x, y, w, h, floor: y + fy, door: { x0: x + wl, x1: x + wl + 24 }, inX: x + wl + 30, sign,
+      out(ms){ ms = ms || 520; const els = [back, front];
+        if(K.reduce()){ els.forEach(e => e.remove()); return Promise.resolve(); }
+        return Promise.all(els.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in", fill: "forwards" }).finished.catch(()=>{}))).then(()=> els.forEach(e => e.remove())); } };
+  }
+
+  /* ---- (round 3, point "better game ideas for p1 to p6") THE BRIDGE: the road on two cliffs with a gap between them, a river
+     far below, the shop on the far side. The gap is the start number; the two planks (what is left, what was sent) fill it
+     exactly when the slip is right. o { x0, x1 (the scene), g0, g1 (the gap), road (the road's top), bot } - stage px ---- */
+  function bridge(par, o){
+    const W = o.x1 - o.x0, H = o.bot - o.road + 30, Y = 30, g0 = o.g0 - o.x0, g1 = o.g1 - o.x0;
+    const el = add(par, "div", "g3-br", "width:" + px(W) + ";height:" + px(H)); setXY(el, o.x0, o.road - 30);
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' +
+      '<defs><linearGradient id="g3riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC8F2"/><stop offset="1" stop-color="#3E9CD8"/></linearGradient>' +
+      '<pattern id="g3rk" width="40" height="30" patternUnits="userSpaceOnUse"><rect width="40" height="30" fill="#B9875A"/><path d="M2 10q10-6 18 0M22 24q8-5 16 0" stroke="#A47446" stroke-width="3" fill="none"/></pattern></defs>' +
+      /* the river in the gap */
+      '<rect x="' + g0 + '" y="' + (H - 46) + '" width="' + (g1 - g0) + '" height="46" fill="url(#g3riv)"/>' +
+      [0, 1, 2].map(i => '<path d="M' + r1(g0 + 30 + i * (g1 - g0 - 60) / 2.6) + ' ' + (H - 26 + (i % 2) * 10) + 'q14 -8 28 0t28 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>').join("") +
+      /* the two cliffs */
+      '<path d="M0 ' + Y + 'H' + g0 + 'L' + (g0 - 8) + ' ' + (Y + 40) + 'L' + (g0 + 4) + ' ' + (Y + 80) + 'L' + (g0 - 6) + ' ' + (Y + 120) + 'L' + g0 + ' ' + H + 'H0Z" fill="url(#g3rk)" stroke="#8E5F35" stroke-width="3"/>' +
+      '<path d="M' + W + ' ' + Y + 'H' + g1 + 'L' + (g1 + 8) + ' ' + (Y + 44) + 'L' + (g1 - 4) + ' ' + (Y + 86) + 'L' + (g1 + 6) + ' ' + (Y + 124) + 'L' + g1 + ' ' + H + 'H' + W + 'Z" fill="url(#g3rk)" stroke="#8E5F35" stroke-width="3"/>' +
+      /* grass and the road on each cliff */
+      '<rect x="0" y="' + (Y - 6) + '" width="' + g0 + '" height="12" rx="4" fill="#79C45A"/><rect x="' + g1 + '" y="' + (Y - 6) + '" width="' + (W - g1) + '" height="12" rx="4" fill="#79C45A"/>' +
+      '<rect x="0" y="' + (Y - 2) + '" width="' + g0 + '" height="10" fill="#8F9DAE"/><rect x="' + g1 + '" y="' + (Y - 2) + '" width="' + (W - g1) + '" height="10" fill="#8F9DAE"/>' +
+      /* the bridge's two stone heads at the gap's edges */
+      '<rect x="' + (g0 - 18) + '" y="' + (Y - 26) + '" width="18" height="30" rx="4" fill="#9AA7B6" stroke="#6F7E91" stroke-width="3"/>' +
+      '<rect x="' + g1 + '" y="' + (Y - 26) + '" width="18" height="30" rx="4" fill="#9AA7B6" stroke="#6F7E91" stroke-width="3"/>' +
+      '</svg>';
+    return { el, g0: o.g0, g1: o.g1, road: o.road, w: o.g1 - o.g0 };
+  }
+  /* the shop on the far side (its door to the left), feet on y */
+  function shop(par, x, y, w){
+    const h = Math.round(w * .78), e = add(par, "div", "g3-shop", "width:" + px(w) + ";height:" + px(h)); setXY(e, x, y - h);
+    e.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' +
+      '<rect x="' + r1(w * .06) + '" y="' + r1(h * .3) + '" width="' + r1(w * .88) + '" height="' + r1(h * .7) + '" fill="#FFF1DA" stroke="#D5A35E" stroke-width="4"/>' +
+      '<path d="M0 ' + r1(h * .32) + 'L' + r1(w * .12) + ' ' + r1(h * .1) + 'H' + r1(w * .88) + 'L' + w + ' ' + r1(h * .32) + 'Z" fill="#F08A3C"/>' +
+      [0, 1, 2, 3, 4].map(i => '<path d="M' + r1(i * w / 5) + ' ' + r1(h * .32) + 'q' + r1(w / 10) + ' ' + r1(h * .1) + ' ' + r1(w / 5) + ' 0" fill="' + (i % 2 ? "#fff" : "#F08A3C") + '"/>').join("") +
+      '<rect x="' + r1(w * .16) + '" y="' + r1(h * .52) + '" width="' + r1(w * .26) + '" height="' + r1(h * .48) + '" rx="6" fill="#9C6B3A"/>' +
+      '<rect x="' + r1(w * .52) + '" y="' + r1(h * .5) + '" width="' + r1(w * .3) + '" height="' + r1(h * .24) + '" rx="6" fill="#D8EEFF" stroke="#C49A63" stroke-width="3"/></svg>' +
+      '<b class="g3-shop-sign" style="font-size:' + px(Math.max(16, Math.round(w * .13))) + '">दुकान</b>';
+    return e;
+  }
+  /* a wooden plank w x h (its number card is put on it by the page) */
+  function plank(par, w, h, cls){ const e = add(par, "div", "g3-plank " + (cls || ""), "width:" + px(w) + ";height:" + px(h)); e._w = w; e._h = h;
+    e.innerHTML = '<i class="g3-pl-grain"></i>'; return e; }
+  /* the gap's measure: a line with an arrow at each end, from x0 to x1 at y */
+  function measure(par, x0, x1, y){ const e = add(par, "div", "g3-measure", "width:" + px(x1 - x0)); setXY(e, x0, y); e.innerHTML = '<i class="g3-ms-l"></i><i class="g3-ms-r"></i>'; return e; }
+
+  return { TRUCK, size, fit, truck, goods, good, flyBox, godown, bridge, shop, plank, measure };
+})();
+/* ============================================================================================
+   [pv hto inverse r4] MT03A01_L02_S08 (File3) round 4 (2026-12-18) - the user's 13 points. Drawn in code, each replaceable by a
+   picture later (codex.md, round 4): the godown LANE of T1 / T3 (its gate on the left, a boom barrier, parallax layers), the
+   BALANCE SCALE of P1-P6 (post, beam, two pans, chocks), its WEIGHTS, the two PICTURE BUTTONS (a level scale «बराबर», a tipped
+   one «बराबर नहीं») that take the stamps' place, and L4 - moving an element to a place and a size (the centred layouts).
+   ============================================================================================ */
+/* (round 4, point 13 - codex.md) THE PICTURES: each drawn piece can be replaced by Codex's picture at assets/codex/<name>.webp. A
+   picture is used only once its file is on disk (listed in ASSET_SIZES): the body gets the class pic-<name>, which switches the CSS
+   from the drawn stand-in to the picture (r4.css, section 9); the truck's cab is swapped in its SVG (ART3.truck). No file: nothing
+   changes, nothing is fetched. */
+const PIC4 = (function(){
+  const key = n => "assets/codex/" + n + ".webp";
+  const has = n =>{ try{ return typeof ASSET_SIZES !== "undefined" && Object.prototype.hasOwnProperty.call(ASSET_SIZES, key(n)); }catch(e){ return false; } };
+  const mark = ()=>{ try{ Object.keys(ASSET_SIZES).forEach(f =>{ const m = /^assets\/codex\/([a-z0-9_]+)\.webp$/.exec(f); if(m) document.body.classList.add("pic-" + m[1]); }); }catch(e){} };
+  if(document.body) mark(); else document.addEventListener("DOMContentLoaded", mark);
+  return { has, url: key };
+})();
+const ART4 = (function(){
+  const K = PVK, { px, add, setXY } = K;
+  const r1 = n => Math.round(n * 10) / 10;
+  const EASE = "cubic-bezier(.45,.05,.35,1)";
+
+  /* ---- L4: an element to (x, y) at scale s (its top-left, CSS scale from 0 0), gliding there from where it is ---- */
+  function to(e, x, y, s, ms){
+    s = s == null ? (e._s || 1) : s;
+    const fx = e._x == null ? x : e._x, fy = e._y == null ? y : e._y, fs = e._s || 1;
+    e.getAnimations().filter(a => a._l4).forEach(a => a.cancel());
+    setXY(e, x, y); e.style.transformOrigin = "0 0"; e.style.scale = String(s); e._s = s;
+    if(!ms || K.reduce() || (Math.abs(fx - x) < .5 && Math.abs(fy - y) < .5 && Math.abs(fs - s) < .001)) return Promise.resolve();
+    const a = e.animate([{ translate: px(fx - x) + " " + px(fy - y), scale: String(fs) }, { translate: "0 0", scale: String(s) }], { duration: ms, easing: EASE });
+    a._l4 = true; return a.finished.catch(()=>{});
+  }
+
+  /* ---- THE LANE (T1 / T3; point 2: "the gate of godam will be on left and its should be visible so that it will give feel of
+     truck is entering in godam, you can use parallax effect, but make it more gamified feel"). The bottom strip of the card:
+     outside (sky, a hill, the road) left of the gate; the gate (its lintel with the sign, a back post behind the truck, a front
+     post in front of it) with a striped boom barrier that lifts for the truck; inside: the back wall with shelves of boxes, the
+     floor with its lane line. Three layers for the parallax: far (sky, hill, back wall), mid (road, floor, lintel, back post),
+     near (front post, boom, two crates in front). o { x0, x1, y0 (top), floor (the wheels' line), y1, gx (the gate's left) } ---- */
+  function lane(par, o){
+    const W = o.x1 - o.x0, H = o.y1 - o.y0, F = o.floor - o.y0, G = o.gx - o.x0, GW = 74, LT = 30;
+    const layer = (cls, z)=>{ const e = add(par, "div", "g4-ln " + cls, "width:" + px(W) + ";height:" + px(H)); setXY(e, o.x0, o.y0); e.style.zIndex = z; return e; };
+    const far = layer("g4-ln-far", 1), mid = layer("g4-ln-mid", 2), near = layer("g4-ln-near", 6);
+    /* far: the sky and a hill outside; inside the back wall, its posts, three shelves of boxes */
+    const shelf = x =>{ const sw = 150, sy = 16, sh = F - 26; let s = '<rect x="' + x + '" y="' + sy + '" width="' + sw + '" height="' + sh + '" rx="6" fill="none" stroke="#CFA56C" stroke-width="5"/>';
+      [.45, .9].forEach(f => s += '<rect x="' + (x - 2) + '" y="' + r1(sy + sh * f) + '" width="' + (sw + 4) + '" height="7" rx="3" fill="#C9995C"/>');
+      [[.08, .45, 3], [.1, .9, 2]].forEach(([fx, fy, n])=>{ for(let i = 0; i < n; i++){ const bw = 38, bh = 30, bx = x + sw * fx + i * (bw + 6), by = sy + sh * fy - bh;
+        s += '<rect x="' + r1(bx) + '" y="' + r1(by) + '" width="' + bw + '" height="' + bh + '" rx="4" fill="#E6BF86" stroke="#C99A5E" stroke-width="2.5"/><rect x="' + r1(bx + bw * .42) + '" y="' + r1(by) + '" width="' + r1(bw * .16) + '" height="' + bh + '" fill="#F3DAAE"/>'; } });
+      return s; };
+    const posts = [], shelves = [];
+    for(let x = G + GW + 150; x < W; x += 300) posts.push(x);
+    [G + GW + 210, G + GW + 520, W - 250].filter(x => x + 150 < W - 10).forEach(x => shelves.push(x));
+    far.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' +
+      '<defs><linearGradient id="g4sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE5FF"/><stop offset="1" stop-color="#EAF7FF"/></linearGradient></defs>' +
+      '<rect x="-400" y="0" width="' + (G + 420) + '" height="' + F + '" fill="url(#g4sky)"/>' +
+      '<ellipse cx="' + r1(G * .35) + '" cy="' + F + '" rx="' + r1(Math.max(120, G * .7)) + '" ry="46" fill="#CDE8BC"/>' +
+      '<ellipse cx="' + r1(G * .3) + '" cy="22" rx="34" ry="12" fill="#fff" opacity=".9"/>' +
+      '<rect x="' + (G + 20) + '" y="0" width="' + (W - G) + '" height="' + F + '" fill="#F7EAD2"/>' +
+      [...Array(Math.ceil(F / 30))].map((_, i)=> '<path d="M' + (G + 20) + ' ' + (i * 30 + 29.5) + 'H' + W + '" stroke="#EFDDBD" stroke-width="2"/>').join("") +
+      posts.map(x => '<rect x="' + x + '" y="0" width="14" height="' + F + '" fill="#EAD3AA"/>').join("") +
+      shelves.map(shelf).join("") + '</svg>';
+    /* mid: the road outside, the floor inside (its lane line), the gate's lintel and back post, the sign */
+    mid.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' +
+      '<rect x="-400" y="' + (F - 2) + '" width="' + (G + 440) + '" height="' + (H - F + 2) + '" fill="#A9B6C4"/>' +
+      '<rect x="' + (G + 20) + '" y="' + (F - 2) + '" width="' + (W - G) + '" height="' + (H - F + 2) + '" fill="#DCC7A1"/>' +
+      '<rect x="-400" y="' + (F - 3) + '" width="' + (W + 400) + '" height="5" fill="#B99C70"/>' +
+      '<path d="M' + (G + GW + 30) + ' ' + r1(F + (H - F) / 2) + 'H' + W + '" stroke="#F4E6CC" stroke-width="5" stroke-dasharray="40 30"/>' +
+      '<rect x="' + (G + GW - 18) + '" y="' + LT + '" width="18" height="' + (F - LT) + '" fill="#9A6A36"/>' +
+      '<rect x="' + (G - 14) + '" y="0" width="' + (GW + 28) + '" height="' + LT + '" rx="6" fill="#B07A3E" stroke="#8E5F2E" stroke-width="3"/>' +
+      '</svg><b class="g4-ln-sign" style="left:' + px(G + GW / 2) + ';top:' + px(2) + '">गोदाम</b>';
+    /* near: the front post, the boom barrier (pivot on the back post's inner side, the pole across the lane), two crates */
+    const pivX = G + GW + 4, pivY = F - 66, BL = 132;
+    near.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' +
+      '<rect x="' + (G - 14) + '" y="' + LT + '" width="22" height="' + (F - LT + 4) + '" rx="4" fill="#C68B4A" stroke="#8E5F2E" stroke-width="3"/>' +
+      '<rect x="' + (pivX - 8) + '" y="' + (pivY - 6) + '" width="16" height="' + (F - pivY + 6) + '" rx="3" fill="#6F7E91"/>' +
+      [W - 118, W - 66].map((x, i)=> '<rect x="' + x + '" y="' + (F - 44 - i * 0) + '" width="48" height="44" rx="5" fill="#E2B57A" stroke="#B5844B" stroke-width="3"/><rect x="' + (x + 20) + '" y="' + (F - 44) + '" width="8" height="44" fill="#F4D9AA"/>').join("") +
+      '</svg><i class="g4-boom" style="left:' + px(pivX) + ';top:' + px(pivY - 5) + ';width:' + px(BL) + '"></i><i class="g4-boom-hub" style="left:' + px(pivX - 9) + ';top:' + px(pivY - 9) + '"></i>';
+    const boom = near.querySelector(".g4-boom");
+    const L = { far, mid, near, boom, els: [far, mid, near], gateX: o.gx, gateW: GW, floor: o.floor };
+    /* the boom lifts (a clack), or comes down */
+    L.lift = (up)=>{ boom.classList.toggle("up", up !== false); try{ playSfxFile("tt_tray_fly", .18); }catch(e){} };
+    /* the camera follows the truck in from outside: the layers start shifted right by P (the far one less, the near one more)
+       and slide home with the drive */
+    L.pan = (P, ms)=>{ if(K.reduce()) return Promise.resolve();
+      const go = (e, k)=> e.animate([{ translate: px(P * k) + " 0" }, { translate: "0 0" }], { duration: ms, easing: "cubic-bezier(.3,.6,.35,1)" }).finished.catch(()=>{});
+      return Promise.all([go(far, .45), go(mid, 1), go(near, 1.35)]); };
+    /* a drive along the lane: the far wall drifts a little against it, the near crates more (dir +1: the truck goes right) */
+    L.drift = (dir, ms)=>{ if(K.reduce()) return;
+      [[far, 14], [near, 34]].forEach(([e, d])=> e.animate([{ translate: "0 0" }, { translate: px(-dir * d) + " 0", offset: .55 }, { translate: "0 0" }], { duration: ms, easing: "ease-in-out" })); };
+    L.hide = on => L.els.forEach(e => e.classList.toggle("pv-hide", on !== false));
+    return L;
+  }
+
+  /* ---- a WEIGHT (P1-P6): an iron weight, a ring on top, its number on a plate (F px digits). n null: «?» (P5's smudged one) ---- */
+  function weightSize(F){ const pw = Math.round(2.05 * F + 26); return { w: pw + 30, h: Math.round(1.55 * F + 40), ring: 22 }; }
+  function weight(par, n, F, cls){
+    const S = weightSize(F), e = add(par, "div", "g4-wt " + (cls || ""), "width:" + px(S.w) + ";height:" + px(S.h + S.ring));
+    e._w = S.w; e._h = S.h + S.ring; e._F = F;
+    e.innerHTML = '<svg viewBox="0 0 ' + S.w + ' ' + (S.h + S.ring) + '" width="' + S.w + '" height="' + (S.h + S.ring) + '" aria-hidden="true">' +
+      '<path d="M' + r1(S.w / 2 - 16) + ' ' + (S.ring + 4) + 'a16 16 0 1 1 32 0" fill="none" stroke="#5B6573" stroke-width="7"/>' +
+      '<path class="g4-wt-body" d="M' + r1(S.w * .14) + ' ' + (S.ring + 2) + 'H' + r1(S.w * .86) + 'L' + (S.w - 3) + ' ' + (S.ring + S.h - 8) + 'Q' + (S.w - 3) + ' ' + (S.ring + S.h) + ' ' + (S.w - 12) + ' ' + (S.ring + S.h) +
+        'H12Q3 ' + (S.ring + S.h) + ' 3 ' + (S.ring + S.h - 8) + 'Z" fill="#6B7686" stroke="#48505C" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M' + r1(S.w * .17) + ' ' + (S.ring + 6) + 'H' + r1(S.w * .83) + '" stroke="#97A2B1" stroke-width="5" stroke-linecap="round"/></svg>' +
+      '<b class="g4-wt-plate" style="font-size:' + px(F) + ';top:' + px(S.ring + (S.h - 1.25 * F - 6) / 2 + 3) + '">' + (n == null ? "?" : devNumeral(n)) + '</b>';
+    if(n == null) e.classList.add("g4-wt-q"); else e.dataset.n = n;
+    e._n = n;
+    e.setN = v =>{ e._n = v; const b = e.querySelector(".g4-wt-plate"); b.textContent = v == null ? "?" : devNumeral(v); e.classList.toggle("g4-wt-q", v == null);
+      if(v == null) delete e.dataset.n; else e.dataset.n = v; K.pop(b); };
+    return e;
+  }
+
+  /* ---- THE BALANCE SCALE (P1-P6; the user's choice "Balance scale"): a post on a base, the beam pivoting on its top (a dial and
+     needle show level), a pan hanging from each end (the weights stand in it), and two chocks holding the pans level until the
+     child has judged. Stage px: o { cx, py (the pivot), arm (pivot to a pan's hook), drop (hook to the pan's rim), panW, base } ---- */
+  function scale(par, o){
+    const el = add(par, "div", "g4-sc"); setXY(el, 0, 0);
+    const P = { x: o.cx, y: o.py }, arm = o.arm, drop = o.drop, panW = o.panW, base = o.base;
+    const post = add(el, "div", "g4-sc-post"), pw = 34, bw = 260;
+    post.innerHTML = '<svg viewBox="0 0 ' + bw + ' ' + (base - o.py + 40) + '" width="' + bw + '" height="' + (base - o.py + 40) + '" aria-hidden="true">' +
+      '<path d="M' + (bw / 2 - 86) + ' ' + (base - o.py + 28) + 'Q' + (bw / 2) + ' ' + (base - o.py - 10) + ' ' + (bw / 2 + 86) + ' ' + (base - o.py + 28) + 'Z" fill="#8C6239" stroke="#6E4A28" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="' + (bw / 2 - 110) + '" y="' + (base - o.py + 24) + '" width="220" height="14" rx="7" fill="#6E4A28"/>' +
+      '<rect x="' + (bw / 2 - pw / 2) + '" y="40" width="' + pw + '" height="' + (base - o.py - 20) + '" rx="8" fill="#B07A45" stroke="#7E5530" stroke-width="4"/>' +
+      '<rect x="' + (bw / 2 - pw / 2 + 7) + '" y="48" width="7" height="' + (base - o.py - 40) + '" rx="3" fill="#CF9C64"/></svg>';
+    setXY(post, P.x - bw / 2, P.y - 40);
+    /* the dial over the pivot (its mark at the top: level) */
+    const dial = add(el, "div", "g4-sc-dial"); dial.innerHTML = '<svg viewBox="0 0 120 70" width="120" height="70" aria-hidden="true"><path d="M10 64A54 54 0 0 1 110 64Z" fill="#FFF8E6" stroke="#B07A45" stroke-width="4"/>' +
+      '<path d="M60 14V26" stroke="#2E9E4A" stroke-width="5" stroke-linecap="round"/>' + [-40, -20, 20, 40].map(a => '<path d="M60 64L' + r1(60 + 46 * Math.sin(a * Math.PI / 180)) + ' ' + r1(64 - 46 * Math.cos(a * Math.PI / 180)) + '" stroke="#D9BE8E" stroke-width="2.5" stroke-dasharray="2 9"/>').join("") + '</svg>';
+    setXY(dial, P.x - 60, P.y - 66);
+    const needle = add(el, "i", "g4-sc-needle"); setXY(needle, P.x - 3, P.y - 50);
+    /* the beam */
+    const bl = 2 * arm + 40, beam = add(el, "div", "g4-sc-beam", "width:" + px(bl) + ";height:22px"); setXY(beam, P.x - bl / 2, P.y - 11);
+    beam.innerHTML = '<svg viewBox="0 0 ' + bl + ' 22" width="' + bl + '" height="22" aria-hidden="true"><rect x="2" y="3" width="' + (bl - 4) + '" height="16" rx="8" fill="#C98F52" stroke="#7E5530" stroke-width="3"/>' +
+      '<rect x="12" y="6" width="' + (bl - 24) + '" height="4" rx="2" fill="#E4B27A"/>' +
+      [20, bl - 20].map(x => '<circle cx="' + x + '" cy="11" r="6" fill="#7E5530"/>').join("") + '</svg>';
+    const hub = add(el, "i", "g4-sc-hub"); setXY(hub, P.x - 14, P.y - 14);
+    /* the pans: two strings from the hook to the rim, the dish; what stands in a pan is its child (it moves with it) */
+    const pan = side =>{ const p = add(el, "div", "g4-sc-pan g4-sc-pan-" + side, "width:" + px(panW) + ";height:" + px(drop + 30));
+      p.innerHTML = '<svg viewBox="0 0 ' + panW + ' ' + (drop + 30) + '" width="' + panW + '" height="' + (drop + 30) + '" aria-hidden="true">' +
+        '<path d="M' + (panW / 2) + ' 4L14 ' + drop + 'M' + (panW / 2) + ' 4L' + (panW - 14) + ' ' + drop + '" stroke="#8A7A66" stroke-width="3"/>' +
+        '<path d="M4 ' + drop + 'H' + (panW - 4) + 'Q' + (panW - 22) + ' ' + (drop + 26) + ' ' + (panW / 2) + ' ' + (drop + 26) + 'Q22 ' + (drop + 26) + ' 4 ' + drop + 'Z" fill="#D8A256" stroke="#9A6A2E" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M12 ' + (drop + 4) + 'H' + (panW - 12) + '" stroke="#F0C888" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="' + (panW / 2) + '" cy="5" r="6" fill="#7E5530"/></svg>';
+      p._side = side; p._items = []; return p; };
+    const pans = { L: pan("L"), R: pan("R") };
+    /* the chocks under the pans (wooden stands) */
+    const chock = side =>{ const c = add(el, "div", "g4-sc-chock"); c._side = side; return c; };
+    const chocks = { L: chock("L"), R: chock("R") };
+    let th = 0;
+    const S = { el, pans, chocks, P, arm, drop, panW, beam, needle, locked: true, get th(){ return th; } };
+    /* where a pan hangs for a beam at angle a (deg, + = the right side down) */
+    const hook = (side, a)=>{ const r = a * Math.PI / 180, sx = side === "L" ? -1 : 1; return { x: P.x + sx * arm * Math.cos(r), y: P.y + sx * arm * Math.sin(r) }; };
+    const put = a =>{ th = a; beam.style.rotate = r1(a) + "deg"; needle.style.rotate = r1(a * 1.6) + "deg";
+      ["L", "R"].forEach(s =>{ const h = hook(s, a); setXY(pans[s], h.x - panW / 2, h.y - 4); }); };
+    put(0);
+    /* the chocks stand on the base's level, under each pan's dish */
+    const floorY = base + 28;
+    ["L", "R"].forEach(s =>{ const h = hook(s, 0), c = chocks[s], top = h.y - 4 + drop + 26, w = 64; c.style.width = px(w); c.style.height = px(Math.max(16, floorY - top));
+      setXY(c, h.x - w / 2, top); });
+    S.lock = on =>{ S.locked = on !== false; ["L", "R"].forEach(s =>{ const c = chocks[s];
+      if(S.locked){ c.classList.remove("out"); return; }
+      c.classList.add("out"); }); try{ if(!S.locked) PVSFX.move(); }catch(e){} };
+    /* the beam to angle a, swinging there and settling (a damped swing) */
+    S.tilt = (a, ms)=>{ ms = ms || 1500; const a0 = th;
+      if(K.reduce()){ put(a); return Promise.resolve(); }
+      return new Promise(res =>{ const t0 = performance.now();
+        const step = now =>{ const t = (now - t0) / ms; if(t >= 1){ put(a); res(); return; }
+          const e = Math.exp(-t * 4.2) * Math.cos(t * Math.PI * 3.4); put(a + (a0 - a) * e); requestAnimationFrame(step); };
+        requestAnimationFrame(step); }); };
+    /* a weight into a pan (its items side by side, centred, standing on the dish) */
+    S.layout = (side, ms)=>{ const p = pans[side], its = p._items, gap = 8, W = its.reduce((s, w)=> s + w._w, 0) + gap * (its.length - 1);
+      let x = (panW - W) / 2; its.forEach(w =>{ const y = drop + 6 - w._h; if(ms) to(w, x, y, 1, ms); else setXY(w, x, y); x += w._w + gap; }); };
+    S.add = (side, w, ms)=>{ const p = pans[side]; p.appendChild(w); p._items.push(w); S.layout(side, ms); return w; };
+    S.remove = (side, w)=>{ const p = pans[side]; p._items = p._items.filter(x => x !== w); };
+    S.sum = side => pans[side]._items.reduce((s, w)=> s + (w._n || 0), 0);
+    /* the angle the weights give: level when equal, else a clear tip to the heavier side */
+    S.want = ()=>{ const l = S.sum("L"), r = S.sum("R"); return l === r ? 0 : (r > l ? 9 : -9); };
+    S.settle = ms => S.tilt(S.locked ? 0 : S.want(), ms);
+    S.box = { x0: Math.min(P.x - arm - panW / 2, P.x - bw / 2), x1: Math.max(P.x + arm + panW / 2, P.x + bw / 2), y0: P.y - 70, y1: floorY + 14 };
+    return S;
+  }
+
+  /* ---- the PICTURE BUTTONS (round 4, point 10: "cant we think of something else instead of stamp"; the user's choice "Level or
+     tipped scale"): a small scale, level or tipped, and its word. The one tapped comes alive (its beam swings to that state) ---- */
+  function scaleIcon(level){
+    const a = level ? 0 : 14, r = a * Math.PI / 180, cx = 90, cy = 34, L = 62;
+    const hx = s => r1(cx + s * L * Math.cos(r)), hy = s => r1(cy + s * L * Math.sin(r));
+    const pan = s => '<g class="g4-sb-pan g4-sb-pan-' + (s < 0 ? "l" : "r") + '" style="--dy:' + r1(s * L * Math.sin(r)) + 'px"><path d="M' + r1(cx + s * L) + ' ' + cy + 'L' + r1(cx + s * L - 22) + ' ' + (cy + 40) + 'M' + r1(cx + s * L) + ' ' + cy + 'L' + r1(cx + s * L + 22) + ' ' + (cy + 40) + '" stroke="#8A7A66" stroke-width="3"/>' +
+      '<path d="M' + r1(cx + s * L - 28) + ' ' + (cy + 40) + 'H' + r1(cx + s * L + 28) + 'Q' + r1(cx + s * L) + ' ' + (cy + 58) + ' ' + r1(cx + s * L - 28) + ' ' + (cy + 40) + 'Z" fill="#D8A256" stroke="#9A6A2E" stroke-width="3"/>' +
+      '<rect x="' + r1(cx + s * L - 12) + '" y="' + (cy + 22) + '" width="24" height="18" rx="4" fill="#6B7686"/></g>';
+    void hx; void hy;
+    return '<svg class="g4-sb-svg' + (level ? " g4-sb-level" : " g4-sb-tip") + '" viewBox="0 0 180 122" aria-hidden="true">' +
+      '<path d="M66 116Q90 96 114 116Z" fill="#8C6239"/><rect x="85" y="' + cy + '" width="10" height="80" rx="4" fill="#B07A45"/>' +
+      '<g class="g4-sb-beam" style="--a:' + a + 'deg"><rect x="' + (cx - L - 6) + '" y="' + (cy - 5) + '" width="' + (2 * L + 12) + '" height="10" rx="5" fill="#C98F52" stroke="#7E5530" stroke-width="2.5"/></g>' +
+      pan(-1) + pan(1) + '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#7E5530"/></svg>';
+  }
+  const SBTN = { "बराबर": true, "बराबर नहीं": false };
+  function renderScaleBtn(o, v){ o.classList.add("g4-sb"); o.innerHTML = scaleIcon(SBTN[v]) + '<b class="g4-sb-word">' + v + '</b>'; }
+  /* the button's scale comes alive */
+  function alive(o){ if(!o) return; o.classList.remove("g4-sb-alive"); void o.offsetWidth; o.classList.add("g4-sb-alive"); }
+
+  return { to, lane, weight, weightSize, scale, scaleIcon, renderScaleBtn, alive, SBTN };
+})();
+
 
 /* ============================================================================================
    [pv hto inverse r1] MT03A01_L02_S08 (File3) - addition and subtraction are inverse. Revise round 1 (2026-12-17): the SME deck
@@ -8067,6 +8623,11 @@ function HTOS_lines(C, CU, W, T){
    Every number shown is digits, every number said is Hindi words. Wrong = amber / orange, never red; «शाबाश» only on a first
    try (correct_late). Idle on the guided / practice pages (deck): 7 s - what is to be tapped pulses (+ the hand where it may
    show), 12 s - the question again, and so on.
+   ROUND 2 (2026-12-18, the user's 19 points): the lesson is one story - Rohan's godown and its truck (r2_art.js). Here:
+   the number sentences can carry their pill on the LEFT (a line on the truck's board is then one row), the cards can be
+   parcels, every option set is shuffled on every visit (no fixed order - point 15), a tap acts on ONE block (380 ms lock;
+   a tap whose nearest block is not one to take does nothing - point 14), the सही / गलत stamps are words only (point 17),
+   and ten blocks that join make room in the next column first (point 9).
    ============================================================================================ */
 const HTOI = (function(){
   const K = PVK, { px, add, setXY, glide, pop } = K;
@@ -8084,16 +8645,23 @@ const HTOI = (function(){
      place-value boxes until it is right, then they join), the pill over it (घटाव / जाँच / जोड़ …), a label under each number
      (the register). Measures for digit size F: ---- */
   const tagF = F => Math.round(Math.max(20, F * .42)), tagH = F => Math.round(tagF(F) * 1.5);
-  const sumOf = F =>{ const bh = 1.4 * F, bw = 1.08 * F, gap = .14 * F; return { F, bh, bw, gap, W: 3 * bw + 2 * gap }; };
+  /* (round 4, point 1: "remove that box where numbers are being written, write it directly on the screen") BARE digits: no box
+     round a digit, so a digit's place is only as wide as the figure (.66F) - the boxes come back only where the child writes */
+  /* (round 5, T1-T3: "we need the number in cards like my file1 and file2") card: File2's digit cards (written(): 1.08F x 1.4F,
+     gap .14F) - only the pages that ask for it (HTO_TUT5 / HTO_FAM5); every other page keeps the bare digits */
+  const sumOf = (F, card)=>{ const bh = (card ? 1.4 : 1.25) * F, bw = (card ? 1.08 : .66) * F, gap = (card ? .14 : .1) * F; return { F, bh, bw, gap, W: 3 * bw + 2 * gap, card: !!card }; };
   /* hup: the room over the line's middle (its pill / a carry mark); hdown: under it (its labels) */
-  const hsumOf = (F, lab)=>{ const S = sumOf(F), sp = .34 * F, opW = .95 * F, HW = 3 * S.W + 2 * opW + 4 * sp;
+  /* (round 2) tl: the pill stands LEFT of the line (tagW wide), so a line is one row: hup only the room for a carry mark */
+  const tagW = F => Math.round(F * 1.9);   // (round 4) the line's name is a bare word, no pill
+  const hsumOf = (F, lab, tl, card)=>{ const S = sumOf(F, card), sp = .22 * F, opW = .7 * F, lead = tl ? tagW(F) + .3 * F : 0, HW = lead + 3 * S.W + 2 * opW + 4 * sp;
     const labH = lab ? Math.round(Math.max(18, F * .36) * 1.4) : 0;
-    return Object.assign({}, S, { sp, opW, HW, labH, hup: S.bh / 2 + Math.max(tagH(F) + 10, .86 * F), hdown: S.bh / 2 + (lab ? labH + 8 : 0) }); };
+    return Object.assign({}, S, { sp, opW, HW, labH, lead, tl: !!tl,
+      hup: S.bh / 2 + (tl ? (card ? .9 : .5) * F : Math.max(tagH(F) + 10, .86 * F)), hdown: S.bh / 2 + (lab ? labH + 8 : (tl ? 4 : 0)) }); };
   /* o: { x (left edge), y (middle), F, top, bot, op "+"|"−", ans | null ("?"), topQ (an unknown start), empty (the numbers
      come later), labels [3], tag, tagCls, slots: the rows put in place by place ("q") } */
   function hsum(sc, o){
-    const F = o.F, lab = !!(o.labels && o.labels.some(Boolean)), S = hsumOf(F, lab), { bw, bh, W, gap, sp, opW } = S;
-    const X = { a: o.x, b: o.x + W + 2 * sp + opW, q: o.x + 2 * W + 4 * sp + 2 * opW }, top = o.y - bh / 2;
+    const F = o.F, lab = !!(o.labels && o.labels.some(Boolean)), S = hsumOf(F, lab, o.tagLeft, o.card), { bw, bh, W, gap, sp, opW } = S;
+    const x0 = o.x + S.lead, X = { a: x0, b: x0 + W + 2 * sp + opW, q: x0 + 2 * W + 4 * sp + 2 * opW }, top = o.y - bh / 2;
     const slots = new Set(o.slots || []);
     const mk = (n, cls, q, row)=>{ const dg = cells(n), one = !slots.has(row), none = dg.every(v => v == null);
       cls += one ? " pvi-one" + (none ? (q ? " pvi-q1" : " pvi-empty") : "") : " pvi-slot";
@@ -8102,7 +8670,7 @@ const HTOI = (function(){
         (dg[i] == null ? (q ? "?" : "") : '<b class="pvs-v">' + dg[i] + '</b>') + '</span>').join("");
       return e; };
     const V = { S, F, x: o.x, y: o.y, X, W, bh, bw, gap, HW: S.HW, op: o.op || "+", horiz: true,
-                xs: { h: o.x, t: o.x + bw + gap, o: o.x + 2 * (bw + gap) } };
+                xs: { h: x0, t: x0 + bw + gap, o: x0 + 2 * (bw + gap) } };
     V.a = mk(o.empty ? null : (o.topQ ? null : o.top), "pvs-a" + (o.topQ ? " pvi-topq" : ""), !!o.topQ, "a");
     V.b = mk(o.empty ? null : o.bot, "pvs-b", false, "b");
     V.q = mk(o.ans == null ? null : o.ans, "pvs-q" + (o.ans == null ? "" : " pvi-given"), o.ans == null, "q");
@@ -8114,7 +8682,10 @@ const HTOI = (function(){
     V.labs = (o.labels || []).map((t, i)=>{ if(!t) return null; const r = ["a", "b", "q"][i];
       const e = add(sc, "div", "pvi-hlab", "font-size:" + px(Math.max(18, F * .36)) + ";width:" + px(W + 2 * sp) + ";height:" + px(S.labH));
       e.textContent = t; setXY(e, X[r] - sp, o.y + bh / 2 + 6); return e; });
-    if(o.tag){ const tw = W + F * .9, th = tagH(F);
+    if(o.tag && o.tagLeft){ const tw = tagW(F), th = Math.round(F * .96);
+      V.tag = add(sc, "div", "pvi-tag g3-tagl " + (o.tagCls || ""), "font-size:" + px(Math.max(17, Math.round(F * .42))) + ";width:" + px(tw) + ";height:" + px(th));
+      V.tag.textContent = o.tag; setXY(V.tag, o.x, o.y - th / 2); }
+    else if(o.tag){ const tw = W + F * .9, th = tagH(F);
       V.tag = add(sc, "div", "pvi-tag " + (o.tagCls || ""), "font-size:" + px(tagF(F)) + ";width:" + px(tw) + ";height:" + px(th));
       V.tag.textContent = o.tag; setXY(V.tag, o.x + S.HW / 2 - tw / 2, top - th - 8); } else V.tag = null;
     V.at = (row, k)=> ({ x: X[row] + KINDS.indexOf(k) * (bw + gap), y: V[row]._y });
@@ -8127,9 +8698,13 @@ const HTOI = (function(){
       if(row === "q" && R.querySelector(".pv-df")) R.classList.add("pvi-df1");
       setTimeout(()=> R.classList.remove("pvi-merge"), 800); try{ PVSFX.appear(); }catch(e){} };
     /* the sentence shown part by part: "a" · "b" (with its sign) · "q" (with "=") · all */
+    /* (round 7) a screen that keeps its sentences centred (the bot's: sc._relay, R6) re-places them each time a part comes or goes */
+    const relay = ()=>{ if(sc._relay) sc._relay(); };
+    /* (round 8) o.labsEach: a number's name comes with it (not all three with the first) */
     V.show = part =>{ const P = part === "a" ? [V.a, V.tag] : part === "b" ? [V.sign, V.b] : part === "q" ? [V.line, V.q] : V.all();
-      P.forEach(e => e && K.show(e)); if(part === "a" || !part) V.labs.forEach(e => e && K.show(e)); };
-    V.hide = ()=> V.all().forEach(e => e.classList.add("pv-hide"));
+      if(o.labsEach && part) P.push(V.labs[{ a: 0, b: 1, q: 2 }[part]]);
+      P.forEach(e => e && K.show(e)); if(!o.labsEach && (part === "a" || !part)) V.labs.forEach(e => e && K.show(e)); relay(); };
+    V.hide = ()=>{ V.all().forEach(e => e.classList.add("pv-hide")); relay(); };
     return V;
   }
   /* the three rows' behaviour: lit, said, written, carried, typed */
@@ -8180,23 +8755,34 @@ const HTOI = (function(){
   function revive(T, sc, b){ if(!b || !b._gone) return; b._gone = false; b.classList.remove("pv-taken", "pvi-gp"); pop(b);
     try{ PVSFX.appear(); const c = K.centre(b, sc); K.sparkles({ sc }, c.x, c.y, b._kind === "o" ? 4 : 6); }catch(e){} }
   const greyPulse = (T, on, k)=> (k ? T.M.list[k] : T.all()).forEach(b =>{ if(b._gone && on !== false){ b.style.setProperty("--ph", -(performance.now() % 1100) + "ms"); b.classList.add("pvi-gp"); } else b.classList.remove("pvi-gp"); });
+  /* (round 2, point 9: "the blocks should not get overlap if any blocks goes from one column to another, the existing blocks will
+     move and make space for new block") the next column's blocks first move to where they stand with one more, leaving the new
+     block's place empty; the ten line up in that place into the new block's shape, a band ties them (a bundle of ten boxes),
+     and they become one block there */
   async function joinTen(T, sc, k){
     const M = T.M, to = NEXT[k], L = M.list[k], ten = L.filter(b => !b._gone).slice(0, 10);
     if(ten.length < 10) return null;
     T.ring(k, false); T.ringOn[k] = false;
-    const s = T.size(to), cx = M.cx(k), top = M.y + M.head + M.g.pad + (M.g.inH - s.h) / 2;
-    ten.forEach((b, j)=>{ b.style.zIndex = 30; b.classList.remove("pvh-lc");
-      const p = to === "t" ? { x: cx - b._w / 2, y: top + s.h - b._h - j * (s.h - b._h) / 9 } : { x: cx - s.w / 2 + j * (s.w - b._w) / 9, y: top };
-      glide(b, p, 560, false); });
+    const n1 = M.list[to].length + 1, s = T.size(to);
+    M.list[to].forEach((b, i)=> glide(b, T.slot(to, i, n1), 460, false));
+    const p = T.slot(to, n1 - 1, n1);
+    const hole = add(T.TG, "i", "g3-hole", "width:" + px(s.w + 8) + ";height:" + px(s.h + 8)); setXY(hole, p.x - 4, p.y - 4);
     try{ PVSFX.move(); }catch(e){}
-    await K.wait(700);
-    const nb = HTO.blk(T.TG, to, cx - s.w / 2, top, T.S); nb.style.zIndex = 31;
-    ten.forEach(b =>{ L.splice(L.indexOf(b), 1); b.remove(); });
+    await K.wait(500);
+    ten.forEach((b, j)=>{ b.style.zIndex = 30; b.classList.remove("pvh-lc", "pulse");
+      const q = to === "t" ? { x: p.x + (s.w - b._w) / 2, y: p.y + s.h - b._h - j * (s.h - b._h) / 9 } : { x: p.x + j * (s.w - b._w) / 9, y: p.y + (s.h - b._h) / 2 };
+      setTimeout(()=> glide(b, q, 560, true), j * 45); });
+    try{ playSfxFile("tt_tray_fly", .4); }catch(e){}
+    await K.wait(560 + 9 * 45 + 80);
+    const tie = add(T.TG, "i", "g3-tie " + (to === "t" ? "g3-tie-v" : "g3-tie-h"), "width:" + px(s.w + 10) + ";height:" + px(s.h + 10)); setXY(tie, p.x - 5, p.y - 5);
+    try{ _tone([392, 523], "triangle", .12, .05); }catch(e){}
+    await K.wait(420);
+    const nb = HTO.blk(T.TG, to, p.x, p.y, T.S); nb.style.zIndex = 31;
+    ten.forEach(b =>{ L.splice(L.indexOf(b), 1); b.remove(); }); tie.remove(); hole.remove();
+    M.list[to].push(nb);
     pop(nb); try{ const c = K.centre(nb, sc); K.sparkles({ sc }, c.x, c.y, 12); PVSFX.magic(); }catch(e){}
-    T.relayout(k, 420);
-    await K.wait(520);
-    M.list[to].push(nb); T.relayout(to, 640);
-    await K.wait(700); nb.style.zIndex = ""; K.knock();
+    T.relayout(k, 420); T.relayout(to, 300);
+    await K.wait(520); nb.style.zIndex = ""; K.knock();
     return nb;
   }
 
@@ -8276,8 +8862,11 @@ const HTOI = (function(){
     const dist = (b, x, y)=> Math.hypot(Math.max(b._x - x, 0, x - b._x - b._w), Math.max(b._y - y, 0, y - b._y - b._h));
     z.addEventListener("click", ev =>{ ev.stopPropagation();
       const r = z.getBoundingClientRect(), x = x0 + (ev.clientX - r.left) * w / r.width, y = y0 + (ev.clientY - r.top) * h / r.height;
-      let best = null, bd = 1e9; list().forEach(b =>{ const d = dist(b, x, y); if(d < bd){ bd = d; best = b; } });
-      if(!best || bd > reach(best)) return;
+      /* (round 2, point 14: "if I tap on one block only one block should break") the block nearest the finger of ALL the column's
+         blocks; when that one is not one to act on now (a grey one in a take-away, a coloured one while putting back) the tap
+         does nothing - it never passes to a neighbour */
+      let best = null, bd = 1e9; T.M.list[k].forEach(b =>{ const d = dist(b, x, y); if(d < bd - .01){ bd = d; best = b; } });
+      if(!best || bd > reach(best) || !list().includes(best)) return;
       fn(best, ev); });
     return { el: z, off(){ z.remove(); } };
   }
@@ -8291,17 +8880,22 @@ const HTOI = (function(){
       HTO.waiting(C, ()=> !fin, ()=> false);
       const want = ()=> back ? M.list[k].filter(b => b._gone) : T.live(k);
       const target = ()=>{ const L = want(); return L[L.length - 1] || null; };
-      const lightOn = on =>{ if(back) greyPulse(T, on, k); else T.light(k, on); };
-      if(!back) T.light(k, true);
+      /* (round 6: "when we have to tap on blocks the blocks should pulse, just like file1 and 2, not the entire column will
+         pulse") File2's T.only: in a take-away just the blocks still to take pulse (the last n - count of the column) */
+      const only = ()=>{ if(back) return; const L = T.live(k); T.only = { k, list: L.slice(Math.max(0, L.length - (n - count))) }; };
+      const lightOn = on =>{ if(back) greyPulse(T, on, k); else { only(); T.light(k, on); } };
+      if(!back){ only(); T.light(k, true); }
       const I = idle(C, { ok: ()=> !fin, cue: ()=> lightOn(true), hand: target,
         ask: ()=> o.role && C.has(o.role) ? C.say(o.role) : Promise.resolve() });
       const Z = zone(T, k, want, b =>{
         if(!C.alive() || fin || lockT > performance.now() || !HTO.quiet()) return;
-        lockT = performance.now() + 260; stopNudge(); I.stop();
-        if(back) revive(T, sc, b); else T.take(b);
+        lockT = performance.now() + 380; stopNudge(); I.stop();
+        /* (round 2) o.fly(b): the box flies from the truck first; the block is out of the tap list at once (no second tap on it) */
+        if(back && o.fly){ b._gone = false; o.fly(b).then(()=>{ b._gone = true; revive(T, sc, b); }); }
+        else if(back) revive(T, sc, b); else T.take(b);
         count++; if(o.each) o.each(b, count);
-        if(count >= n){ fin = true; I.off(); Z.off(); if(back) greyPulse(T, false, k); else T.calm(k); setTimeout(res, 380); return; }
-        if(back) greyPulse(T, true, k);
+        if(count >= n){ fin = true; I.off(); Z.off(); if(back) greyPulse(T, false, k); else { T.calm(k); T.only = null; } setTimeout(res, 380); return; }
+        if(back) greyPulse(T, true, k); else lightOn(true);
         I.arm(); });
       lightOn(true);
       const t0 = target(); if(t0 && o.hand !== false) placeNudge(t0);
@@ -8319,9 +8913,12 @@ const HTOI = (function(){
       const mix = ()=>{ const o = cfg.options.slice(); for(let i = o.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
       const key = "mcqLast:" + (CARD.skill_code || "") + ":" + slide.id + ":" + (cfg.key || "");
       let was; try{ was = localStorage.getItem(key) || undefined; }catch(e){}
-      let opts = cfg.fixed ? cfg.options.slice() : mix(); for(let n = 0; n < 12 && !cfg.fixed && was && opts.join() === was; n++) opts = mix();
+      /* (round 2, point 15: "shuffle options each time we visit") every set, the सही / गलत pair too, never in the last visit's order */
+      let opts = mix(); for(let n = 0; n < 12 && was && opts.join() === was; n++) opts = mix();
       try{ localStorage.setItem(key, opts.join()); }catch(e){}
-      const els = opts.map(v =>{ const o = add(box, "button", "mq-opt"); o.type = "button"; o._v = v; if(cfg.render) cfg.render(o, v); else o.textContent = devNumeral(v); return o; });
+      /* (round 2, point 10) parcels: the number on a parcel's label */
+      const els = opts.map(v =>{ const o = add(box, "button", "mq-opt" + (cfg.parcel ? " g3-parcel" : "")); o.type = "button"; o._v = v; if(typeof v === "number") o.dataset.n = v;
+        if(cfg.render) cfg.render(o, v); else if(cfg.parcel) o.innerHTML = '<i class="g3-pc-tape"></i><b class="g3-pc-lab">' + devNumeral(v) + '</b>'; else o.textContent = devNumeral(v); return o; });
       const right = els.find(o => o._v === cfg.answer);
       let wrong = 0, busy = true, over = false, locked = false;
       HTO.waiting(C, ()=> !over, ()=> busy);
@@ -8341,10 +8938,12 @@ const HTOI = (function(){
         wrong++; busy = true; I.stop(); idlePulse(false);
         try{ XAPI.send("question_answered", { slide_id: slide.id, type: slide.type, phase: slide.phase }, { is_correct: false, attempt: wrong, score: 0 }); }catch(e){}
         GameBus.emit("answer_wrong", { slide_id: slide.id, phase: slide.phase, attempts: wrong, step: cfg.key || "" });
-        if(cfg.onWrong) cfg.onWrong(wrong);
+        if(cfg.onWrong) cfg.onWrong(wrong, o);   /* (round 3) the card tapped too - P4's plank shows how it does not fit */
         try{ sfxWrongSoft(); }catch(e){} setSwMood("tryagain");
-        o.classList.remove("pvh-amber"); void o.offsetWidth; o.classList.add("wrong", "pvh-amber"); K.shake(o, 9);   // File2 K.mcq: the wrong card wiggles amber - never red
-        setTimeout(()=> o.classList.remove("wrong", "pvh-amber"), 1000);
+        /* (round 6: "the option's logic will be same as file1 and 2") File2's K.mcq now: a wrong card only wiggles, with the
+           wrong sound - no amber (File2 round 6, X4) */
+        o.classList.remove("wrong"); void o.offsetWidth; o.classList.add("wrong"); K.shake(o, 9);
+        setTimeout(()=> o.classList.remove("wrong"), 1000);
         await C.wait(450); setSwMood("hint");
         await cfg.ladder(wrong, M);
         if(C.alive() && !over){ busy = false; setSwMood("point"); arm(); }
@@ -8368,7 +8967,7 @@ const HTOI = (function(){
       C.mcq = M;
       const role = cfg.say || "ask", at = openAt(C, role);
       if(at <= 0) M.open();
-      C.cue(role, at > 0 ? [[at, ()=> M.open()]] : []).then(()=> M.ready(), ()=>{});
+      C.cue(role, (at > 0 ? [[at, ()=> M.open()]] : []).concat(cfg.cues || [])).then(()=> M.ready(), ()=>{});   // (round 8) cfg.cues: what lights as the question names it
     });
   }
 
@@ -8411,11 +9010,18 @@ const HTOI = (function(){
     });
   }
 
-  /* the सही / गलत buttons' look; the stamp they leave (गलत: orange, never red) */
-  const STAMP = { "सही": ["pvi-st-ok", "✓"], "गलत": ["pvi-st-no", "✗"] };
-  const renderStamp = (o, v)=>{ o.classList.add(STAMP[v][0]); o.innerHTML = '<span class="pvi-st-ic">' + STAMP[v][1] + '</span><span class="pvi-st-tx">' + v + '</span>'; };
-  function stampMark(sc, ok, x, y){ const e = add(sc, "div", "pvi-stamp " + (ok ? "ok" : "no")); e.innerHTML = (ok ? "✓ " : "✗ ") + (ok ? "सही" : "गलत");
-    setXY(e, x, y); pop(e); try{ PVSFX.land(); }catch(er){} return e; }
+  /* (round 2, point 17: "no need to show tick or cross icon on option") two rubber stamps - a wooden handle over a rubber face
+     with the word: सही green ink, गलत amber ink (never red). The one tapped thumps down and leaves its ink mark */
+  const STAMP = { "सही": "g3-st-ok", "गलत": "g3-st-no" };
+  const renderStamp = (o, v)=>{ o.classList.add("g3-stamp", STAMP[v]); o.innerHTML = '<i class="g3-st-knob"></i><i class="g3-st-neck"></i><b class="g3-st-face">' + v + '</b>'; };
+  function stampMark(sc, ok, x, y){ const e = add(sc, "div", "pvi-stamp g3-ink " + (ok ? "ok" : "no")); e.textContent = ok ? "सही" : "गलत";
+    setXY(e, x, y); try{ PVSFX.land(); K.knock(); }catch(er){} if(!K.reduce()) e.animate([{ scale: "1.8", opacity: 0 }, { scale: ".94", opacity: 1, offset: .7 }, { scale: "1", opacity: 1 }], { duration: 360, easing: "cubic-bezier(.3,.6,.4,1)" }); return e; }
+
+  /* (round 2) the ink on the truck's slip: over the judged line's pill (its «घटाव»), which gives way - never on a number */
+  function inkOn(TK, ok, V){ const t = V && V.tag, e = stampMark(TK.board, ok, 0, 0), w = e.offsetWidth, h = e.offsetHeight;
+    if(t){ setXY(e, t._x + t.offsetWidth / 2 - w / 2, t._y + t.offsetHeight / 2 - h / 2); t.style.transition = "opacity .2s"; t.style.opacity = "0"; }
+    else setXY(e, TK.W * .48 - TK.P - w / 2, TK.H - 2 * TK.P - h * .6);
+    return e; }
 
   /* the → comes last on a tutorial page: the content (in its layer) shrinks to clear it first (File2's finishTut) */
   async function clearNext(C, Wd, A, box){ const lim = HTOS.AREA.tut.y1;
@@ -8424,266 +9030,1138 @@ const HTOI = (function(){
     if(!K.reduce()) Wd.animate([{ scale: "1" }, { scale: String(k) }], { duration: 520, easing: "cubic-bezier(.45,.05,.35,1)" });
     Wd.style.scale = String(k); try{ PVSFX.move(); }catch(e){} await C.wait(560); }
 
-  return { split, cells, addPlan, tagH, sumOf, hsumOf, hsum, rowOn, glow, copyRow, revive, greyPulse, joinTen, fitTL, idle, XI, openAt,
-           zone, tapBlocks, pick, typeIn, renderStamp, stampMark, clearNext, NEXT };
+  return { split, cells, addPlan, tagH, tagW, sumOf, hsumOf, hsum, rowOn, glow, copyRow, revive, greyPulse, joinTen, fitTL, idle, XI, openAt,
+           zone, tapBlocks, pick, typeIn, renderStamp, stampMark, inkOn, clearNext, NEXT };
 })();
+/* ================================ SYNC4 (round 4, point 6): the number lights as it is SAID ================================
+   "In all the pages the number is not being highlighted with the syn of VO just like file 1, and 2". The build reads each
+   clip's word marks (tools/r2/vo_sync_r4.py) into CARD.assets.vo_sync[clip]: [t0, t1, kind, ...] (fractions of the clip).
+   C.cue merges them into the line's own cues (base.js ctx), so they fire with the voice:
+     n   value      every number on the page with that value glows (a sentence's number: its digits; a weight, an option,
+                    a bar, the truck's count: [data-n])
+     d   col slot   the page's sentence (C.syncV): its digit in that column - a / b / q, or c: the carry mark over the column
+     dv  col value  the sentence's digit in that column with that value (a count: «तीन इकाइयाँ»); a 1: the carry mark first
+     col col        a column named: the table (C.syncT) - its head pops, its blocks beat; no table: the sentence's column glows
+   File2's rule H3: a digit glows (a warm halo round the figure itself) and breathes, no box, only while it is said (H1);
+   a digit lit for a set time goes off after 1.1 s. The page's own cues still build the page; they no longer light numbers. */
+const SYNC4 = (function(){
+  const LIT = "g4-say", DIG_MAX = 1100;
+  const live = e => e && e.isConnected && !e.closest(".pv-hide,.pv-gone") && e.getClientRects().length > 0;
+  /* a digit's own figure (a carry mark inside it is not part of the number) */
+  const fig = d =>{ const b = d.querySelector(".pvs-v"); if(b) return b.textContent.trim();
+    return [...d.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim(); };
+  const rowNum = e =>{ const ds = [...e.querySelectorAll(".pv-d")].map(fig).join(""); return /^\d+$/.test(ds) ? +ds : NaN; };
+  const numOf = e => e.dataset && e.dataset.n != null && e.dataset.n !== "" ? +e.dataset.n : e.classList.contains("pvi-vc") ? rowNum(e) : NaN;
+  const digits = e => [...e.querySelectorAll(".pv-d")].filter(d => fig(d) !== "");
+  function light(h, els){ els.forEach(e =>{ if(!e || h.lit.includes(e)) return; e.classList.remove(LIT); void e.offsetWidth; e.classList.add(LIT); h.lit.push(e); }); }
+  function off(h){ clearInterval(h.iv); clearTimeout(h.to); h.lit.forEach(e => e.classList.remove(LIT)); h.lit = []; }
+  /* the page's numbers with value v (rows: their digits light) */
+  function find(C, v){ const out = [];
+    C.sc.querySelectorAll(".pvi-vc, [data-n]").forEach(e =>{ if(!live(e) || numOf(e) !== v) return;
+      if(e.classList.contains("pvi-vc")) out.push(...digits(e)); else out.push(e); });
+    return out; }
+  const carryOver = (V, col)=>{ const d = V && V.box && V.box("a", col); return d ? d.querySelector(".pvi-cm") : null; };
+  function on(C, h){
+    const ev = h.ev, kind = ev[2], V = C.syncV;
+    if(kind === "n"){
+      const scan = ()=> light(h, find(C, ev[3]));
+      scan(); h.iv = setInterval(()=>{ if(!C.alive()) return off(h); scan(); }, 120);   // (a number put up while it is said lights too)
+      return; }
+    if(kind === "col"){
+      const T = C.syncT, k = ev[3];
+      if(T && T.el && live(T.el)){ try{ T.beat(k, 40); }catch(e){} return; }
+      if(V && V.box) light(h, ["a", "b", "q"].map(r => V.box(r, k)).filter(d => d && live(d) && fig(d) !== ""));
+    } else if(kind === "d"){
+      if(!V || !V.box) return;
+      const k = ev[3], s = ev[4], el = s === "c" ? carryOver(V, k) : V.box(s, k);
+      if(el && live(el)) light(h, [el]);
+    } else if(kind === "dv"){
+      if(!V || !V.box) return;
+      const k = ev[3], v = String(ev[4]), cm = v === "1" ? carryOver(V, k) : null;
+      const el = cm && live(cm) ? cm : ["b", "a", "q"].map(r => V.box(r, k)).find(d => d && live(d) && fig(d) === v);
+      if(el) light(h, [el]);
+    }
+    h.to = setTimeout(()=> off(h), DIG_MAX);
+  }
+  /* C.cue's hook: the clip's events joined to the page's cues (the page's first where they meet: what it puts up, lights) */
+  function merge(C, src, cues){
+    const id = (String(src).split("/").pop() || "").replace(/\.[^.]+$/, ""), all = (CARD.assets && CARD.assets.vo_sync) || {}, evs = all[id];
+    if(!evs || !evs.length) return cues;
+    const add = [];
+    evs.forEach(ev =>{ const h = { ev, lit: [], iv: 0, to: 0 }; add.push([ev[0], ()=> on(C, h)]); add.push([Math.max(ev[0] + .001, ev[1]), ()=> off(h)]); });
+    return cues.concat(add).sort((p, q)=> p[0] - q[0]);
+  }
+  return { merge, find, LIT };
+})();
+/* ============================================================================================
+   [pv hto inverse r2] G3K - the godown pages' shared pieces: the layout (round 3: the table over a bottom row - the SLIP with
+   the number sentences and the BAY, where the truck parks only for the story's moments), boxes flying between the blocks
+   and the truck, and T1's opening scene (the truck drives into the godown; the godown's stock becomes the blocks in place).
+   ============================================================================================ */
+const G3K = (function(){
+  const K = PVK, { px, add, setXY, glide } = K, KINDS = HTO.KINDS;
+  const BP = 12;
+  /* where a table of geometry g goes in `room` (centred, clear of Swiftie's circle A.ex) - null if it does not fit */
+  function placeT(g, R, A){
+    let x = Math.max(R.x0, Math.min(R.x1 - g.W, (R.x0 + R.x1) / 2 - g.W / 2)), y = R.y0 + Math.max(0, (R.y1 - R.y0 - g.H) / 2);
+    if(g.W > R.x1 - R.x0 + .5 || g.H > R.y1 - R.y0 + .5) return null;
+    if(A.ex && x < A.ex.x && y < A.ex.y){ if(A.ex.x + 10 + g.W <= R.x1) x = A.ex.x + 10; else { y = A.ex.y + 4; if(y + g.H > R.y1 + .5) return null; } }
+    return { x, y };
+  }
+  /* ---- (round 3: "truck is taking too much of space") the TABLE over a bottom row: the SLIP (n sentence lines) and beside it
+     the BAY - where the truck parks while it loads / unloads (and the parcels stand when it is away). The biggest table (File2's
+     solver: the hundreds in one row or two) at the biggest digit size that lets the blocks be biggest.
+     o { A, cap, lines, lab, Fmax, Fmin, sMax, bayW (the least bay), rows (hundreds-per-row choices), tRows2 (tens in 2 rows) }
+     -> { L, g, tx, ty, F, HS, sx, sy, sw, sh, lx, ly [the lines' middles, slip px], bay {x0, x1, y0, y1}, tk {bw, bh}, Z, kx, ky, box } */
+  function layBay(o){
+    const A = o.A, cap = o.cap, n = o.lines || 2, hc = Math.max(1, cap.h), sMax = o.sMax || 2, GAP = 14, LG = o.lab ? 16 : 12;
+    const rows = o.rows || [...new Set([hc, Math.ceil(hc / 2)])];
+    const tExtra = cap.t > 10 ? 12 : 0;
+    const geo = (r, s)=> HTO.geom({ cap, hRow: r, tRows: (o.tRows2 || r < hc) ? 2 : 1, cgK: .5, tExtra }, s);
+    /* Swiftie's corner on the tutorial card: the bottom row starts right of him */
+    const xl = A.sw ? A.sw.x + 10 : A.x0;
+    let best = null;
+    for(let F = o.Fmax; F >= o.Fmin; F -= 2){
+      const HS = HTOI.hsumOf(F, !!o.lab, true), sw = Math.ceil(HS.HW + 2 * BP), sh = Math.ceil(n * (HS.hup + HS.hdown) + (n - 1) * LG + 2 * BP);
+      if(xl + sw + GAP + o.bayW > A.x1) continue;
+      const rowH = Math.max(sh, o.bayH || 0), y0 = A.y1 - rowH, R = { x0: A.x0, x1: A.x1, y0: A.y0, y1: y0 - GAP };
+      for(const r of rows){ let lo = .3, hi = sMax; if(!placeT(geo(r, lo), R, A)) continue;
+        for(let i = 0; i < 22; i++){ const m = (lo + hi) / 2; if(placeT(geo(r, m), R, A)) lo = m; else hi = m; }
+        const score = lo * (.84 + .16 * F / o.Fmax);
+        if(!best || score > best.score + 1e-6) best = { score, s: lo, r, F, HS, sw, sh, rowH, y0, R }; }
+    }
+    if(!best) throw new Error("layBay: nothing fits");
+    const g = geo(best.r, best.s), p = placeT(g, best.R, A), HS = best.HS;
+    /* the slip and the bay side by side, the pair centred in the row (the bay no wider than a truck needs) */
+    const room = A.x1 - xl, bayW = Math.min(room - best.sw - GAP, Math.max(o.bayW, o.bayMax || 520));
+    const x0 = xl + Math.max(0, (room - best.sw - GAP - bayW) / 2), sx = x0, sy = best.y0 + (best.rowH - best.sh) / 2;
+    const bay = { x0: sx + best.sw + GAP, x1: sx + best.sw + GAP + bayW, y0: best.y0, y1: A.y1 };
+    const tk = ART3.fit(bayW, Math.min(best.rowH + 24, A.y1 - best.R.y1 + 4)), Z = tk.Z;
+    const kx = bay.x0 + (bayW - Z.TW) / 2, ky = A.y1 - Z.TH + 8;
+    const lx = BP + (best.sw - 2 * BP - HS.HW) / 2, ly = [...Array(n)].map((_, i)=> BP + i * (HS.hup + HS.hdown + LG) + HS.hup);
+    return { L: { g, s: best.s, hRow: best.r, tRows: g.tRows, cap, tExtra }, g, tx: p.x, ty: p.y, F: best.F, HS, LG,
+             sx, sy, sw: best.sw, sh: best.sh, lx, ly, bay, tk, Z, kx, ky, box: { top: Math.min(p.y, best.y0, ky), bot: A.y1 } };
+  }
+  /* the slip: a card for the sentences (they are placed in it, slip px) */
+  function slip(par, LY){ const e = add(par, "div", "g3-slip g3-layer", "width:" + px(LY.sw) + ";height:" + px(LY.sh)); setXY(e, LY.sx, LY.sy);
+    /* what HTOI.inkOn needs of it (the stamp's ink lands on a line's pill) */
+    return { el: e, board: e, W: LY.sw, H: LY.sh, P: 0, x: LY.sx, y: LY.sy }; }
 
-/* T1's opening (deck p3, steps 1-2): Rohan's warehouse - "Show an image of a warehouse with a truck coming in." / "Show animation
-   like some boxes are putting inside the truck and the number 123 is written on it." Drawn here in the deck's own mock-up's look
-   (a blue roof, the गोदाम sign, two bays of boxes, an orange truck), Rohan beside it. In the stage px of the card's room A */
-function HTOI_warehouse(par, A){
+  /* ---- boxes between a block and the truck: the block's own goods (a box, a bundle of ten, a heap of a hundred) at a little
+     over half its size, in an arc. load: block -> the truck's open top; unload: the truck -> the block ---- */
+  function at(TG, b){ return { x: TG._x + b._x + b._w / 2, y: TG._y + b._y + b._h / 2 }; }
+  function fly(par, TG, b, TK, dir, ms){
+    ms = ms || 620;
+    const k = b._kind, w = Math.max(18, b._w * (k === "h" ? .5 : .7)), h = Math.max(14, b._h * (k === "o" ? .7 : .5));
+    const e = ART3.good(par, k, 0, 0, w, h); e.classList.add("g3-flying");
+    const p = at(TG, b), m = { x: TK.cargoX(.25 + Math.random() * .5), y: TK.y + 10 };
+    const a = dir === "load" ? p : m, z = dir === "load" ? m : p;
+    setXY(e, a.x - w / 2, a.y - h / 2);
+    if(K.reduce()){ e.remove(); return Promise.resolve(); }
+    try{ playSfxFile("tt_tray_fly", .3); }catch(er){}
+    const top = Math.min(a.y, z.y) - 90;
+    const an = e.animate([{ translate: "0 0", scale: "1", opacity: 1 },
+                          { translate: px((z.x - a.x) * .5) + " " + px(top - a.y), scale: "1.08", opacity: 1, offset: .45 },
+                          { translate: px(z.x - a.x) + " " + px(z.y - a.y), scale: dir === "load" ? ".55" : "1", opacity: dir === "load" ? .2 : .85 }],
+                         { duration: ms, easing: "cubic-bezier(.4,.1,.4,1)", fill: "forwards" });
+    return an.finished.catch(()=>{}).then(()=>{ e.remove(); if(dir === "load") TK.bump(); });
+  }
+
+  /* ---- T1's opening (point 6): outside - the sky, the road, the godown's front with its open door; the truck drives in from
+     the left (the card clips it: it never shows outside the rectangle) and through the door (the front is IN FRONT of the truck,
+     M10); the front fades: inside - the back wall, the stock on its shelf exactly where the table's blocks will stand (heaps of
+     100, bundles of 10, boxes); then the wall fades, the table comes round the stock and each piece becomes its block.
+     In stage px. LY: layTT's; T: the table (empty); n: the stock ---- */
+  function story(Wd, LY, T, n){
+    const X0 = 62, Y0 = 62, X1 = 1271, Y1 = 688, gy = LY.ky + LY.Z.TH - 10, Z = LY.Z;
+    const M = T.M, d = HTO.split3(n);
+    /* inside (behind everything) */
+    const ins = add(Wd, "div", "g3-in-wall", "left:" + px(X0) + ";top:" + px(Y0) + ";width:" + px(X1 - X0) + ";height:" + px(Y1 - Y0));
+    const shelfY = LY.ty + LY.g.H - 4;
+    ins.innerHTML = '<svg viewBox="0 0 ' + (X1 - X0) + ' ' + (Y1 - Y0) + '" width="100%" height="100%" aria-hidden="true">' +
+      '<defs><pattern id="g3pl" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" fill="#FBEBD0"/><path d="M0 39.5H64M63.5 0V40" stroke="#F0D9B3" stroke-width="2"/></pattern></defs>' +
+      '<rect width="100%" height="100%" fill="url(#g3pl)"/>' +
+      '<rect x="0" y="0" width="100%" height="26" fill="#C9A77A"/>' + [180, 470, 760, 1050].map(x => '<rect x="' + x + '" y="0" width="16" height="' + (gy - Y0) + '" fill="#E2C597"/>').join("") +
+      '<rect x="0" y="' + (gy - Y0) + '" width="100%" height="' + (Y1 - gy) + '" fill="#E3CCA6"/><rect x="0" y="' + (gy - Y0) + '" width="100%" height="5" fill="#CDB287"/>' +
+      '<rect x="' + (LY.tx - X0 - 26) + '" y="' + (shelfY - Y0) + '" width="' + (LY.g.W + 52) + '" height="18" rx="6" fill="#B8834A"/>' +
+      '<rect x="' + (LY.tx - X0 - 10) + '" y="' + (shelfY - Y0 + 18) + '" width="14" height="' + Math.max(0, LY.ky - shelfY - 30) + '" fill="#A26F3B"/>' +
+      '<rect x="' + (LY.tx - X0 + LY.g.W - 4) + '" y="' + (shelfY - Y0 + 18) + '" width="14" height="' + Math.max(0, LY.ky - shelfY - 30) + '" fill="#A26F3B"/></svg>';
+    ins.style.zIndex = 1;
+    /* the stock, where the blocks will stand */
+    const goods = [];
+    KINDS.forEach(k =>{ for(let i = 0; i < d[k]; i++){ const p = M.slot(k, i, d[k]), s = T.size(k);
+      const e = ART3.good(Wd, k, LY.tx + p.x, LY.ty + p.y, s.w, s.h); e.style.zIndex = 2; goods.push(e); } });
+    /* the front: sky, road, the building with its door (a hole: the truck shows through it, in the doorway's shade) */
+    const fr = add(Wd, "div", "g3-front", "left:" + px(X0) + ";top:" + px(Y0) + ";width:" + px(X1 - X0) + ";height:" + px(Y1 - Y0)); fr.style.zIndex = 5;
+    const W = X1 - X0, H = Y1 - Y0, G = gy - Y0, bx = Math.max(150, LY.kx - X0 - 70), dx0 = LY.kx - X0 - 22, dx1 = Math.min(W - 40, LY.kx - X0 + Z.TW + 22), dy = Math.max(40, LY.ky - Y0 - 30);
+    const roof = Math.max(14, LY.ty - Y0 - 60);
+    fr.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" aria-hidden="true">' +
+      '<defs><linearGradient id="g3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE5FF"/><stop offset="1" stop-color="#EAF7FF"/></linearGradient>' +
+      '<pattern id="g3fw" width="70" height="34" patternUnits="userSpaceOnUse"><rect width="70" height="34" fill="#F4CF96"/><path d="M0 33.5H70" stroke="#E2B776" stroke-width="2"/></pattern></defs>' +
+      '<path fill="url(#g3sky)" d="M0 0H' + W + 'V' + (roof + 36) + 'H' + bx + 'V' + G + 'H0Z"/>' +   /* the sky: over and left of the building only - the door shows the inside */
+      '<ellipse cx="' + (bx * .4) + '" cy="' + (roof + 60) + '" rx="56" ry="20" fill="#fff" opacity=".9"/><ellipse cx="' + (bx * .55) + '" cy="' + (roof + 46) + '" rx="40" ry="18" fill="#fff" opacity=".9"/>' +
+      '<rect x="0" y="' + G + '" width="' + W + '" height="' + (H - G) + '" fill="#9FB0C2"/><rect x="0" y="' + G + '" width="' + W + '" height="6" fill="#8597AB"/>' +
+      '<path d="M20 ' + (G + (H - G) / 2) + 'H' + (bx - 20) + '" stroke="#fff" stroke-width="6" stroke-dasharray="34 26" opacity=".8"/>' +
+      '<path fill-rule="evenodd" fill="url(#g3fw)" stroke="#D5A35E" stroke-width="5" d="M' + bx + ' ' + (roof + 30) + 'H' + (W + 10) + 'V' + G + 'H' + bx + 'Z M' + dx0 + ' ' + dy + 'H' + dx1 + 'V' + G + 'H' + dx0 + 'Z"/>' +
+      '<rect x="' + dx0 + '" y="' + dy + '" width="' + (dx1 - dx0) + '" height="' + (G - dy) + '" fill="#3A2A18" opacity=".26"/>' +
+      '<rect x="' + (dx0 - 10) + '" y="' + (dy - 12) + '" width="' + (dx1 - dx0 + 20) + '" height="14" rx="5" fill="#B07A3E"/>' +
+      '<rect x="' + (dx0 - 10) + '" y="' + (dy - 12) + '" width="12" height="' + (G - dy + 12) + '" fill="#B07A3E"/><rect x="' + (dx1 - 2) + '" y="' + (dy - 12) + '" width="12" height="' + (G - dy + 12) + '" fill="#B07A3E"/>' +
+      '<rect x="' + (dx0 + 4) + '" y="' + (dy + 2) + '" width="' + (dx1 - dx0 - 8) + '" height="22" fill="#8EA3BC"/><path d="M' + (dx0 + 4) + ' ' + (dy + 9) + 'H' + (dx1 - 4) + 'M' + (dx0 + 4) + ' ' + (dy + 17) + 'H' + (dx1 - 4) + '" stroke="#71869F" stroke-width="2"/>' +
+      '<polygon points="' + (bx - 30) + ',' + (roof + 36) + ' ' + (bx + 60) + ',' + roof + ' ' + (W + 10) + ',' + roof + ' ' + (W + 10) + ',' + (roof + 36) + '" fill="#5B8FC9" stroke="#3F72A6" stroke-width="5" stroke-linejoin="round"/>' +
+      ((dy - 14) - (roof + 36) >= 110 ? [(dx0 + dx1) / 2 - 300, (dx0 + dx1) / 2 + 180] : []).filter(x => x > bx + 20 && x + 120 < W - 20).map(x => '<rect x="' + x + '" y="' + (roof + 44 + ((dy - 14) - (roof + 36) - 84) / 2) + '" width="120" height="72" rx="10" fill="#D8EEFF" stroke="#C49A63" stroke-width="5"/>').join("") +
+      '</svg><b class="g3-sign" style="left:' + px((dx0 + dx1) / 2 - 78) + ';top:' + px(Math.max(roof + 42, roof + 36 + ((dy - 14) - (roof + 36) - 64) / 2)) + '">गोदाम</b>';
+    return {
+      ins, fr, goods,
+      /* the front fades: the inside shows */
+      async inside(){ try{ PVSFX.appear(); }catch(e){} if(!K.reduce()) await fr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-in-out", fill: "forwards" }).finished.catch(()=>{}); fr.remove(); },
+      /* the stock of one place bounces (as its number is said) */
+      hop(k){ goods.filter(e => e._kind === k).forEach((e, i)=>{ if(!K.reduce()) e.animate([{ translate: "0 0" }, { translate: "0 -14px" }, { translate: "0 0" }], { duration: 420, delay: i * 70, easing: "ease-out" }); }); },
+      hopAll(){ KINDS.forEach((k, j)=> setTimeout(()=> this.hop(k), j * 260)); },
+      /* the wall goes; the table comes round the stock */
+      async wallOut(){ if(!K.reduce()) await ins.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-in-out", fill: "forwards" }).finished.catch(()=>{}); ins.remove(); },
+      /* the stock of one place turns into its blocks (the blocks put in place first, unseen) */
+      morph(k){ const bs = M.list[k], gs = goods.filter(e => e._kind === k);
+        try{ PVSFX.magic(); }catch(e){}
+        bs.forEach((b, i)=>{ b.style.opacity = "0"; const g = gs[i];
+          setTimeout(()=>{ if(K.reduce()){ b.style.opacity = ""; if(g) g.remove(); return; }
+            b.style.opacity = ""; b.animate([{ opacity: 0, scale: ".7" }, { opacity: 1, scale: "1.08", offset: .6 }, { opacity: 1, scale: "1" }], { duration: 480, easing: "ease-out" });
+            if(g){ g.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.15" }], { duration: 380, easing: "ease-in", fill: "forwards" }).onfinish = ()=> g.remove(); }
+            try{ const c = K.centre(b, Wd.closest(".pv-stage") || Wd); K.sparkles({ sc: Wd.closest(".pv-stage") || Wd }, c.x, c.y, 4); }catch(e){} }, i * 90); }); }
+    };
+  }
+
+  /* ================= round 4 ================= */
+  /* the biggest table of capacity cap that fits room R (centred in it; clear of Swiftie's circle A.ex) */
+  function fitTable(o){
+    const cap = o.cap, hc = Math.max(1, cap.h), sMax = o.sMax || 2.2, tExtra = cap.t > 10 ? 12 : 0;
+    const rows = o.rows || [...new Set([hc, Math.ceil(hc / 2)])];
+    const geo = (r, s)=> HTO.geom({ cap, hRow: r, tRows: (o.tRows2 || r < hc) ? 2 : 1, cgK: .5, tExtra }, s);
+    let best = null;
+    for(const r of rows){ let lo = .3, hi = sMax; if(!placeT(geo(r, lo), o.R, o.A)) continue;
+      for(let i = 0; i < 22; i++){ const m = (lo + hi) / 2; if(placeT(geo(r, m), o.R, o.A)) lo = m; else hi = m; }
+      if(!best || lo > best.s + 1e-6) best = { s: lo, r }; }
+    if(!best) throw new Error("fitTable: nothing fits");
+    const g = geo(best.r, best.s), p = placeT(g, o.R, o.A);
+    return { L: { g, s: best.s, hRow: best.r, tRows: g.tRows, cap, tExtra }, g, tx: p.x, ty: p.y };
+  }
+
+  /* ---- (round 4, points 5 / 9) THE CARD: one paper slip for the page's sentences, sized to them (n lines of HS), the numbers
+     big and centred; it grows a line when the check comes. o { F, lab, lines (the most), tag } -> { el, board, w, h(n), ly[i], lx } ---- */
+  function card(par, o){
+    const HS = HTOI.hsumOf(o.F, !!o.lab, true), PX = Math.round(o.F * .5), PY = Math.round(o.F * .32), LG = o.lab ? 18 : 14;
+    const lineH = HS.hup + HS.hdown, w = Math.ceil(HS.HW + 2 * PX), h = n => Math.ceil(n * lineH + (n - 1) * LG + 2 * PY);
+    const el = add(par, "div", "g4-card g3-layer pv-hide", "width:" + px(w) + ";height:" + px(h(1)));
+    const ly = [...Array(o.lines || 2)].map((_, i)=> PY + i * (lineH + LG) + HS.hup);
+    const Cd = { el, board: el, w, h, ly, lx: PX, HS, F: o.F, n: 1 };
+    /* the card's lines: n (its height grows / shrinks, its top stays) */
+    Cd.lines = (n, ms)=>{ Cd.n = n; el.style.transition = ms ? "height " + ms + "ms cubic-bezier(.45,.05,.35,1)" : ""; el.style.height = px(h(n)); };
+    Cd.size = n =>({ w, h: h(n == null ? Cd.n : n) });
+    return Cd;
+  }
+
+  /* ---- (point 9: "the truck will carry that card on its back and will appear on the screen and it will stop and then will go
+     right (out of screen) by leaving that card and its size will be get bigger as per needed") the truck drives in with the card
+     standing on its back, stops at `at` (its place), honks; the card hops off and glides to dest { x, y, s } ---- */
+  async function deliver(C, Wd, TK, Cd, at, dest, offL){
+    TK.face(false); TK.place(at.x, at.y);
+    const s0 = Math.min(1, (TK.cW * .94) / Cd.w), lx = (TK.cW - Cd.w * s0) / 2, ly = -Cd.h(Cd.n) * s0 + 10;
+    TK.el.appendChild(Cd.el); Cd.el.classList.add("g4-carried"); Cd.el.classList.remove("pv-hide");
+    Cd.el.style.transformOrigin = "0 0"; setXY(Cd.el, lx, ly); Cd.el.style.scale = String(s0); Cd.el._s = s0;
+    await TK.driveIn(offL, 1900); C.guard(); TK.honk();
+    await C.wait(250);
+    Wd.appendChild(Cd.el); Cd.el.classList.remove("g4-carried"); setXY(Cd.el, at.x + lx, at.y + ly); Cd.el.style.zIndex = 7;
+    try{ PVSFX.move(); }catch(e){}
+    await ART4.to(Cd.el, at.x + lx - 24, at.y + ly - 46, s0 * 1.04, 280); C.guard();
+    await ART4.to(Cd.el, dest.x, dest.y, dest.s, 700); C.guard();
+    Cd.el.style.zIndex = ""; K.knock();
+  }
+
+  /* ---- (point 8: "every elements or activity will be on center and if new element arrive then only esixsting element will move")
+     the guided pages' places: rows, each centred, the whole stack centred in the room. rows: [[{ k, w, h }...], ...] ->
+     { k: { x, y } } (top-left of each). A row that reaches Swiftie's circle starts right of it ---- */
+  function stack(A, rows, gap, gx){
+    gap = gap == null ? 24 : gap; gx = gx == null ? 36 : gx;
+    const H = rows.reduce((s, r)=> s + Math.max(...r.map(e => e.h)), 0) + gap * (rows.length - 1);
+    let y = A.y0 + Math.max(0, (A.y1 - A.y0 - H) / 2); const out = {};
+    rows.forEach(r =>{ const rh = Math.max(...r.map(e => e.h)), rw = r.reduce((s, e)=> s + e.w, 0) + gx * (r.length - 1);
+      let x0 = A.x0, x1 = A.x1; if(A.ex && y < A.ex.y + 4 && A.cx - rw / 2 < A.ex.x + 10) x0 = A.ex.x + 10;
+      let x = Math.max(x0, (x0 + x1) / 2 - rw / 2);
+      if(x + rw > x1) x = Math.max(A.x0, x1 - rw);
+      r.forEach(e =>{ out[e.k] = { x, y: y + (rh - e.h) / 2 }; x += e.w + gx; });
+      y += rh + gap; });
+    out._H = H; return out;
+  }
+
+  /* ---- (round 4) T1's opening, inside the godown: the back wall over the lane and the stock on its shelf exactly where the
+     table's blocks will stand (the truck comes in through the gate, the lane's parallax - no outside front any more) ---- */
+  function story4(Wd, LY, T, n){
+    const X0 = 62, Y0 = 62, X1 = 1271, Y1 = LY.laneTop, M = T.M, d = HTO.split3(n);
+    const ins = add(Wd, "div", "g3-in-wall", "left:" + px(X0) + ";top:" + px(Y0) + ";width:" + px(X1 - X0) + ";height:" + px(Y1 - Y0));
+    const shelfY = LY.ty + LY.g.H - 4;
+    ins.innerHTML = '<svg viewBox="0 0 ' + (X1 - X0) + ' ' + (Y1 - Y0) + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" aria-hidden="true">' +
+      '<defs><pattern id="g4pl" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" fill="#FBEBD0"/><path d="M0 39.5H64M63.5 0V40" stroke="#F0D9B3" stroke-width="2"/></pattern></defs>' +
+      '<rect width="100%" height="100%" fill="url(#g4pl)"/><rect x="0" y="0" width="100%" height="22" fill="#C9A77A"/>' +
+      [180, 470, 760, 1050].map(x => '<rect x="' + x + '" y="0" width="16" height="' + (Y1 - Y0) + '" fill="#E2C597"/>').join("") +
+      '<rect x="' + (LY.tx - X0 - 26) + '" y="' + (shelfY - Y0) + '" width="' + (LY.g.W + 52) + '" height="18" rx="6" fill="#B8834A"/>' +
+      '<rect x="' + (LY.tx - X0 - 10) + '" y="' + (shelfY - Y0 + 18) + '" width="14" height="' + Math.max(0, Y1 - shelfY - 18) + '" fill="#A26F3B"/>' +
+      '<rect x="' + (LY.tx - X0 + LY.g.W - 4) + '" y="' + (shelfY - Y0 + 18) + '" width="14" height="' + Math.max(0, Y1 - shelfY - 18) + '" fill="#A26F3B"/></svg>';
+    ins.style.zIndex = 1;
+    const goods = [];
+    KINDS.forEach(k =>{ for(let i = 0; i < d[k]; i++){ const p = M.slot(k, i, d[k]), s = T.size(k);
+      const e = ART3.good(Wd, k, LY.tx + p.x, LY.ty + p.y, s.w, s.h); e.style.zIndex = 2; goods.push(e); } });
+    return {
+      ins, goods,
+      hop(k){ goods.filter(e => e._kind === k).forEach((e, i)=>{ if(!K.reduce()) e.animate([{ translate: "0 0" }, { translate: "0 -14px" }, { translate: "0 0" }], { duration: 420, delay: i * 70, easing: "ease-out" }); }); },
+      hopAll(){ KINDS.forEach((k, j)=> setTimeout(()=> this.hop(k), j * 260)); },
+      async wallOut(){ if(!K.reduce()) await ins.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-in-out", fill: "forwards" }).finished.catch(()=>{}); ins.remove(); },
+      morph(k){ const bs = M.list[k], gs = goods.filter(e => e._kind === k);
+        try{ PVSFX.magic(); }catch(e){}
+        bs.forEach((b, i)=>{ b.style.opacity = "0"; const g = gs[i];
+          setTimeout(()=>{ if(K.reduce()){ b.style.opacity = ""; if(g) g.remove(); return; }
+            b.style.opacity = ""; b.animate([{ opacity: 0, scale: ".7" }, { opacity: 1, scale: "1.08", offset: .6 }, { opacity: 1, scale: "1" }], { duration: 480, easing: "ease-out" });
+            if(g){ g.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.15" }], { duration: 380, easing: "ease-in", fill: "forwards" }).onfinish = ()=> g.remove(); }
+            try{ const c = K.centre(b, Wd.closest(".pv-stage") || Wd); K.sparkles({ sc: Wd.closest(".pv-stage") || Wd }, c.x, c.y, 4); }catch(e){} }, i * 90); }); }
+    };
+  }
+
+  return { BP, layBay, slip, placeT, fly, at, story, fitTable, card, deliver, stack, story4 };
+})();
+/* ================================ R7 (round 7, 2026-12-22): the Scanner bot, its beams and the glowing chips ================================
+   The user (round 7): "the elements looks too small, specially blocks, can't u make it little bigger so that max space can be
+   utilized. ca we use different design of bot as this one has already used in previous file, and we can make it better, we can
+   also try rays beem scanning of bot, whichever looks better, also change the dersign of option, on option card the number should
+   be bigger just like file2 ..." - and from the design board: "Scanner bot", "Beam rays", "Glowing chip, just make the small stripe
+   made little smaller so that focus must be on the number not chip".
+   R7.bot(par, G)    THE SCANNER BOT (not File2's): a long, low white body that hovers on two cyan pads; a dome on its left end with
+                     one wide visor whose lens is its scanner; three charge lights under the visor; a slot on its top beside the dome.
+                     It answers HTOS.bot's calls (place, feed, charge, err, glow, cells, level, ride), so R6 drives it as it drove
+                     File2's bot. G: R6.geo - the body w x h, its screen sw x sh (the sentences go on it).
+   R7.chip(o, v, F)  an answer as a glowing chip: a dark chip with a glowing edge, the number big on its white face (digit size F -
+                     File2's options are 56 px), a short thin row of gold pins under it.
+   R7.beam(B, els)   rays from the lens to digit cards, drawn BEHIND the cards (the numbers they pass stay sharp).
+   ===================================================================================================================== */
+const R7 = (function(){
+  const K = PVK, { px, add, setXY } = K, NS = "http://www.w3.org/2000/svg";
+  /* the body's bezels round the screen; the dome on its left end (x, w over the body, h above its top); the antenna; the slot on
+     its top; the pads under it. UP / DOWN: what stands above the body's top and below its bottom */
+  const SIDE = 14, TOPB = 9, BOTB = 9, DOME = { x: 14, w: 122, h: 60 }, ANT = 22, SLOT = { x: 160, w: 84 }, UP = DOME.h + ANT, DOWN = 14;
+  const LENS = { x: DOME.x + DOME.w / 2, y: -DOME.h + 27 };
+  /* (round 8) the side slot (body px; y0 / y1: parts of the body's height): its left edge, width, the slit's left edge */
+  const MOUTH = { x: -24, w: 34, sx: -15, y0: .27, y1: .73 };
+  let uid = 0;
+
+  /* ---- the body (one SVG, in px): pads and ears behind it, the dome with its visor, lens and charge lights, the screen's frame and
+     glass, the slot ---- */
+  function art(G){
+    const w = G.w, h = G.h, D = DOME, cx = LENS.x, id = "r7g" + (++uid);
+    const pads = [.2, .6].map(f =>{ const x = Math.round(w * f), pw = Math.round(w * .2);
+      return '<ellipse class="r7-padglow" cx="' + (x + pw / 2) + '" cy="' + (h + 8) + '" rx="' + Math.round(pw * .62) + '" ry="6"/>' +
+             '<rect class="r7-pad" x="' + x + '" y="' + (h - 8) + '" width="' + pw + '" height="14" rx="7"/>'; }).join("");
+    const leds = [-1, 0, 1].map(i => '<rect class="r7-led" x="' + (cx + i * 18 - 6.5) + '" y="-13" width="13" height="6" rx="3"/>').join("");
+    return '<svg class="r7-art" width="' + w + '" height="' + h + '" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1EEF3"/></linearGradient></defs>' +
+      pads +
+      /* (round 8, P1-P6) G.mouth: the left ear is Rohan's slip slot - a teal mouth with a dark slit (MOUTH) */
+      (G.mouth ? '<g class="r8-mouthg"><rect class="r8-mouth" x="' + MOUTH.x + '" y="' + Math.round(h * MOUTH.y0) + '" width="' + MOUTH.w + '" height="' + Math.round(h * (MOUTH.y1 - MOUTH.y0)) + '" rx="12"/>' +
+                 '<rect class="r8-slit" x="' + MOUTH.sx + '" y="' + Math.round(h * MOUTH.y0 + 15) + '" width="7" height="' + Math.round(h * (MOUTH.y1 - MOUTH.y0) - 30) + '" rx="3.5"/></g>'
+               : '<rect class="r7-ear" x="-7" y="' + Math.round(h * .3) + '" width="13" height="' + Math.round(h * .4) + '" rx="6.5"/>') +
+      '<rect class="r7-ear" x="' + (w - 6) + '" y="' + Math.round(h * .3) + '" width="13" height="' + Math.round(h * .4) + '" rx="6.5"/>' +
+      '<path class="r7-ant" d="M' + (cx - 6) + ' ' + (-D.h + 6) + ' L' + cx + ' ' + (-D.h - ANT + 9) + ' L' + (cx + 6) + ' ' + (-D.h + 6) + ' Z"/>' +
+      '<circle class="r7-bulb" cx="' + cx + '" cy="' + (-D.h - ANT + 6) + '" r="5.5"/>' +
+      '<path class="r7-dome" fill="url(#' + id + ')" d="M' + D.x + ' 18 C' + D.x + ' ' + (-D.h * .78) + ' ' + (D.x + D.w * .16) + ' ' + (-D.h) + ' ' + cx + ' ' + (-D.h) +
+        ' C' + (D.x + D.w * .84) + ' ' + (-D.h) + ' ' + (D.x + D.w) + ' ' + (-D.h * .78) + ' ' + (D.x + D.w) + ' 18 Z"/>' +
+      '<rect class="r7-visor" x="' + (D.x + 15) + '" y="' + (LENS.y - 16) + '" width="' + (D.w - 30) + '" height="32" rx="16"/>' +
+      '<circle class="r7-lens-halo" cx="' + cx + '" cy="' + LENS.y + '" r="17"/><circle class="r7-lens" cx="' + cx + '" cy="' + LENS.y + '" r="9.5"/>' +
+      '<circle class="r7-lens-hi" cx="' + (cx - 3.5) + '" cy="' + (LENS.y - 3.5) + '" r="2.8"/>' + leds +
+      '<rect class="r7-body" fill="url(#' + id + ')" x="0" y="0" width="' + w + '" height="' + h + '" rx="40"/>' +
+      '<rect class="r7-frame" x="' + (SIDE - 6) + '" y="' + (TOPB - 6) + '" width="' + (G.sw + 12) + '" height="' + (G.sh + 12) + '" rx="24"/>' +
+      '<rect class="r7-glass" x="' + SIDE + '" y="' + TOPB + '" width="' + G.sw + '" height="' + G.sh + '" rx="16"/>' +
+      '<rect class="r7-slot" x="' + SLOT.x + '" y="-4" width="' + SLOT.w + '" height="10" rx="5"/>' +
+      '</svg>';
+  }
+
+  /* ---- sounds (code-made, like File2's bot) ---- */
+  const AC = ()=>{ try{ return _ac(); }catch(e){ return null; } };
+  /* "oops": a cartoon boing under a short low buzz */
+  function ouchSfx(){ const c = AC(); if(c) try{ const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = "sine";
+      o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(600, t + .12); o.frequency.exponentialRampToValueAtTime(170, t + .4);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.14, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .46);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + .5); }catch(e){}
+    try{ setTimeout(()=> _tone([150, 112], "square", .2, .024), 360); }catch(e){} }
+  /* the chip goes into the slot: a soft clunk and a rising "read" chirp */
+  function slotSfx(){ try{ _tone([98, 74], "square", .1, .045); _tone([196], "triangle", .12, .05); }catch(e){}
+    [880, 1175, 1568].forEach((f, i)=> setTimeout(()=>{ try{ _tone([f], "sine", .08, .03); }catch(e){} }, 130 + i * 60)); }
+
+  /* ---- THE BOT ---- */
+  function bot(par, G){
+    const el = add(par, "div", "r7-bot r7-off pv-hide", "width:" + px(G.w) + ";height:" + px(G.h));
+    el.innerHTML = art(G) + '<svg class="r7-beams" width="' + G.w + '" height="' + G.h + '" aria-hidden="true"></svg>' +
+      '<div class="r7-screen" style="left:' + px(SIDE) + ';top:' + px(TOPB) + ';width:' + px(G.sw) + ';height:' + px(G.sh) + '"></div>';
+    const leds = [...el.querySelectorAll(".r7-led")], slot = el.querySelector(".r7-slot"), lens = el.querySelector(".r7-lens");
+    const mouth = el.querySelector(".r8-mouthg");
+    let lv = 0;
+    const cls = (c, ms)=>{ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); if(ms) setTimeout(()=> el.classList.remove(c), ms); };
+    const B = { el, G, cells: leds.length, ride: [], screen: el.querySelector(".r7-screen"), beams: el.querySelector(".r7-beams"), lens, slot, mouth,
+      get level(){ return lv; },
+      place(x, y){ setXY(el, x, y); },
+      /* all matched: the pads flare, a bright rising chime */
+      /* (round 8) the side slot takes Rohan's slip (or gives out his receipt): it gulps, the slit lights */
+      gulp(){ if(!mouth) return; mouth.classList.remove("r8-gulp"); void mouth.getBoundingClientRect(); mouth.classList.add("r8-gulp"); setTimeout(()=> mouth.classList.remove("r8-gulp"), 650); },
+      /* the slit in stage px: { x: its left edge, y: its middle } */
+      slit(sc){ const e = mouth && mouth.querySelector(".r8-slit"); if(!e) return null; const r = e.getBoundingClientRect(), s = sc.getBoundingClientRect(), k = sc.offsetWidth / (s.width || 1) || 1;
+        return { x: (r.left - s.left) * k, y: (r.top - s.top + r.height / 2) * k }; },
+      glow(){ el.classList.add("r7-glow"); try{ [880, 1109, 1319, 1760].forEach((f, i)=> setTimeout(()=> _tone([f], "sine", .22, .05), i * 70)); }catch(e){} },
+      /* a wrong answer (or a scan that does not match): the visor flickers amber, it dips on its pads and shakes a little - no red */
+      err(){ cls("r7-ouch", 900); ouchSfx();
+        if(K.reduce()) return;
+        try{ el.animate([{ translate: "0 0" }, { translate: "-5px 4px", offset: .2 }, { translate: "5px 3px", offset: .45 }, { translate: "-3px 1px", offset: .7 }, { translate: "0 0" }],
+                        { duration: 500, easing: "ease-in-out" }); }catch(e){} },
+      /* the right chip: it flies up over to the slot, shrinks to its width and slides in; the slot lights; -> the slot (stage px) -
+         where the digits fly out from */
+      async feed(card, sc){
+        const s0 = K.centre(slot, sc), c0 = K.centre(card, sc), kk = sc.offsetWidth / (sc.getBoundingClientRect().width || 1);
+        const w = card.offsetWidth, h = card.offsetHeight, k = Math.min(.6, slot.getBoundingClientRect().width * kk * .9 / w);
+        const cl = card.cloneNode(true); cl.removeAttribute("id"); cl.classList.add("vb-feed");
+        Object.assign(cl.style, { position: "absolute", left: px(c0.x - w / 2), top: px(c0.y - h / 2), width: px(w), height: px(h), margin: "0", visibility: "visible" });
+        const fb = add(sc, "div", ((card.parentElement && card.parentElement.className) || "") + " vb-feedbox"); fb.appendChild(cl); card.style.visibility = "hidden";
+        if(typeof gsap !== "undefined" && !K.reduce()){
+          try{ playSfxFile("tt_tray_fly", .5); }catch(e){}
+          const dx = s0.x - c0.x, dy = s0.y - c0.y - h * k / 2;
+          await new Promise(r => gsap.to(cl, { keyframes: [{ x: dx * .5, y: Math.min(0, dy) - 90, scale: (1 + k) / 2, rotation: -6, duration: .34, ease: "power1.out" },
+                                                          { x: dx, y: dy, scale: k, rotation: 0, duration: .3, ease: "power2.inOut" }], onComplete: r }));
+          await new Promise(r => gsap.to(cl, { y: "+=" + (h * k), clipPath: "inset(0% 0% 100% 0%)", duration: .26, ease: "power2.in", onComplete: r }));
+        }
+        fb.remove(); cls("r7-gulp", 520); slot.classList.add("r7-in"); setTimeout(()=> slot.classList.remove("r7-in"), 700); slotSfx();
+        await K.wait(320); return s0; },
+      /* n sparks from p (stage px) into the charge lights, a light each; all lit - it wakes: the lens opens, the antenna lights, a hop */
+      async charge(n, p, sc){
+        for(let i = 0; i < n && lv < leds.length; i++){ const c = leds[lv];
+          if(p && sc && typeof gsap !== "undefined" && !K.reduce()){ const z = add(sc, "i", "r7-zap"), to = K.centre(c, sc); setXY(z, p.x - 9, p.y - 9);
+            try{ playSfxFile("tt_tray_fly", .3); }catch(e){}
+            await new Promise(r => gsap.to(z, { keyframes: [{ x: (to.x - p.x) * .5, y: Math.min(to.y, p.y) - p.y - 46, scale: 1.4, duration: .2, ease: "power1.out" },
+                                                           { x: to.x - p.x, y: to.y - p.y, scale: .6, duration: .18, ease: "power2.in" }], onComplete: r }));
+            z.remove(); }
+          c.classList.add("on"); lv++;
+          try{ const f = 523.25 * Math.pow(2, (lv - 1) / 3); _tone([f, f * 1.25, f * 1.5], "triangle", .26, .07); }catch(e){}
+          await K.wait(110); }
+        if(lv >= leds.length && el.classList.contains("r7-off")){ el.classList.remove("r7-off"); el.classList.add("r7-on"); cls("r7-hop", 950);
+          try{ playSfxFile("tt_machine_happy", .7); }catch(e){}
+          if(sc){ const c = K.centre(lens, sc); try{ K.sparkles({ sc }, c.x, c.y, 16); }catch(e){} }
+          await K.wait(650); } } };
+    return B;
+  }
+
+  /* ---- THE BEAMS: rays from the lens to digit cards. Drawn on the layer between the screen's glass and its cards, so a ray passes
+     BEHIND every card on its way and ends under the card it reaches (that card is marked by the caller). cls: "soft" (a hint) ---- */
+  function beam(B, els, cls){
+    const L = B.beams, r0 = L.getBoundingClientRect(), k = B.G.w / (r0.width || 1);
+    const g = document.createElementNS(NS, "g"); g.setAttribute("class", "r7-beam" + (cls ? " " + cls : ""));
+    g.innerHTML = els.filter(Boolean).map(e =>{ const q = e.getBoundingClientRect(), x = (q.left - r0.left) * k, y = (q.top - r0.top) * k, w = q.width * k, hh = q.height * k;
+      const tx = x + w / 2, ty = y + hh / 2;
+      return '<polygon class="r7-cone" points="' + [LENS.x - 4, LENS.y, LENS.x + 4, LENS.y, x + w, ty, x, ty].map(v => v.toFixed(1)).join(" ") + '"/>' +
+             '<line class="r7-core" pathLength="1" x1="' + LENS.x + '" y1="' + LENS.y + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '"/>'; }).join("") +
+      '<circle class="r7-flare" cx="' + LENS.x + '" cy="' + LENS.y + '" r="12"/>';
+    L.appendChild(g); void g.getBoundingClientRect(); g.classList.add("on");
+    return { g, set(c){ g.classList.remove("ok", "bad"); g.classList.add(c); },
+      off(){ g.classList.remove("on"); setTimeout(()=> g.remove(), 260); } };
+  }
+  const unbeam = B => [...B.beams.querySelectorAll(".r7-beam,.r7-ring")].forEach(e => e.remove());
+  /* a ring of light from the lens (all matched) */
+  function ring(B){ if(K.reduce()) return; const c = document.createElementNS(NS, "circle");
+    c.setAttribute("class", "r7-ring"); c.setAttribute("cx", LENS.x); c.setAttribute("cy", LENS.y); c.setAttribute("r", 22); B.beams.appendChild(c);
+    c.animate([{ scale: ".3", opacity: .95 }, { scale: "4", opacity: 0 }], { duration: 900, easing: "ease-out", fill: "forwards" }).finished.catch(()=>{}).then(()=> c.remove()); }
+
+  /* ---- THE CHIPS: the number big (digit size F), each digit in its place's colour; a sum: two numbers and + ---- */
+  const PL = ["h", "t", "o"];
+  const num = n =>{ const s = String(n); return s.split("").map((d, i)=> '<i class="r7-d' + PL[3 - s.length + i] + '">' + d + '</i>').join(""); };
+  function chip(o, v, F){
+    const parts = String(v).split("+").map(s => s.trim());
+    o.classList.add("r7-chip"); if(parts.length > 1) o.classList.add("r7-chip-sum");
+    o.setAttribute("aria-label", parts.join(" + ")); o.style.width = px(chipW(v, F)); o.style.height = px(chipH(F)); o.style.setProperty("--r7f", px(F));
+    o.innerHTML = '<span class="r7-face"><span class="r7-num">' + parts.map(num).join('<i class="r7-plus">+</i>') + '</span></span><i class="r7-pins" aria-hidden="true"></i>';
+  }
+  /* a chip's size at digit size F: one number 150 x 124 at 62 px (the design board's); a sum (two numbers) twice as wide */
+  const chipW = (v, F)=> Math.round((String(v).split("+").length > 1 ? 5.8 : 2.42) * F);
+  const chipH = F => Math.round(2 * Math.max(62, F));
+  const GAP = 18;
+  const rowW = (opts, F)=> opts.reduce((s, v)=> s + chipW(v, F), 0) + (opts.length - 1) * GAP;
+
+  return { bot, beam, unbeam, ring, chip, chipW, chipH, rowW, GAP, SIDE, TOPB, BOTB, DOME, UP, DOWN, LENS, MOUTH };
+})();
+/* ================================ R6 (round 6, 2026-12-22): G1-G4 - Rohan's godown + the checking bot ================================
+   The user (round 6, pasted): "We need to try hybrid approach, first of all we can use full screen from g1 to the last page as
+   only teaching part (t1 to t3) we had restriction to use rectangular area, for the rest of page we can use full screen, just
+   at top we would have same instruction panel that we used in my file1 and file2, and it can be open and close as per need,
+   also the option's logic will be same as file1 and 2, when we have to tap on blocks the blocks should pulse, just like file1
+   and 2, not the entire column will pulse, also we can choose godown and checking robot, skipping the third option, scene will
+   be the same roahn's godown, the bot will come from left and if space allow the bot will remain on the screen and interaction
+   will happen, and at last the bot will scan, the scanning will have some cool animation and sfx that will make the file next
+   level without affecting teaching, will have better design for option"
+   (round 7, 2026-12-22: "the elements looks too small, specially blocks ... different design of bot ... rays beem scanning ...
+   on option card the number should be bigger just like file2" - the design board's picks: the low bot, the Scanner bot, beam
+   rays, glowing chips) THE BOT IS R7's SCANNER BOT now (r7_bot.js), long and low: the table gets the height it took.
+   R6.bot(par, o)        the bot in a holder that moves / scales; its SCREEN carries the page's two sentences in digit cards (the
+                         face of G3K.card: board, lx, ly[], F, n, size(), lines()). o { F, cm: the line that carries (0 / 1, -1:
+                         none) - only it gets room over its cards for the carry marks }. Bd.L = [line 1, line 2] (the pages set it):
+                         the scan compares line 1's start with line 2's answer.
+   R6.rollIn(C, Bd)      it hovers in from beyond the left edge (a hum) and stays.
+   R6.pick(C, cfg)       the answer cards as glowing chips on HTOI.pick's logic - File1 / File2's: shuffled each visit, the help
+                         ladder, the last help shows the right one and the child still taps it, a wrong one wiggles with the wrong
+                         sound (no amber) and the bot says "oops"; the right one goes into the bot's slot, it charges and wakes.
+   R6.scan(C, Bd, a, q)  (round 7: beam rays) the lens lights; for each place (इकाई, दहाई, सैकड़ा) a ray to line 1's start digit and
+                         to line 2's answer digit - both cards lock (cyan), then green (equal) or amber (not); all equal: the pads
+                         flare, a ring from the lens, a chime. The pages run it WHILE the line says the number (the highlight in sync
+                         with the voice). R6.unscan(C, Bd) takes every mark off - nothing is left lit.
+   R6.plan(Bd)           the table pages' places (G1, G2): the bot bottom-left on the floor, the table over it all across, the
+                         truck's spot and the chips right of the bot.
+   ===================================================================================================================== */
+const R6 = (function(){
+  const K = PVK, { px, add, setXY } = K, KINDS = HTO.KINDS;
+  const UP = R7.UP, DOWN = R7.DOWN, EDGE = 3, PADX = 10;
+  /* the bot for two sentences at digit size F (cards): its body w x h, its screen sw x sh, the lines' places on the screen. Only the
+     line that carries (cm) has the room over its cards for a carry mark (.72 F); the other sits close (round 7: the bot low) */
+  /* (round 8, P1-P6) lab: each number's name under it (the slip's शुरू में / भेजे / बचे) - the room for them under each line */
+  function geo(F, cm, lab){
+    const HS = HTOI.hsumOf(F, !!lab, true, true), bh = HS.bh, c = Math.ceil(.74 * F), m = Math.round(.2 * F), lh = lab ? HS.labH + 8 : 0;
+    const ly0 = EDGE + 2 + (cm === 0 ? c : m) + bh / 2, ly1 = ly0 + bh + lh + (cm === 1 ? c + 2 : Math.round(.28 * F));
+    const sw = Math.ceil(HS.HW + 2 * PADX + 2 * EDGE), sh = Math.ceil(ly1 + bh / 2 + lh + 10 + EDGE);
+    return { F, HS, sw, sh, w: sw + 2 * R7.SIDE, h: R7.TOPB + sh + R7.BOTB, lx: Math.round((sw - HS.HW) / 2), ly: [ly0, ly1] };
+  }
+  /* o { F, cm, lab, mouth (round 8: the left ear is Rohan's slip slot) } */
+  function bot(par, o){
+    o = o || {}; const G = geo(o.F || 44, o.cm == null ? 1 : o.cm, o.lab); G.mouth = !!o.mouth;
+    const hold = HTO.group(par); hold.classList.add("r6-hold"); hold.style.transformOrigin = "0 0"; hold.style.zIndex = 5;
+    const B = R7.bot(hold, G); B.place(0, 0);
+    const Bd = { el: hold, B, G, board: B.screen, F: G.F, HS: G.HS, lx: G.lx, ly: G.ly, n: 2, w: G.w, vw: G.w, vh: UP + G.h + DOWN, L: null,
+      size: ()=>({ w: G.w, h: UP + G.h + DOWN }), h: ()=> UP + G.h + DOWN,
+      /* (round 7) lines(2): the two-line places from now on - a line alone slides up to make room for the one to come */
+      lines(n){ Bd.two = n >= 2; relayout(Bd); },
+      /* (x, y): the top-left of all it takes (its antenna's tip); s: its scale */
+      to(x, y, s, ms){ s = s || 1; Bd.x = x; Bd.y = y; Bd.s = s; return ART4.to(hold, x, y + UP * s, s, ms); },
+      get on(){ return B.el.classList.contains("r7-on"); } };
+    B.screen._relay = ()=> relayout(Bd);
+    return Bd;
+  }
+  /* ---- (round 7, the user: "in the bot the numbers should be in the center, and if new number arrives then existing numbers will
+     move") THE SCREEN KEEPS ITS SENTENCES CENTRED.
+     Across: the parts shown of both lines, as one block, so the lines' columns stay under each other.
+     Down: a line alone sits in the screen's middle; once line 2 shows (or lines(2)) the two take their places.
+     A part that comes pops in at its place, and the ones already up slide there (FLIP on `translate`, so the pop's opacity and
+     scale and the cards' marks are left alone). The line's own coordinates (V.X, xs, x, y and the rows' _y) move at once, so
+     anything aimed by them (HTOI.copyRow) lands right. ---- */
+  const SLIDE = 450, LATE = 200, EASE = "cubic-bezier(.45,.05,.35,1)", pending = new Set();
+  const isOn = e => !!e && !e.classList.contains("pv-hide");
+  const stopSlide = e =>{ if(e._r6slide){ try{ e._r6slide.cancel(); }catch(x){} e._r6slide = null; } };
+  /* where it is seen now: its place plus what is left of a slide still running */
+  const seen = e =>{ let tx = 0, ty = 0;
+    if(e._r6slide && e._r6slide.playState === "running"){ const t = (getComputedStyle(e).translate || "none").split(" ").map(parseFloat);
+      if(!isNaN(t[0])) tx = t[0]; if(t.length > 1 && !isNaN(t[1])) ty = t[1]; }
+    return { x: e._x + tx, y: e._y + ty }; };
+  function flush(Bd){
+    pending.forEach(e =>{ const f = e._r6from; e._r6from = null; stopSlide(e); if(!f) return;
+      const dx = f.x - e._x, dy = f.y - e._y; if(Math.abs(dx) + Math.abs(dy) < .5) return;
+      e._r6slide = e.animate([{ translate: px(dx) + " " + px(dy) }, { translate: "0px 0px" }], { duration: SLIDE, easing: EASE }); });
+    pending.clear(); Bd._slideEnd = performance.now() + SLIDE; Bd._flush = false;
+  }
+  function relayout(Bd, now){
+    const L = (Bd.L || []).filter(Boolean); if(!L.length) return;
+    const G = Bd.G, parts = V => V.all().filter(Boolean);
+    let x0 = Infinity, x1 = -Infinity;
+    L.forEach(V =>{ const ox = V._ox || 0; parts(V).forEach(e =>{ if(!isOn(e)) return; const hx = e._x - ox; x0 = Math.min(x0, hx); x1 = Math.max(x1, hx + e.offsetWidth); }); });
+    const any = x0 !== Infinity, two = !!Bd.two || !!(L[1] && parts(L[1]).some(isOn));
+    /* down: line 1 alone - its middle on the screen's; two lines - the pair's whole height (line 2's places too, shown or not,
+       so line 1 makes room before it comes) in the middle */
+    let oyAll = 0;
+    if(two){ let y0 = Infinity, y1 = -Infinity;
+      L.forEach(V =>{ const oy = V._oy || 0; parts(V).forEach(e =>{ const hy = e._y - oy; y0 = Math.min(y0, hy); y1 = Math.max(y1, hy + e.offsetHeight); }); });
+      if(y0 !== Infinity) oyAll = Math.round(G.sh / 2 - (y0 + y1) / 2); }
+    const glide = !now && !K.reduce(), fresh = [];
+    L.forEach((V, i)=>{
+      const ox = any ? Math.round(G.sw / 2 - (x0 + x1) / 2) : (V._ox || 0), oy = !any ? (V._oy || 0) : two ? oyAll : i === 0 ? Math.round(G.sh / 2 - G.ly[0]) : 0;
+      const dx = ox - (V._ox || 0), dy = oy - (V._oy || 0);
+      parts(V).forEach(e =>{ const on = isOn(e), was = !!e._r6on; e._r6on = on;
+        if(on && !was && glide) fresh.push(e);
+        if(!dx && !dy) return;
+        if(on && was && glide){ if(!e._r6from) e._r6from = seen(e); pending.add(e); } else { stopSlide(e); e._r6from = null; pending.delete(e); }
+        setXY(e, e._x + dx, e._y + dy); });
+      if(dx || dy){ ["a", "b", "q"].forEach(r => V.X[r] += dx); if(V.xs) Object.keys(V.xs).forEach(k => V.xs[k] += dx);
+        V.x += dx; V.y += dy; V._ox = ox; V._oy = oy; }
+    });
+    /* the ones already up make room first: a part that comes while they slide pops in a moment later, not over them (the delay
+       is taken off again, so no later animation on it - a glow, a scan mark - waits) */
+    if(pending.size) fresh.forEach(e =>{ e.style.animationDelay = LATE + "ms"; clearTimeout(e._r6late);
+      e._r6late = setTimeout(()=>{ e.style.animationDelay = ""; }, LATE + 700); });
+    if(pending.size && !Bd._flush){ Bd._flush = true; Promise.resolve().then(()=> flush(Bd)); }
+  }
+  /* waits for a slide still running (a copy aimed at a line while it moves would start from where the card is going, not where it is) */
+  const settled = Bd =>{ const t = Bd && Bd._slideEnd ? Bd._slideEnd - performance.now() : 0; return t > 0 ? new Promise(r => setTimeout(r, t + 30)) : Promise.resolve(); };
+  /* ---- sounds (code-made, like the bot's own) ---- */
+  const AC = ()=>{ try{ return _ac(); }catch(e){ return null; } };
+  /* (round 7) it hovers in: a soft hum that rises as it comes and settles as it stops */
+  function hum(sec){ const c = AC(); if(!c) return; try{ const t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter();
+    f.type = "lowpass"; f.frequency.value = 900; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .15);
+    g.gain.setValueAtTime(.05, t + sec * .7); g.gain.exponentialRampToValueAtTime(.0001, t + sec); g.connect(f).connect(c.destination);
+    [1, 1.5].forEach(m =>{ const o = c.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(110 * m, t);
+      o.frequency.linearRampToValueAtTime(190 * m, t + sec * .55); o.frequency.exponentialRampToValueAtTime(96 * m, t + sec); o.connect(g); o.start(t); o.stop(t + sec + .05); }); }catch(e){} }
+  /* the lens to scan mode: three quick rising blips */
+  function bootSfx(){ [1046.5, 1318.5, 1568].forEach((f, i)=> setTimeout(()=>{ try{ _tone([f], "square", .07, .026); }catch(e){} }, i * 85)); }
+  /* a ray fires: a quick bright sweep up, higher each place */
+  function zapSfx(i){ const c = AC(); if(!c) return; try{ const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), b = 700 * Math.pow(2, i * 4 / 12);
+    o.type = "sine"; o.frequency.setValueAtTime(b, t); o.frequency.exponentialRampToValueAtTime(b * 2.2, t + .14);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .22); }catch(e){} }
+  const okSfx = ()=>{ try{ _tone([1318.5, 1760], "sine", .12, .045); }catch(e){} };
+  const badSfx = ()=>{ try{ _tone([196, 147], "square", .2, .028); }catch(e){} };
+
+  /* it hovers in from beyond the left edge, leaning into the move; it overshoots a little and settles */
+  async function rollIn(C, Bd, ms){
+    const el = Bd.B.el; ms = ms || 1300; relayout(Bd, true); el.classList.remove("pv-hide"); hum(ms / 1000);
+    if(K.reduce()) return;
+    const s = Bd.s || 1, dx = -(((Bd.x || 0) + Bd.G.w * s + 90) / s);
+    el.classList.add("r7-drive");
+    await el.animate([{ translate: px(dx) + " 0", rotate: "1.2deg" }, { translate: "16px 0", rotate: "-1deg", offset: .78 }, { translate: "-5px 0", rotate: ".4deg", offset: .9 }, { translate: "0 0", rotate: "0deg" }],
+                     { duration: ms, easing: "cubic-bezier(.22,.75,.35,1)" }).finished.catch(()=>{});
+    el.classList.remove("r7-drive");
+  }
+  const hop = el =>{ el.classList.remove("r7-hop"); void el.offsetWidth; el.classList.add("r7-hop"); setTimeout(()=> el.classList.remove("r7-hop"), 950); };
+
+  /* ---- the chips ---- */
+  const cellW = (v, F)=> R7.chipW(v, F), cellH = F => R7.chipH(F), rowW = (opts, F)=> R7.rowW(opts, F);
+  /* the right chip goes into the bot: up to its slot, in; the bot charges and wakes. -> the slot (stage px) - where digits fly out */
+  async function feed(C, Bd, o){
+    const sc = C.sc, B = Bd.B;
+    const p = await B.feed(o, sc); C.guard();
+    await B.charge(B.cells - B.level, p, sc);
+    return p;
+  }
+  /* HTOI.pick with the chips. cfg: HTOI.pick's + { Bd, F (the digits' size) }; onRight runs after the bot has charged */
+  function pick(C, cfg){
+    const Bd = cfg.Bd, F = cfg.F || 62;
+    return HTOI.pick(C, Object.assign({}, cfg, { cls: "pvs-mqrow r7-chips " + (cfg.cls || ""), parcel: false, render: (o, v)=> R7.chip(o, v, F),
+      onWrong: (n, o)=>{ if(Bd) Bd.B.err(); if(cfg.onWrong) cfg.onWrong(n, o); },
+      onRight: async o =>{ let p = null; if(Bd) p = await feed(C, Bd, o); if(cfg.onRight) await cfg.onRight(o, p); } }));
+  }
+  /* the digits of a number flown out of the bot (p) into a sentence's answer row (File2: flyDigits) */
+  async function flyOut(C, V, n, p){
+    const src = add(C.sc, "i", "vb-src", "left:" + px(p.x) + ";top:" + px(p.y) + ";font-size:56px");
+    const W = { ans: k => V.box("q", k), bh: V.bh, F: V.F };
+    await HTOS.flyDigits(C.sc, src, n, W, (k, v)=> V.set("q", k, v)); src.remove();
+  }
+
+  /* ---- THE SCAN (round 7: beam rays) ---- */
+  /* a place's two digit cards: line 1's start, line 2's answer */
+  const pairOf = (Bd, k)=>{ const L = Bd.L || [], A = L[0] && L[0].a, Q = L[1] && L[1].q;
+    return [A && A.querySelector(".pvs-d" + k), Q && Q.querySelector(".pvs-d" + k)].filter(d => d && d.isConnected); };
+  const fig = d =>{ const b = d && d.querySelector(".pvs-v"); return b ? b.textContent.trim() : ""; };
+  const digitOf = (n, k)=> HTOI.split(n)[k];
+  const MARKS = ["r7-lock", "r7-ok", "r7-bad", "pvi-diff"];
+  const restart = (d, c)=>{ d.classList.remove(c); void d.offsetWidth; d.classList.add(c); };
+  /* (also drops a pending "pv-pop": a card set while the line's glow held its animation keeps the class, and the pop would replay -
+     from opacity 0 - the moment that glow ends, blinking the card out mid-scan) */
+  function clear(Bd){ KINDS.forEach(k => pairOf(Bd, k).forEach(d => d.classList.remove(...MARKS, "pv-pop"))); R7.unbeam(Bd.B); }
+  /* the scan. o.quick: a shorter one (a re-scan). -> { ok }. A newer scan or unscan stops it where it is */
+  async function scan(C, Bd, top, bot, o){
+    o = o || {}; const q = !!o.quick, B = Bd.B, el = B.el, id = Bd.sid = (Bd.sid || 0) + 1, live = ()=> Bd.sid === id && C.alive();
+    let ok = true;
+    try{
+      clear(Bd); el.classList.remove("r7-glow"); el.classList.add("r7-scan"); bootSfx();
+      await C.wait(q ? 120 : 220);
+      for(const [i, k] of ["o", "t", "h"].entries()){
+        if(!live()) return { ok: false };
+        const ds = pairOf(Bd, k); if(ds.length < 2) continue;
+        const same = digitOf(top, k) === digitOf(bot, k); ok = ok && same;
+        const bm = R7.beam(B, ds); zapSfx(i);
+        ds.forEach(d => restart(d, "r7-lock"));
+        await C.wait(q ? 210 : 300);
+        if(!live()){ bm.off(); return { ok: false }; }
+        ds.forEach(d =>{ d.classList.remove("r7-lock"); d.classList.add(same ? "r7-ok" : "r7-bad"); });
+        bm.set(same ? "ok" : "bad"); if(same) okSfx(); else badSfx();
+        await C.wait(q ? 130 : 180); bm.off();
+      }
+      if(!live()) return { ok };
+      if(ok){ B.glow(); hop(el); R7.ring(B); try{ const c = K.centre(B.lens, C.sc); K.sparkles({ sc: C.sc }, c.x, c.y, 14); }catch(e){} }
+      else B.err();
+      await C.wait(q ? 300 : 450);
+    }catch(e){ if(e !== C.STOP) console.error(e); return { ok: false }; }
+    return { ok };
+  }
+  /* every mark off, the lens back to its calm light - nothing stays lit */
+  async function unscan(C, Bd){ Bd.sid = (Bd.sid || 0) + 1; Bd.B.el.classList.remove("r7-scan", "r7-glow"); clear(Bd); }
+  /* the hint for a judge («दोनों संख्याओं के अंक, एक-एक करके मिलाइए»): each place's two digits in turn - ONE pair at a time - a
+     soft ray to both (no colours given away) */
+  function pairs(Bd, ms){ ms = ms || 650;
+    ["h", "t", "o"].forEach((k, i)=> setTimeout(()=>{ const ds = pairOf(Bd, k); if(ds.length < 2) return;
+      const bm = R7.beam(Bd.B, ds, "soft"); ds.forEach(d => restart(d, "g4-say"));
+      setTimeout(()=>{ bm.off(); ds.forEach(d => d.classList.remove("g4-say")); }, ms); }, i * (ms + 50))); }
+  /* the places whose digits differ, marked (amber) while the line says it */
+  function diff(Bd, on){ KINDS.forEach(k =>{ const ds = pairOf(Bd, k); if(ds.length === 2 && fig(ds[0]) !== fig(ds[1])) ds.forEach(d => d.classList.toggle("pvi-diff", on !== false)); }); }
+  /* where a line says a number (CARD.assets.vo_sync: [t0, t1, "n", value]) - fb when it is not marked */
+  function numAt(C, role, n, fb){
+    try{ const a = (C.slide.audio || {})[role], id = typeof a === "string" ? a : (a && a.id), ev = ((CARD.assets && CARD.assets.vo_sync) || {})[id] || [];
+      const e = ev.find(x => x[2] === "n" && +x[3] === +n); return e ? e[0] : fb; }catch(e){ return fb; }
+  }
+
+  /* ---- the table pages' places (G1, G2): the bot bottom-left on the floor (its dome stands left of the table, under Swiftie's
+     circle), the table over it all across (clear of Swiftie's circle), the truck's spot and the chips right of the bot ---- */
+  function plan(Bd){
+    const A = HTOS.AREA.main, bx = A.x0 + 6, top = 750 - 6 - DOWN - Bd.G.h;
+    const right = { x0: bx + Bd.vw + 24, x1: A.x1, y0: top + 4, y1: 750 - 8 };
+    right.cx = (right.x0 + right.x1) / 2; right.cy = (right.y0 + right.y1) / 2;
+    const table = { x0: A.ex.x + 20, x1: A.x1, y0: A.y0, y1: top - 10 };
+    return { bot: { x: bx, y: top - UP }, right, table, tableOpen: Object.assign({}, table, { y0: A.band + 10 }) };
+  }
+  /* a table of geometry g at its biggest in room R2: { x, y, s } */
+  function fitIn(g, R2){ const s = Math.min(1, (R2.x1 - R2.x0) / g.W, (R2.y1 - R2.y0) / g.H);
+    return { x: (R2.x0 + R2.x1) / 2 - g.W * s / 2, y: R2.y0 + Math.max(0, (R2.y1 - R2.y0 - g.H * s) / 2), s }; }
+
+  return { geo, bot, rollIn, settled, relayout, cellW, cellH, rowW, pick, feed, flyOut, scan, unscan, pairs, diff, numAt, plan, fitIn, hop, UP, DOWN };
+})();
+/* ================================ R8 (round 8, 2026-12-22): P1-P6 - Rohan's slips at the Scanner bot ================================
+   The user (after G1-G4): "I want a temporary playable demo first, as for G1-G4, but in A, I want rohan will walk into screen and
+   put slip inside the bot/wending machine (whichever will be better) and then things will continue, without disturbing or
+   distracting the user and without affecting maths, I want to make it more interesting so that kid find it fun to play and want
+   to play again & again" - then, after playing the demo: "go ahead and add the game in the file, also remove the progress bar"
+   (the demo's row of six slips is not in the file).
+   Rohan is there only BEFORE the maths (he posts his slip into the bot's side slot, the bot wakes, he waves and goes) and AFTER it
+   (he comes back, the bot prints his receipt, he cheers and goes): while the child works, the stage is the maths alone.
+   R8.rohan(par, s)       Rohan, drawn (SVG, s: his scale): he walks or runs in and out, holds his slip out, waves, cheers (a jump
+                          or a sway - it changes, so a replay is not the same), a wet slip (P5: a blot and drips) and an "oops"
+                          face (P2's wrong slip), the receipt with a green tick.
+   R8.paper(sc, a, b, o)  the slip from his hand into the slot, squeezed into it - or the receipt out of the slot into his hand (o.out).
+   R8.sfx                 the sounds (made in the page): the slot taking the slip, the printer, a drip, the cheer.
+   ===================================================================================================================== */
+const R8 = (function(){
   const K = PVK, { px, add, setXY } = K;
-  /* Rohan stands left of the warehouse, clear of Swiftie's corner of the card (A.sw) */
-  const kB = .86 * .5 * 209 / 640, xMin = A.sw ? A.sw.x + 14 : A.x0 + 10;
-  const W = Math.min(900, Math.floor((A.x1 - 20 - xMin - 12) / (1 + kB))), H = Math.round(W * .5), x0 = A.x1 - 20 - W, y0 = A.cy - H / 2 - 10;
-  const el = add(par, "div", "pvi-wh pv-hide", "left:" + px(x0) + ";top:" + px(y0) + ";width:" + px(W) + ";height:" + px(H));
-  el.innerHTML = '<svg viewBox="0 0 920 460" class="pvi-wh-svg" aria-hidden="true">' +
-    '<rect x="0" y="0" width="920" height="460" rx="26" fill="#E8F3FC"/>' +
-    '<rect x="0" y="372" width="920" height="88" fill="#C8DBE8"/><rect x="0" y="372" width="920" height="6" fill="#B4CCDE"/>' +
-    '<polygon points="150,150 470,34 790,150" fill="#5389BE"/><polygon points="150,150 470,34 790,150" fill="none" stroke="#3F72A6" stroke-width="5" stroke-linejoin="round"/>' +
-    '<rect x="168" y="148" width="604" height="228" rx="10" fill="#F8E2BC" stroke="#C49A63" stroke-width="5"/>' +
-    '<rect x="388" y="88" width="164" height="58" rx="14" fill="#fff" stroke="#C9D6EA" stroke-width="3"/>' +
-    '<text x="470" y="129" text-anchor="middle" font-size="34" font-weight="800" fill="#1E56B8" font-family="var(--font-hi), sans-serif">गोदाम</text>' +
-    [226, 520].map(bx => '<rect x="' + bx + '" y="190" width="196" height="186" rx="8" fill="#A9BFD6"/>' +
-      [0, 1, 2, 3].map(r => [0, 1].map(c => '<rect x="' + (bx + 14 + c * 88) + '" y="' + (204 + r * 42) + '" width="80" height="36" rx="5" fill="#D6A263" stroke="#A9773E" stroke-width="2.5"/>' +
-        '<rect x="' + (bx + 46 + c * 88) + '" y="' + (204 + r * 42) + '" width="16" height="36" fill="#EFCB95"/>').join("")).join("")).join("") +
-    '</svg>' +
-    '<div class="pvi-wh-num pv-hide"></div>' +
-    '<div class="pvi-truck"><svg viewBox="0 0 300 170" aria-hidden="true">' +
-      '<rect x="4" y="8" width="190" height="112" rx="8" fill="#E8AE3D" stroke="#C98C1C" stroke-width="4"/>' +
-      '<path d="M196 42 h52 l40 42 v36 h-92 z" fill="#4D8FCB" stroke="#3A74AA" stroke-width="4" stroke-linejoin="round"/>' +
-      '<rect x="212" y="54" width="36" height="28" rx="4" fill="#D9F0FF"/>' +
-      '<circle cx="62" cy="132" r="26" fill="#33475F"/><circle cx="62" cy="132" r="10" fill="#9DB0C6"/>' +
-      '<circle cx="236" cy="132" r="26" fill="#33475F"/><circle cx="236" cy="132" r="10" fill="#9DB0C6"/>' +
-    '</svg><b class="pvi-truck-num pv-hide">123</b></div>' +
-    '<img class="pvi-wh-boy" alt="" src="assets/char_rohan_full.webp">';
-  const k = W / 920, truck = el.querySelector(".pvi-truck"), num = el.querySelector(".pvi-truck-num"), sign = el.querySelector(".pvi-wh-num");
-  /* the truck stops by the first bay (its cargo door under it); the boy stands left of the warehouse */
-  const TW = 300 * k * 1.05, TH = 170 * k * 1.05, tx = 18 * k, ty = 372 * k - TH * .86;
-  Object.assign(truck.style, { width: px(TW), height: px(TH), left: px(tx), top: px(ty) });
-  const boy = el.querySelector(".pvi-wh-boy"), BH = H * .86, BW = BH * 209 / 640; Object.assign(boy.style, { height: px(BH), width: px(BW), left: px(-BW - 12), top: px(H - BH - 4) });
-  num.style.fontSize = px(TH * .3);
-  Object.assign(sign.style, { left: px(470 * k), top: px(164 * k), fontSize: px(40 * k) });
-  const S = { el };
-  S.show = ()=>{ K.show(el); };
-  /* the truck drives in from the left, rocking on its springs; a soft engine and a stop */
-  S.truckIn = ()=>{ try{ playSfxFile("sfx_whoosh", .45); }catch(e){}
-    if(K.reduce()) return Promise.resolve();
-    truck.classList.add("go");
-    return truck.animate([{ translate: px(-tx - TW - 40) + " 0" }, { translate: "14px 0", offset: .82 }, { translate: "0 0" }],
-      { duration: 1500, easing: "cubic-bezier(.25,.7,.35,1)" }).finished.catch(()=>{}).then(()=>{ truck.classList.remove("go"); K.knock(); }); };
-  /* 245 on the warehouse as it is said */
-  S.sign = n =>{ sign.textContent = String(n); K.show(sign); K.pop(sign); };
-  /* boxes go from the bays into the truck, one after another */
-  S.load = async n =>{ const dst = { x: tx + TW * .32, y: ty + TH * .3 };
-    for(let i = 0; i < n; i++){ const b = add(el, "i", "pvi-wh-box"), bx = (226 + 14 + (i % 2) * 88) * k, by = (204 + (3 - (i % 4)) * 42) * k;
-      Object.assign(b.style, { width: px(80 * k), height: px(36 * k), left: px(bx), top: px(by) });
-      try{ playSfxFile("tt_tray_fly", .35); }catch(e){}
-      if(!K.reduce()) b.animate([{ translate: "0 0", scale: "1", opacity: 1 }, { translate: px((dst.x - bx) / 2) + " " + px(Math.min(dst.y, by) - by - 70 * k), scale: "1.06", offset: .5 },
-                                 { translate: px(dst.x - bx) + " " + px(dst.y - by), scale: ".7", opacity: .15 }], { duration: 640, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
-      setTimeout(()=>{ b.remove(); K.knock(); if(!K.reduce()) truck.animate([{ translate: "0 0" }, { translate: "0 3px" }, { translate: "0 0" }], { duration: 220 }); }, 650);
-      await K.wait(300); }
-    await K.wait(420); };
-  /* 123 written on the truck */
-  S.paint = ()=>{ K.show(num); K.pop(num); try{ PVSFX.appear(); }catch(e){} };
-  /* the picture goes (the blocks take over) */
-  S.out = async ()=>{ if(!K.reduce()) await el.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: ".94" }], { duration: 480, easing: "ease-in", fill: "forwards" }).finished.catch(()=>{});
-    el.remove(); };
-  return S;
-}
+  /* his drawing's box; where the paper's middle and its right edge are with his arm held out (fwd); his soles */
+  const W0 = 150, H0 = 320, HAND = { x: 224, y: 140 };
+  const LEG = '<rect x="-10" y="0" width="20" height="76" rx="9" fill="#B97A4E"/><rect x="-11" y="72" width="34" height="18" rx="9" fill="#2F3542"/><rect x="-11" y="84" width="34" height="5" rx="2" fill="#EDEDED"/>';
+  /* (round 8, part 2 - codex.md; the user: "we'll need new character assets") his six painted parts. Each replaces its own drawn
+     shapes once its file ships (codexArt: listed in ASSET_SIZES), so a part not delivered yet stays drawn. BOX: the picture's box in
+     its group's units, whose 0 0 is the point the part turns round (a shoulder, a hip; the head's middle; the slip's corner hangs
+     from the hand's middle). The files are PX px a unit - codex.md's sizes; make_codex_guides_r8.py draws their guides from D. */
+  const PX = 3;
+  const D = {
+    leg: LEG,
+    shorts: '<rect x="42" y="190" width="66" height="46" rx="12" fill="#34425E"/>',
+    arm_back: '<rect x="-8" y="0" width="16" height="70" rx="8" fill="#C68A5C"/><circle cx="0" cy="74" r="10" fill="#C68A5C"/><circle cx="0" cy="6" r="15" fill="#7A50C4"/>',
+    torso: '<rect x="36" y="122" width="78" height="86" rx="26" fill="#8E63D9"/>' +
+      '<rect x="36" y="166" width="78" height="10" fill="#FFD54A"/>' +
+      '<path d="M60 125 Q75 139 90 125" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    head: '<rect x="-10" y="38" width="20" height="18" fill="#B97A4E"/>' +
+      '<circle cx="-49" cy="6" r="10" fill="#C68A5C"/><circle cx="49" cy="6" r="10" fill="#C68A5C"/>' +
+      '<circle r="50" fill="#C68A5C"/>' +
+      '<path d="M-51 2 C-55 -54 55 -54 51 2 C44 -20 24 -27 4 -22 C-14 -30 -38 -24 -51 2Z" fill="#2B1D16"/>' +
+      '<path d="M-4 -46 C2 -60 16 -58 18 -49" fill="none" stroke="#2B1D16" stroke-width="7" stroke-linecap="round"/>',
+    arm_front: '<rect x="-8" y="0" width="16" height="70" rx="8" fill="#C68A5C"/><circle cx="0" cy="6" r="15" fill="#8E63D9"/>',
+    hand: '<circle cx="0" cy="74" r="10" fill="#C68A5C"/>' };
+  /* drawn by the page over the pictures too: his face (it changes with his mood) and the slip in his hand */
+  const FACE = '<g class="r8-e1"><ellipse cx="-18" cy="6" rx="6" ry="8" fill="#1B1B1B"/><ellipse cx="18" cy="6" rx="6" ry="8" fill="#1B1B1B"/><circle cx="-16" cy="3" r="2" fill="#fff"/><circle cx="20" cy="3" r="2" fill="#fff"/></g>' +
+    '<g class="r8-e2"><path d="M-25 8 Q-18 -2 -11 8 M11 8 Q18 -2 25 8" fill="none" stroke="#1B1B1B" stroke-width="4" stroke-linecap="round"/></g>' +
+    '<g class="r8-br"><path d="M-26 -12 L-12 -17 M12 -17 L26 -12" stroke="#2B1D16" stroke-width="4" stroke-linecap="round"/></g>' +
+    '<circle cx="-30" cy="22" r="8" fill="#F0907A" opacity=".45"/><circle cx="30" cy="22" r="8" fill="#F0907A" opacity=".45"/>' +
+    '<path class="r8-m1" d="M-14 24 Q0 36 14 24" fill="none" stroke="#5A2A1A" stroke-width="4" stroke-linecap="round"/>' +
+    '<path class="r8-m2" d="M-17 22 Q0 46 17 22Z" fill="#7A2E1E"/>' +
+    '<ellipse class="r8-m3" cx="0" cy="28" rx="7" ry="9" fill="#7A2E1E"/>';
+  const PPR = '<g class="r8-ppr"><rect class="r8-pp" x="-6" y="62" width="46" height="36" rx="4" fill="#fff" stroke="#CDB98F" stroke-width="2"/><path d="M4 72h28M4 80h28M4 88h18" stroke="#B9C6D6" stroke-width="2.5"/>' +
+    '<g class="r8-tk"><circle cx="31" cy="88" r="10" fill="#46B04A"/><path d="M26 88l4 4 7-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '<circle class="r8-blot" cx="10" cy="76" r="11" fill="#7FB6E8" opacity=".75"/>' +
+    '<g class="r8-drips"><circle cx="6" cy="100" r="3" fill="#7FB6E8"/><circle cx="22" cy="100" r="2.5" fill="#7FB6E8"/></g></g>';
+  const BOX = { head: [-65, -66, 130, 124], body: [30, 116, 90, 124], arm_back: [-18, -12, 36, 100], arm_front: [-18, -12, 36, 100],
+                hand: [-14, 60, 28, 28], leg: [-14, -6, 40, 98] };
+  const pic = n =>{ const f = codexArt("rohan_" + n), b = BOX[n];
+    return f ? '<image href="' + f + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>' : null; };
+  /* the body's picture is drawn where the shirt was (over the back arm); the shorts' shapes are then left out, as it has them */
+  const art = s =>{ const body = pic("body"), leg = pic("leg") || D.leg;
+    return '<svg viewBox="0 0 150 320" width="' + Math.round(W0 * s) + '" height="' + Math.round(H0 * s) + '" aria-hidden="true">' +
+    '<ellipse cx="75" cy="315" rx="48" ry="6" fill="#00000024"/>' +
+    '<g class="r8-bob">' +
+      '<g transform="translate(60 220)"><g class="r8-lgA">' + leg + '</g></g>' +
+      '<g transform="translate(90 220)"><g class="r8-lgB">' + leg + '</g></g>' +
+      (body ? "" : D.shorts) +
+      '<g transform="translate(40 140)"><g class="r8-arB">' + (pic("arm_back") || D.arm_back) + '</g></g>' +
+      (body || D.torso) +
+      '<g transform="translate(75 72)">' + (pic("head") || D.head) + FACE + '</g>' +
+      '<g transform="translate(110 140)"><g class="r8-arF">' + (pic("arm_front") || D.arm_front) + PPR + (pic("hand") || D.hand) + '</g></g>' +
+    '</g></svg>'; };
 
-/* ================================ HTO_INV: take away, then put back (T1, T2, G1) ================================
-   data { a, b, mode tut|guided, start do|done (the subtraction done before the eyes, or already solved), story (T1's warehouse),
-   ask predict (G1), options, cues { role: { name: fraction of the clip } } } */
+  /* a box of an element in stage px (sc's own units) */
+  function boxIn(e, sc){ const r = e.getBoundingClientRect(), s = sc.getBoundingClientRect(), k = sc.offsetWidth / (s.width || 1) || 1;
+    return { x: (r.left - s.left) * k, y: (r.top - s.top) * k, w: r.width * k, h: r.height * k }; }
+
+  function rohan(par, s){
+    s = s || 1;
+    const el = add(par, "div", "r8-rohan r8-gone", "width:" + px(Math.round(W0 * s)) + ";height:" + px(Math.round(H0 * s)));
+    el.innerHTML = art(s);
+    let mv = null;
+    const R = { el, s, w: Math.round(W0 * s), h: Math.round(H0 * s), hand: { x: HAND.x * s, y: HAND.y * s },
+      on(c, v){ el.classList.toggle(c, v !== false); },
+      /* o: wet (P5's slip), paper (he holds a slip), oops (his face) */
+      reset(o){ o = o || {}; if(mv){ try{ mv.cancel(); }catch(e){} mv = null; }
+        el.className = "r8-rohan r8-gone" + (o.wet ? " r8-wet" : "") + (o.paper ? "" : " r8-nop") + (o.oops ? " r8-oops" : ""); },
+      place(x, y){ setXY(el, x, y); },
+      /* he walks (gait "walk" / "run") from dx px beside his place to it - or from it to dx (out). A step's beat while he walks */
+      async walk(dx, ms, gait, out){
+        gait = gait || "walk"; el.classList.remove("r8-gone");
+        if(K.reduce()){ if(out) el.classList.add("r8-gone"); return; }
+        el.classList.add("r8-" + gait); steps(ms, gait === "run" ? 160 : 250);
+        const kf = [{ translate: px(dx) + " 0" }, { translate: "0 0" }];
+        mv = el.animate(out ? kf.reverse() : kf, { duration: ms, easing: "linear", fill: "forwards" });
+        await mv.finished.catch(()=>{});
+        el.classList.remove("r8-" + gait);
+        if(out){ el.classList.add("r8-gone"); try{ mv.cancel(); }catch(e){} mv = null; } },
+      /* the paper in his hand, in stage px */
+      paperBox(sc){ return boxIn(el.querySelector(".r8-pp"), sc); } };
+    return R;
+  }
+
+  /* the slip squeezed into the slot (its right edge at the slit) - or the receipt coming out of it, back to his hand (o.out) */
+  async function paper(sc, a, slit, o){
+    o = o || {}; if(K.reduce()) return;
+    const e = add(sc, "div", "r8-paper" + (o.wet ? " r8-wet" : ""), "left:" + px(a.x) + ";top:" + px(a.y) + ";width:" + px(a.w) + ";height:" + px(a.h));
+    const dx = slit.x + 6 - (a.x + a.w), dy = slit.y - (a.y + a.h / 2);
+    const kf = [{ translate: "0 0", scale: "1 1", opacity: 1 }, { translate: px(dx) + " " + px(dy), scale: ".12 .9", opacity: .7 }];
+    await e.animate(o.out ? kf.reverse() : kf, { duration: o.out ? 460 : 480, easing: o.out ? "ease-out" : "ease-in", fill: "forwards" }).finished.catch(()=>{});
+    e.remove();
+  }
+
+  /* ---- sounds (made in the page, like the bot's own; all soft) ---- */
+  const AC = ()=>{ try{ return _ac(); }catch(e){ return null; } };
+  function noise(d, v, f, t0){ const c = AC(); if(!c) return; try{ const t = c.currentTime + (t0 || 0), b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), x = b.getChannelData(0);
+    for(let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length);
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = "bandpass"; fl.frequency.value = f; g.gain.value = v;
+    s.connect(fl).connect(g).connect(c.destination); s.start(t); }catch(e){} }
+  function sweep(f0, f1, d, type, v, t0){ const c = AC(); if(!c) return; try{ const t = c.currentTime + (t0 || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if(f1) o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .03); }catch(e){} }
+  let stepT = 0;
+  function steps(ms, every){ clearInterval(stepT); const t0 = performance.now(), c = AC(); if(!c) return;
+    stepT = setInterval(()=>{ if(performance.now() - t0 > ms - 60){ clearInterval(stepT); return; } sweep(170, 0, .05, "triangle", .028); }, every); }
+  const sfx = {
+    insert(){ noise(.3, .12, 2600); sweep(500, 950, .14, "square", .03, .2); },
+    print(){ [0, .06, .12, .18, .24, .3].forEach(t => noise(.045, .14, 3800, t)); },
+    drip(){ sweep(1500, 700, .09, "sine", .05); },
+    win(){ [523, 659, 784, 1047].forEach((f, i)=> sweep(f, 0, .28, "triangle", .09, i * .1)); },
+    big(){ [523, 659, 784, 1047, 1319].forEach((f, i)=> sweep(f, 0, .32, "triangle", .09, i * .11)); } };
+
+  /* his cheer changes from page to page (a jump, a sway) and starts at random, so a replay is not the same */
+  let cheerN = Math.random() < .5 ? 0 : 1;
+  const nextCheer = ()=> ["r8-jump", "r8-sway"][cheerN++ % 2];
+
+  return { rohan, paper, boxIn, sfx, nextCheer, W0, H0, HAND, PARTS: { D, FACE, PPR, BOX, PX } };
+})();
+/* ================================ HTO_INV: the godown - take away, then put back (T1, T3, G1) ================================
+   (round 4, the user's 13 points) T1 / T3 (the tutorial): the two sentences side by side at the top, written straight on the card
+   (point 1: no slip, no boxes; only what is said glows - no green, no «सही»), the table under them, and at the bottom the LANE:
+   the godown's gate on the left (point 2), the truck comes in through it (the boom lifts, the camera follows - parallax), parks,
+   leaves to the right, comes back FROM THE RIGHT facing left, and at the end drives out through the gate.
+   T1 (story): inside the godown, the stock on its shelf; the truck comes in; the stock becomes the blocks; the hand loads 123
+   (each block greys, its goods fly into the truck); the truck leaves; it comes back and unloads; 245 again. T3 (start "done"):
+   362 − 145 = 217 done, the truck (145) drives off; it comes back, the check puts them back.
+   G1 (guided; points 5, 8, 9, 11): the truck brings the CARD on its back (it stops, the card slides off and grows in the middle,
+   the truck goes); the table comes and the card moves up; the child takes 215 away; the truck comes (from the right - the card
+   moves aside for it) and takes the grey blocks' boxes, goes; it brings them back the same way; predict (the parcels at the
+   bottom); the child puts each box back, a tap a block.
+   data { a, b, mode tut|guided, start do|done, story, ask predict, options, bg, cues { role: { name: fraction } } } */
 PVModules.HTO_INV = {
   mount(host, slide){
-    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), KINDS = HTO.KINDS;
+    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), KINDS = HTO.KINDS, { px, add, setXY } = K;
     const P = HTOS.plan(d.a, d.b), ans = d.a - d.b, AP = HTOI.addPlan(ans, d.b), CU = d.cues || {};
     const tut = !!host.closest(".tut-card"), mode = d.mode || (slide.phase === "tutorial" ? "tut" : "guided");
     const start = d.start || "do";
+    sc.classList.add("g4-bare");
     state.ownsAudio = true; state.locked = false; setNavActive(false); pvReplay(C);
     if(tut) setSwMood("teach"); else { $("navBtn").style.display = "none"; setSwMood("point"); }
     const sayIf = role => C.has(role) ? C.say(role) : Promise.resolve();
     const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ try{ c[1](); }catch(e){ console.error(e); } }));
     const at = (role, name, fb)=>{ const c = CU[role]; return c && c[name] != null ? c[name] : fb; };
-    const safe = p => Promise.resolve(p).catch(e =>{ if(e !== C.STOP) console.error(e); });
-
-    /* ---- the layout: the most a column will hold - an opened ten (the subtraction) or a carried one (the check) ---- */
-    const A = tut ? HTOS.AREA.tutFull : HTOS.AREA.main;
     const cap = { h: Math.max(1, P.A.h, P.step("h").top + AP.step("t").cout), t: Math.max(1, P.A.t, P.step("t").top + AP.step("o").cout), o: Math.max(1, P.A.o, P.step("o").top) };
-    const MCQW = 3 * HTOS.MCQ.w + 2 * HTOS.MCQ.gap;
-    const LY = HTOI.fitTL({ cap, A, lines: 2, Fmax: 58, Fmin: 44, sMax: 2.1, minHW: d.ask === "predict" ? MCQW : 0 });
-    const Wd = HTO.group(sc), TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; K.setXY(TG, LY.tx, LY.ty);
-    const T = HTOS.table(TG, P, LY.L, sc), M = T.M;
-    const W1 = HTOI.hsum(Wd, { x: LY.sx, y: LY.ys[0], F: LY.F, top: d.a, bot: d.b, op: "−", ans: start === "done" ? ans : null, tag: "घटाव", tagCls: "pvi-tag-sub",
-                               slots: start === "done" ? [] : ["q"] });
-    const V = HTOI.hsum(Wd, { x: LY.sx, y: LY.ys[1], F: LY.F, op: "+", empty: true, tag: "जाँच", tagCls: "pvi-tag-chk", slots: ["q"] });
+    const Wd = HTO.group(sc);
+    let LY, T, M, TG, TK, LN = null, Cd = null, Bd = null, SB, W1, V, go = ()=> Promise.resolve(), room;
+    const offs = {};
+
+    if(tut){
+      /* ---- the tutorial: sentences row (top) · table · lane (bottom) ---- */
+      const A = HTOS.AREA.tutFull, CX0 = 62, CX1 = 1271, CY1 = 688, GX = 236;
+      const tk = ART3.fit(300, 136), Z = tk.Z, floor = CY1 - 22, laneTop = floor - Z.TH - 14 - 30;
+      let F = 56, HS = HTOI.hsumOf(F, false, true); const GAPS = 84;
+      while(F > 36 && 2 * HS.HW + GAPS > A.w){ F -= 2; HS = HTOI.hsumOf(F, false, true); }
+      const rowTop = A.y0 + 4, rowY = rowTop + HS.hup, rowBot = rowY + HS.hdown;
+      const FT = G3K.fitTable({ cap, R: { x0: A.x0, x1: A.x1, y0: rowBot + 16, y1: laneTop - 14 }, A: {}, sMax: 2.2 });
+      LY = Object.assign({}, FT, { F, HS, laneTop, floor, Z, tk, kx: Math.round((GX + 74 + CX1) / 2 - Z.TW / 2 + 40), ky: floor - Z.TH + 2 });
+      TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; setXY(TG, LY.tx, LY.ty); TG.style.zIndex = 2;
+      T = HTOS.table(TG, P, LY.L, sc); M = T.M;
+      SB = add(Wd, "div", "g4-sent g3-layer"); setXY(SB, 0, 0);
+      const x0 = A.cx - (2 * HS.HW + GAPS) / 2;
+      W1 = HTOI.hsum(SB, { x: x0, y: rowY, F, top: d.a, bot: d.b, op: "−", ans: start === "done" ? ans : null, tag: "घटाव", tagCls: "pvi-tag-sub", tagLeft: true, slots: start === "done" ? [] : ["q"] });
+      V = HTOI.hsum(SB, { x: x0 + HS.HW + GAPS, y: rowY, F, op: "+", empty: true, tag: "जाँच", tagCls: "pvi-tag-chk", tagLeft: true, slots: ["q"] });
+      LN = ART4.lane(Wd, { x0: CX0, x1: CX1, y0: laneTop, floor, y1: CY1, gx: GX });
+      TK = ART3.truck(Wd, { bw: tk.bw, bh: tk.bh, color: "orange" }); TK.place(LY.kx, LY.ky); TK.el.style.zIndex = 4;
+      offs.L = -(LY.kx + Z.TW + 60); offs.R = 1333 - LY.kx + 60;
+      LY.box = { top: rowTop - HS.hup + HS.hup, bot: LY.ty + LY.g.H };
+    } else {
+      /* ---- (round 6) guided (G1), full screen: THE CHECKING BOT bottom-left on the floor - it rolls in from the left and stays;
+         the two sentences are on its screen, in digit cards; the table over it all across (smaller while the band is open,
+         at its biggest once it has closed); the truck's spot and the power cells right of the bot ---- */
+      sc.classList.remove("g4-bare"); sc.classList.add("r5c", "r6");
+      /* (round 7) R7's Scanner bot, long and low (digits 44 px, File2's cards 62 tall); only its check line (line 2) has room for carries */
+      Bd = R6.bot(Wd, { F: 44, cm: AP.steps.some(s => s.cout) ? 1 : -1 }); const PL = R6.plan(Bd), RT = PL.right; Bd.to(PL.bot.x, PL.bot.y, 1, 0);
+      const tk = ART3.fit(Math.min(540, RT.x1 - RT.x0 - 40), Math.min(250, RT.y1 - RT.y0 - 16)), Z = tk.Z;   // (round 6) as big as its spot right of the bot
+      const FT = G3K.fitTable({ cap, R: PL.table, A: {}, sMax: 1.9 });
+      LY = Object.assign({}, FT, { Z, tk, PL, cells: RT });
+      TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; TG.style.zIndex = 2;
+      T = HTOS.table(TG, P, LY.L, sc); M = T.M;
+      SB = Bd.board;
+      W1 = HTOI.hsum(SB, { x: Bd.lx, y: Bd.ly[0], F: Bd.F, card: true, top: d.a, bot: d.b, op: "−", ans: null, tag: "घटाव", tagCls: "pvi-tag-sub", tagLeft: true, slots: ["q"] });
+      V = HTOI.hsum(SB, { x: Bd.lx, y: Bd.ly[1], F: Bd.F, card: true, op: "+", empty: true, tag: "जाँच", tagCls: "pvi-tag-chk", tagLeft: true, slots: ["q"] });
+      Bd.L = [W1, V];   // (round 7) the scan: line 1's start against line 2's answer
+      TK = ART3.truck(Wd, { bw: tk.bw, bh: tk.bh, color: "orange" }); TK.el.style.zIndex = 3;
+      TK.place(Math.round(RT.cx - Z.TW / 2), Math.round(RT.y1 - Z.TH));
+      /* the table: at its biggest in the room it has - under the open band, or all of it over the bot */
+      go = (st, ms)=>{ const p = R6.fitIn(FT.g, document.body.classList.contains("band-mini") ? PL.table : PL.tableOpen); ms = ms == null ? 600 : ms;
+        const moved = Math.abs((TG._x || 0) - p.x) > .5 || Math.abs((TG._y || 0) - p.y) > .5 || Math.abs((TG._s || 1) - p.s) > .001;
+        if(ms && moved) try{ PVSFX.move(); }catch(e){}
+        return ART4.to(TG, p.x, p.y, p.s, ms); };
+      go(null, 0);
+      offs.L = ()=> -(TK.x + Z.TW + 60); offs.R = ()=> 1333 - TK.x + 60;
+    }
+    const offL = ()=> typeof offs.L === "function" ? offs.L() : offs.L, offR = ()=> typeof offs.R === "function" ? offs.R() : offs.R;
     [T.el].concat(W1.all(), V.all()).forEach(e => e.classList.add("pv-hide"));
-    HTOS.intro(Wd, A, LY.box.top);   // (guided: shown smaller under the open band, it grows as the band closes - File2)
+    C.syncT = T; C.syncV = W1;
+    if(Cd) W1.all().forEach(e => e.classList.remove("pv-hide"));   /* (G1) the card comes with the take-away written on it */
     const showTable = ()=> K.showTable({ el: T.el });
+
+    /* ---- the truck's moments ---- */
+    let here = false;
+    const hideTruck = ()=>{ TK.away(offL()); here = false; };
+    /* (T) in through the gate: the boom lifts, the camera follows it in (the lane's parallax) */
+    const enterGate = ms =>{ here = true; TK.face(false); setTimeout(()=>{ if(C.alive()) LN.lift(true); }, ms * .1);
+      LN.pan(170, ms); return TK.driveIn(offL(), ms).then(()=>{ LN.lift(false); }); };
+    /* (T) out through the gate (facing left) */
+    const exitGate = ms =>{ setTimeout(()=>{ if(C.alive()) LN.lift(true); }, ms * .15); if(LN) LN.drift(-1, ms);
+      return TK.driveOut(offL(), ms).then(()=>{ LN.lift(false); TK.away(offL()); here = false; }); };
+    /* out to the right (facing right; a truck that faces left turns round first) */
+    const driveOut = async ms =>{ if(TK.left){ await TK.turn(); }
+      if(LN) LN.drift(1, ms || 1500); await TK.driveOut(offR(), ms || 1500); TK.away(offL()); here = false; };
+    /* back from the right, facing left (point 2: "when truck return it should return from right") */
+    const comeBack = ms =>{ here = true; TK.face(true); if(LN) LN.drift(-1, ms || 1800); return TK.drive(offR(), ms || 1800, 0); };
+    if(start !== "done") hideTruck();
+    const VAL = { h: 100, t: 10, o: 1 };
+    const load = b => G3K.fly(Wd, TG, b, TK, "load").then(()=> TK.count((TK.n || 0) + VAL[b._kind]));
+    const bulk = async (list, dir, step)=>{ for(const b of list){ if(!C.alive()) return;
+        if(dir === "load") load(b); else { G3K.fly(Wd, TG, b, TK, "unload", 520).then(()=>{ b.classList.add("g3-due"); }); TK.count(Math.max(0, (TK.n || 0) - VAL[b._kind])); }
+        await K.wait(step || 140); } await K.wait(700); };
+    /* (G1) a trip: the truck comes from the right into its place beside the card (the card and table make room first) */
+    const tripIn = async ()=>{ await go("truck"); C.guard(); await comeBack(1700); C.guard(); TK.honk(); };
+    const tripOut = async ()=>{ await driveOut(1400); C.guard(); await go("table"); };
 
     let wrongs = 0;
     const miss = ()=>{ wrongs++; C.late = true; };
 
-    /* ---------- 0 (T1) the story: Rohan's warehouse ---------- */
+    /* ---------- 0 (T1) the story ---------- */
+    let SCN = null;
     async function story(){
-      const S = HTOI_warehouse(sc, A);
-      await cueIf("story1", [[.01, ()=> S.show()], [at("story1", "truck", .3), ()=> S.truckIn()]]);
-      C.guard(); await C.wait(200);
-      let loading = null;
-      await cueIf("story2", [[at("story2", "n245", .2), ()=> S.sign(d.a)], [at("story2", "n123", .55), ()=>{ loading = S.load(5).then(()=> S.paint()); }]]);
-      if(!loading) loading = S.load(5).then(()=> S.paint());
-      await loading; C.guard(); await C.wait(700);
-      await S.out(); C.guard();
+      hideTruck(); W1.hide(); V.hide();
+      SCN = G3K.story4(Wd, LY, T, d.a);
+      let drive = null;
+      await cueIf("story1", [[at("story1", "truck", .3), ()=>{ TK.count(0); drive = enterGate(2800); }]]);
+      if(!drive){ TK.count(0); drive = enterGate(2800); }
+      await drive; C.guard(); TK.honk();
+      await cueIf("story2", [[at("story2", "n245", .2), ()=> SCN.hopAll()], [at("story2", "n123", .6), ()=> TK.happy()]]);
+      C.guard();
+      M.put(d.a); T.all().forEach(b => b.style.opacity = "0");
+      const name = k =>{ SCN.morph(k); T.light(k, true); setTimeout(()=>{ if(C.alive()) T.light(k, false); }, 1400); };
+      await cueIf("blocks", [[at("blocks", "go", .12), ()=>{ SCN.wallOut(); showTable(); }],
+                             [at("blocks", "h", .38), ()=> name("h")], [at("blocks", "t", .62), ()=> name("t")], [at("blocks", "o", .85), ()=> name("o")]]);
+      C.guard();
+      KINDS.forEach(k =>{ if(M.list[k][0] && M.list[k][0].style.opacity === "0") SCN.morph(k); T.light(k, false); });
+      await C.wait(500);
+      SCN.goods.forEach(g => g.remove());
     }
 
-    /* ---------- 1 the subtraction ---------- */
-    /* (T2) already solved: the finished take-away (the taken blocks grey, the opened ten ringed), 362 − 145 = 217 (217 green) */
+    /* ---------- 1 the take-away ---------- */
+    /* (T3) already done: the taken blocks grey, 362 − 145 = 217 written; the truck (145) drives off to the right */
     async function doneSub(){
       showTable(); P.steps.forEach(st =>{ if(st.lend) T.ringOn[st.k] = true; });
       T.put(d.a); T.finished(); P.steps.forEach(st =>{ if(st.lend) T.ring(st.k, true); });
-      W1.show(); W1.q.classList.add("pvs-done");
-      await cueIf("intro", [[at("intro", "a", .3), ()=> HTOI.rowOn(W1.a)], [at("intro", "b", .5), ()=>{ HTOI.rowOn(W1.a, false); HTOI.rowOn(W1.b); }],
-                            [at("intro", "q", .8), ()=>{ HTOI.rowOn(W1.b, false); HTOI.rowOn(W1.q); }], [.995, ()=> HTOI.rowOn(W1.q, false)]]);
-      [W1.a, W1.b, W1.q].forEach(e => HTOI.rowOn(e, false));
+      W1.show();
+      here = true; TK.count(d.b);
+      let gone = null;
+      await cueIf("intro", [[at("intro", "b", .5), ()=>{ TK.honk(); HTOI.greyPulse(T, true); gone = C.wait(700).then(()=> driveOut(1500)); }],
+                            [at("intro", "q", .8), ()=> HTOI.greyPulse(T, false)]]);
+      HTOI.greyPulse(T, false);
+      if(!gone) gone = driveOut(1500); await gone; TK.count(null);
     }
-    /* the table, its blocks and the first number as they are said; the sign, the second number and the answer boxes */
+    /* the table (G1: it comes as the line says the number; T1: it is there from the story) and the take-away sentence */
     async function setUp(){
       let filling = null;
-      const tbl = ()=>{ if(T.el.classList.contains("pv-hide")){ showTable(); filling = M.fill(d.a, 55); } };
-      await cueIf("intro", [[at("intro", "table", .05), tbl], [at("intro", "a", .4), ()=>{ tbl(); W1.show("a"); HTOI.rowOn(W1.a); }],
-                            [at("intro", "sign", 2), ()=>{ HTOI.rowOn(W1.a, false); W1.show("b"); W1.b.classList.add("pv-hide"); }],
-                            [at("intro", "b", 2), ()=>{ W1.show("b"); HTOI.rowOn(W1.b); }], [at("intro", "q", 2), ()=> W1.show("q")], [.995, ()=>{ HTOI.rowOn(W1.a, false); HTOI.rowOn(W1.b, false); }]]);
+      const tbl = ()=>{ if(T.el.classList.contains("pv-hide")){ if(Cd) go("table"); showTable(); filling = M.fill(d.a, 55); } };
+      if(Cd) W1.show();
+      await cueIf("intro", [[at("intro", "table", .04), tbl], [at("intro", "a", .3), ()=>{ tbl(); W1.show("a"); }],
+                            [at("intro", "b", 2), ()=> W1.show("b")], [at("intro", "q", 2), ()=> W1.show("q")]]);
       tbl(); await filling; C.guard(); W1.show("a");
-      if(C.has("sub")) await cueIf("sub", [[at("sub", "sign", .02), ()=>{ W1.show("b"); W1.b.classList.add("pv-hide"); }], [at("sub", "b", .3), ()=>{ W1.show("b"); HTOI.rowOn(W1.b); }],
-                                            [at("sub", "q", .8), ()=> W1.show("q")], [.995, ()=> HTOI.rowOn(W1.b, false)]]);
-      W1.show(); [W1.a, W1.b].forEach(e => HTOI.rowOn(e, false));
+      if(C.has("sub")) await cueIf("sub", [[at("sub", "b", .2), ()=> W1.show("b")], [at("sub", "q", .6), ()=> W1.show("q")]]);
+      W1.show();
     }
-    /* (T1, deck p3 step 4) the hand taps the blocks ONE BY ONE - 3 cubes, then 2 rods, then 1 flat turn grey - each column as the
-       line names it; its digit goes in its box */
+    /* (T1) the hand taps the blocks ONE BY ONE - 3 cubes, then 2 rods, then 1 flat - each column as the line names it; each block
+       greys and its goods fly into the truck; the column's digit is written */
     async function handTake(){
       const Hd = K.hand(sc); let chain = Promise.resolve();
-      const col = st => chain = chain.then(async ()=>{ const k = st.k; if(!C.alive()) return; T.light(k, true); W1.light(k);
+      const col = st => chain = chain.then(async ()=>{ const k = st.k; if(!C.alive()) return; T.light(k, true);
           for(let j = 0; j < st.bot; j++){ const b = T.live(k).slice(-1)[0]; if(!b || !C.alive()) break;
-            await Hd.tap(K.centre(b, sc)); if(!C.alive()) return; T.take(b); if(j === st.bot - 1) T.calm(k); await K.wait(170); }
-          T.calm(k); await K.wait(160); W1.set("q", k, st.ans); W1.light(k, false); });
+            await Hd.tap(K.centre(b, sc)); if(!C.alive()) return; T.take(b); load(b); if(j === st.bot - 1) T.calm(k); await K.wait(200); }
+          T.calm(k); await K.wait(260); W1.set("q", k, st.ans); });
       await C.cue("take", P.steps.map((st, i)=> [at("take", st.k, [.02, .35, .68][i]), ()=> col(st)]));
       await chain; C.guard(); Hd.off(); setTimeout(()=> Hd.el.remove(), 400);
       KINDS.forEach(k =>{ if(!W1.box("q", k).classList.contains("pv-df")) W1.set("q", k, P.R[k]); });
     }
-    /* (G1, deck p7) the child takes each column's blocks away, tapping one block at a time - no more than the line says; the hand
-       on the column as its line starts */
+    /* (G1) the child takes each column away, one block a tap - no more than the line says; no truck meanwhile */
     async function childTake(){
-      for(const st of P.steps){ const k = st.k; W1.light(k);
-        await cueIf("take_" + k, [[.04, ()=>{ T.light(k, true); const b = T.live(k).slice(-1)[0]; if(b) placeNudge(b); }]]);
+      for(const st of P.steps){ const k = st.k;
+        /* (round 6) only the blocks to take pulse - not the whole column (File1 / File2) */
+        await cueIf("take_" + k, [[.04, ()=>{ const L = T.live(k); T.only = { k, list: L.slice(-st.bot) }; T.light(k, true); const b = L.slice(-1)[0]; if(b) placeNudge(b); }]]);
         C.guard();
         await HTOI.tapBlocks(C, T, sc, k, st.bot, { mode: "take", role: "take_" + k,
-          each: (b, n)=> GameBus.emit("pv_block_removed", { slide_id: slide.id, kind: k, count: n }) });
-        C.guard(); W1.set("q", k, st.ans); W1.light(k, false); await C.wait(260); }
+          each: (b, n)=>{ GameBus.emit("pv_block_removed", { slide_id: slide.id, kind: k, count: n }); } });
+        C.guard(); W1.set("q", k, st.ans); await C.wait(260); }
     }
     async function doSub(){
       await setUp(); C.guard();
-      if(!tut){ await HTOS.closeBand(C, Wd); C.guard(); }
+      if(!tut){ await HTOS.closeBand(C, Wd); C.guard(); await go("table", 500); C.guard(); }
       if(mode === "tut") await handTake(); else await childTake();
       C.guard();
-      /* (deck p3 step 5 / p7) "बचे …": the boxes join into ONE card; what is left beats */
-      await cueIf("left", [[.05, ()=>{ W1.merge("q"); KINDS.forEach(k => T.beat(k, 60)); }]]);
-      W1.merge("q");
+      /* (G1) the truck comes for the grey blocks' boxes (from the right; the card moves aside for it) */
+      if(mode !== "tut"){ TK.count(0); await tripIn(); await bulk(T.taken(), "load", 150); C.guard(); }
+      /* "ट्रक चल पड़ा! … बचे …": the truck leaves; the answer's boxes join into ONE number; what is left beats */
+      let gone = null;
+      await cueIf("left", [[.03, ()=>{ W1.merge("q"); TK.honk(); gone = C.wait(380).then(()=> mode === "tut" ? driveOut(1500) : tripOut()); }],
+                           [at("left", "n", .55), ()=> KINDS.forEach(k => T.beat(k, 60))]]);
+      W1.merge("q"); if(!gone) gone = mode === "tut" ? driveOut(1500) : tripOut(); await gone; C.guard();
     }
 
-    /* ---------- 2 the check under it: what is left + what was taken ---------- */
+    /* ---------- 2 the check (the second sentence): what is left + what was taken ---------- */
     async function backRows(role){
+      if(Cd && Cd.n < 2){ Cd.lines(2, 450); await go(null, 450); C.guard(); }
+      C.syncV = V;
       let p1 = null, p2 = null;
       await cueIf(role, [[.02, ()=> V.show("a")],
-        [at(role, "q", .3), ()=>{ HTOI.rowOn(W1.q); p1 = HTOI.copyRow(Wd, W1, "q", V, "a", ans); }],
-        [at(role, "b", .66), ()=>{ HTOI.rowOn(W1.q, false); HTOI.rowOn(W1.b); HTOI.greyPulse(T, true);
-                                   p2 = HTOI.copyRow(Wd, W1, "b", V, "b", d.b).then(()=>{ V.show("b"); V.show("q"); }); }]]);
+        /* (round 7) on the bot the lines slide to their places as line 2 comes: a copy waits for that slide to end */
+        [at(role, "q", .3), ()=>{ p1 = R6.settled(Bd).then(()=> C.alive() ? HTOI.copyRow(SB, W1, "q", V, "a", ans) : null); }],
+        [at(role, "b", .66), ()=>{ HTOI.greyPulse(T, true); p2 = R6.settled(Bd).then(()=> C.alive() ? HTOI.copyRow(SB, W1, "b", V, "b", d.b) : null).then(()=>{ if(C.alive()){ V.show("b"); V.show("q"); } }); }]]);
       await p1; await p2; C.guard();
-      V.show(); HTOI.greyPulse(T, false); HTOI.rowOn(W1.q, false); HTOI.rowOn(W1.b, false);
+      V.show(); HTOI.greyPulse(T, false);
       if(!V.box("a", "o").querySelector(".pvs-v")) V.setNum("a", ans);
       if(!V.box("b", "o").querySelector(".pvs-v")) V.setNum("b", d.b);
     }
-    /* a column's grey blocks coloured again, one after another */
+    /* unloading: a box flies from the truck and the grey block it lands on is coloured again */
+    const unload = b =>{ TK.count(Math.max(0, (TK.n || 0) - VAL[b._kind])); return G3K.fly(Wd, TG, b, TK, "unload", 560).then(()=> HTOI.revive(T, sc, b)); };
     const reviveCol = async (k, step)=>{ const G = M.list[k].filter(b => b._gone);
-      for(const b of G){ if(!C.alive()) return; HTOI.revive(T, sc, b); await K.wait(step || 120); } };
+      for(const b of G){ if(!C.alive()) return; unload(b); await K.wait(step || 170); } await K.wait(600); };
     let chain = Promise.resolve();
     const queue = fn =>{ chain = chain.then(()=> C.alive() ? fn() : null).catch(e =>{ if(e !== C.STOP) console.error(e); }); return chain; };
-    /* (tutorial) column by column the line names the two digits: the grey blocks come back, the digit is written; a carry: the ten
-       joins into one of the next column (deck p6: "Ten cubes join into ONE rod"), its 1 over the next column, gone once that column
-       is added */
+    /* (tutorial) column by column: the line names the two digits, the boxes come back (unloaded), the digit is written; a carry:
+       ten ones tie into one ten, which goes to the tens (they make room first), its 1 over the next column */
     async function addCol(s){
       const k = s.k, role = "add_" + k;
-      T.light(k, true); V.light(k);
-      await cueIf(role, [[at(role, "back", .3), ()=> queue(()=> reviveCol(k))], [at(role, "carry", 2), ()=> V.say("a", k)],
-                         [at(role, "sum", .85), ()=>{ if(!s.cout) V.set("q", k, s.digit); }]]);
+      T.light(k, true);
+      await cueIf(role, [[at(role, "back", .3), ()=> queue(()=> reviveCol(k))], [at(role, "sum", .85), ()=>{ if(!s.cout) V.set("q", k, s.digit); }]]);
       await chain; C.guard();
       if(s.cout){ const r2 = "carry_" + k;
         T.light(k, false);
-        await cueIf(r2, [[at(r2, "join", .04), ()=> queue(()=> HTOI.joinTen(T, sc, k))], [at(r2, "digit", .6), ()=> V.set("q", k, s.digit)],
-                         [at(r2, "mark", .78), ()=> V.carry(HTOI.NEXT[k])]]);
+        await cueIf(r2, [[at(r2, "join", .04), ()=> queue(()=> HTOI.joinTen(T, sc, k))], [at(r2, "mark", .5), ()=> V.carry(HTOI.NEXT[k])],
+                         [at(r2, "digit", .8), ()=> V.set("q", k, s.digit)]]);
         await chain; C.guard(); V.carry(HTOI.NEXT[k]); }
       if(!V.box("q", k).classList.contains("pv-df")) V.set("q", k, s.digit);
       if(s.cin) V.uncarry(k);
-      T.light(k, false); T.calm(k); V.light(k, false);
+      T.light(k, false); T.calm(k);
       await C.wait(180);
     }
-    /* (guided) the child puts each column back, one grey block a tap; the line adds it */
+    /* (guided) the child unloads each column, one grey block a tap */
     async function tapBack(){
       for(const s of AP.steps){ const k = s.k;
-        V.light(k);
         if(P.B[k]){
           await cueIf("tap_" + k, [[.05, ()=>{ HTOI.greyPulse(T, true, k); const b = M.list[k].filter(x => x._gone).slice(-1)[0]; if(b) placeNudge(b); }]]);
           C.guard();
-          await HTOI.tapBlocks(C, T, sc, k, P.B[k], { mode: "back", role: "tap_" + k });
+          await HTOI.tapBlocks(C, T, sc, k, P.B[k], { mode: "back", role: "tap_" + k, each: b => b.classList.remove("g3-due") });
+          await C.wait(560);
         }
         C.guard(); T.light(k, true);
         await cueIf("add_" + k, [[at("add_" + k, "sum", .82), ()=>{ if(!s.cout) V.set("q", k, s.digit); }]]);
         C.guard();
         if(!V.box("q", k).classList.contains("pv-df")) V.set("q", k, s.digit);
-        T.light(k, false); T.calm(k); V.light(k, false);
+        T.light(k, false); T.calm(k);
       }
     }
-    /* the check's answer: one card - it glows green with the first number it matches */
+    /* the check's answer: one number - the line says it, it lights with the first number it matches (no stamp, no green) */
+    /* (round 6: "at last the bot will scan") G1: the bot scans - (round 7) beam rays from its lens to the start (line 1) and the
+       check's answer (line 2), place by place, WHILE the line says the number ("फिर से चार सौ सैंतीस!"); then every mark goes */
     async function match(){
-      V.merge("q"); await C.wait(450);
-      await cueIf("match", [[at("match", "n", .05), ()=>{ HTOI.glow(V.q, "ok"); HTOI.glow(W1.a, "ok"); KINDS.forEach(k => T.beat(k, 50)); }]]);
+      V.uncarry(); V.merge("q"); await C.wait(450);
+      let scn = null; const scanNow = ()=>{ if(Bd && !scn) scn = R6.scan(C, Bd, d.a, AP.total); };
+      await cueIf("match", [[at("match", "n", .05), ()=>{ KINDS.forEach(k => T.beat(k, 50)); if(here) TK.happy(); scanNow(); }]]);
+      scanNow(); if(scn) await scn; C.guard();
+      if(Bd){ await R6.unscan(C, Bd); C.guard(); }
     }
 
-    /* ---------- (G1) predict first ---------- */
+    /* ---------- (G1) predict: the boxes are back (they wait on the grey blocks); (round 6) the power cells come right of the bot ---------- */
     async function predict(){
       const hint1 = ()=> C.cue("hint1", [[.1, ()=> HTOI.greyPulse(T, true)], [.995, ()=> HTOI.greyPulse(T, false)]]);
-      const hint2 = ()=> C.cue("hint2", [[.3, ()=>{ HTOI.rowOn(W1.a); K.repulse(W1.a); }], [.995, ()=> HTOI.rowOn(W1.a, false)]]);
-      const R = { x: LY.sx + LY.S.HW / 2 - MCQW / 2, y: LY.ys[1] - HTOS.MCQ.h / 2 };
-      const res = await HTOI.pick(C, { options: d.options, answer: d.a, y: R.y, x: Math.max(A.x0, Math.min(A.x1 - MCQW, R.x)), w: MCQW, par: Wd, key: "predict", say: "ask", cls: "pvs-mqrow",
-        onWrong: miss,
+      const hint2 = ()=> C.cue("hint2", [[.3, ()=> K.repulse(W1.a)]]);
+      const R = LY.cells, F = 62;   // (round 7) the chips' numbers 62 px (File2's options: 56)
+      const res = await R6.pick(C, { Bd, F, options: d.options, answer: d.a, x: R.x0, y: Math.round(R.cy - R6.cellH(F) / 2), w: R.x1 - R.x0, par: Wd, key: "predict", say: "ask",
+        onWrong: ()=>{ miss(); },
+        onRight: async ()=>{},
         ladder: async (n, Mq)=>{ if(n === 1){ await hint1(); Mq.reask = hint1; } else if(n === 2){ await hint2(); Mq.reask = hint2; }
-                                 else { Mq.lock(); const rv = ()=> C.cue("reveal", [[.4, ()=>{ HTOI.rowOn(W1.a); }], [.995, ()=> HTOI.rowOn(W1.a, false)]]); await rv(); Mq.reask = rv; } } });
-      HTOI.rowOn(W1.a, false); HTOI.greyPulse(T, false);
-      await C.wait(500);
+                                 else { Mq.lock(); const rv = ()=> C.say("reveal"); await rv(); Mq.reask = rv; } } });
+      HTOI.greyPulse(T, false);
+      await C.wait(400); C.guard();
       return res;
     }
 
     /* ---------- the page ---------- */
     K.run(C, async ()=>{
       await C.wait(200);
+      /* (round 6) G1: the checking bot rolls in from the left - its screen empty; the sentence comes as the line says it */
+      if(Bd){ await R6.rollIn(C, Bd); C.guard(); }
+      if(Cd){
+        /* (G1) the truck brings the card: it drives to the middle with it on its back, the card slides off and grows there */
+        const R0 = LY.at("card"), Zz = LY.Z;
+        TK.away(-(A0().cx + Zz.TW + 60));
+        await G3K.deliver(C, Wd, TK, Cd, { x: A0().cx - Zz.TW / 2, y: Math.min(A0().y1 - Zz.TH - 6, R0.card.y + Cd.h(1) * R0.cs + 40) }, { x: R0.card.x, y: R0.card.y, s: R0.cs }, -(A0().cx + Zz.TW / 2 + 60));
+        C.guard();
+        await driveOut(1300); C.guard();
+      }
       if(d.story) await story();
+      else if(start !== "done") hideTruck();
       C.guard();
       if(start === "done") await doneSub(); else await doSub();
       C.guard();
       if(C.has("why")) await C.say("why");
-      /* (deck p3 step 6) "अब सोचिए …": the grey (taken) blocks pulse */
+      /* (T1) "अब सोचिए …": the truck is away; the grey (taken) blocks pulse */
       if(C.has("predict")){ await cueIf("predict", [[.12, ()=> HTOI.greyPulse(T, true)], [.995, ()=> HTOI.greyPulse(T, false)]]); HTOI.greyPulse(T, false); }
-      if(d.ask === "predict"){ await predict(); C.guard(); await sayIf("yes"); }
+      if(d.ask === "predict"){
+        /* (G1) the truck brings the boxes back: they fly onto the grey blocks and wait there; it goes; then the question */
+        TK.count(d.b); await tripIn(); C.guard(); await bulk(T.taken(), "unload", 150); C.guard();
+        TK.count(0); await tripOut(); C.guard(); TK.count(null);
+        await predict(); C.guard(); await sayIf("yes");
+      }
       C.guard();
+      /* (T1, T3) the truck comes back FROM THE RIGHT (with what it took) as "ट्रक वापस आ गया" / "वापस रखते हैं" starts */
+      if(mode === "tut"){ TK.count(d.b); await comeBack(1900); TK.honk(); C.guard(); }
       await backRows("back"); C.guard();
       if(mode === "tut"){ for(const s of AP.steps){ await addCol(s); C.guard(); } }
       else await tapBack();
       C.guard();
       await match(); C.guard();
       if(mode === "tut"){
+        /* the truck, empty, drives out through the gate as the rule starts (the end of the story); the lane goes */
+        let off = null; if(here){ TK.count(null); off = C.wait(500).then(()=> exitGate(2000)); }
         if(C.has("rule")) await C.say("rule");
+        if(off) await off;
+        if(LN && !K.reduce()) await Promise.all(LN.els.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished.catch(()=>{})));
+        if(LN) LN.hide();
         GameBus.emit("hto_inv_demo_done", { slide_id: slide.id, a: d.a, b: d.b });
-        await HTOI.clearNext(C, Wd, A, LY.box);
+        await HTOI.clearNext(C, Wd, HTOS.AREA.tutFull, LY.box);
         setNavActive(true);
         return;
       }
@@ -8695,274 +10173,425 @@ PVModules.HTO_INV = {
       await C.wait(400);
       completeSlide(wrongs === 0);
     });
+    function A0(){ return room ? room() : HTOS.AREA.main; }
   }
 };
-
-/* ================================ HTO_FAMILY: three numbers, one family (deck p4 / p5) ================================
-   data { whole, p1, p2, part "add" (the bars, then the two additions) | "sub" (the bars and the additions as the last page left
-   them, then the two subtractions), cues }. The bar picture (Compendium प्रक्रिया): the whole over its two parts, lengths true to
-   the numbers. While a sentence is said, the bars not yet named are greyish and each lights as its number is said (deck p4); in a
-   subtraction the part taken away is hatched (deck p5) */
+/* ================================ HTO_FAMILY: three numbers, one family - ONE page (T2) ================================
+   The bars stay on top all page long: the whole (boxes in the godown) over its two parts. Under them a window: the two additions,
+   which slide out to the left as the two subtractions slide in from the right.
+   (round 4, point 3: "when we show one big number stripe, so there we can show animation that big number's copy will come just
+   below and will divided into two part, this will give feel that its broken into parts") the whole bar runs out from its left end;
+   its COPY drops just below it and cracks into the two parts, each named as it is said. (point 3: "at last when we show both
+   addition and subtraction in the page, it looks cluttered ... not able to focus what and where to look") the closing view is two
+   clean columns, «जोड़» and «घटाव», each under its word, a line between them, big bare digits (point 1), no green - only what is
+   said glows (point 6). In a subtraction the part taken away jumps off and drives away (a dashed outline stays), then comes back.
+   data { whole, p1, p2, cues } */
 PVModules.HTO_FAMILY = {
   mount(host, slide){
     const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), { px, add, setXY } = K, CU = d.cues || {};
-    const SUB = d.part === "sub";
+    sc.classList.add("g4-bare");
     state.ownsAudio = true; state.locked = false; setNavActive(false); pvReplay(C); setSwMood("teach");
     const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ try{ c[1](); }catch(e){ console.error(e); } }));
     const at = (role, name, fb)=>{ const c = CU[role]; return c && c[name] != null ? c[name] : fb; };
-    const A = HTOS.AREA.tutFull, Wd = HTO.group(sc);
+    const A = HTOS.AREA.tutFull, Wd = HTO.group(sc), SWX = A.sw.x + 12;
+    const ease = "cubic-bezier(.45,.05,.35,1)";
 
-    /* the sentences under the bars: "add" - the two additions one under the other, big; "sub" - the additions on the first row,
-       the subtractions under them, two to a row */
-    const HG = 34, F = SUB ? Math.min(46, Math.floor((A.w - 24 - HG) / 2 / (HTOI.hsumOf(10, false).HW / 10))) : 56, HS = HTOI.hsumOf(F, false);
-    const BW = Math.min(980, A.w - 120), BH = SUB ? 58 : 66, X0 = A.cx - BW / 2, Y0 = A.y0 + 22, Y1 = Y0 + BH + 12;
-    const rowsH = 2 * (HS.hup + HS.hdown) + 18, top1 = Y1 + BH + Math.max(22, (HTOS.AREA.tut.y1 - (Y1 + BH) - rowsH) / 2) + HS.hup;
-    const ys = [top1, top1 + HS.hdown + 18 + HS.hup];
-    const w1 = Math.round(BW * d.p1 / d.whole);
-    const bar = (cls, x, y, w, n)=>{ const e = add(Wd, "div", "pvi-bar " + cls, "width:" + px(w) + ";height:" + px(BH) + ";font-size:" + px(Math.round(BH * .54))); e.innerHTML = "<b>" + n + "</b>"; setXY(e, x, y); return e; };
+    /* ---- the bars ---- */
+    const BW = Math.min(1010, A.w - 110), BH = 72, X0 = A.cx - BW / 2, Y0 = A.y0 + 14, Y1 = Y0 + BH + 14, w1 = Math.round(BW * d.p1 / d.whole);
+    const bar = (cls, x, y, w, n)=>{ const e = add(Wd, "div", "pvi-bar g3-bar " + cls, "width:" + px(w) + ";height:" + px(BH) + ";font-size:" + px(Math.round(BH * .56)));
+      e.innerHTML = "<b>" + n + "</b>"; setXY(e, x, y); e._n = n; e.dataset.n = n; e._home = { x, y }; return e; };
     const B = { w: bar("pvi-bar-w", X0, Y0, BW, d.whole), p1: bar("pvi-bar-p1", X0, Y1, w1 - 5, d.p1), p2: bar("pvi-bar-p2", X0 + w1 + 5, Y1, BW - w1 - 5, d.p2) };
-    const bars = Object.values(B);
-    /* on: lit (the rest as they are) · dim: the bars not named yet greyish · off: hatched (taken away) */
-    const on = (k, v)=> B[k].classList.toggle("on", v !== false);
-    const clear = ()=> bars.forEach(e => e.classList.remove("on", "off", "dim"));
-    const dimAll = ()=> bars.forEach(e =>{ e.classList.remove("on", "off"); e.classList.add("dim"); });
-    const lightNamed = k =>{ B[k].classList.remove("dim", "off"); on(k); };
+    const bars = Object.values(B); bars.forEach(e => e.classList.add("pv-hide"));
+    const guides = [X0, X0 + BW].map(x =>{ const g = add(Wd, "i", "g3-guide", "height:" + px(Y1 + BH - Y0 + 16)); setXY(g, x - 2, Y0 - 8); return g; });
+    const clear = ()=> bars.forEach(e => e.classList.remove("on", "dim"));
+    const dimAll = ()=> bars.forEach(e =>{ e.classList.remove("on"); e.classList.add("dim"); });
+    const undim = k => B[k].classList.remove("dim");
+    const ghosts = {};
+    /* a part jumps off its place and drives away (to the side it is nearer), a dashed outline staying; back(): it comes back */
+    function away(k){ const b = B[k], left = b._home.x + b.offsetWidth / 2 < A.cx;
+      const g = add(Wd, "div", "g3-ghost", "width:" + px(b.offsetWidth) + ";height:" + px(BH)); setXY(g, b._home.x, b._home.y); ghosts[k] = g; K.pop(g);
+      try{ playSfxFile("sfx_whoosh", .35); }catch(e){}
+      if(K.reduce()){ b.style.opacity = "0"; return; }
+      b.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "0 -30px", rotate: (left ? -4 : 4) + "deg", offset: .25 },
+                 { translate: px(left ? -(b._home.x + b.offsetWidth + 60) : 1333 - b._home.x + 60) + " -30px", rotate: "0deg" }], { duration: 900, easing: "cubic-bezier(.5,0,.75,.6)", fill: "forwards" }); }
+    function back(k){ const b = B[k], g = ghosts[k]; delete ghosts[k]; b.style.opacity = "";
+      b.getAnimations().forEach(a => a.cancel());
+      if(!K.reduce()){ const left = b._home.x + b.offsetWidth / 2 < A.cx;
+        b.animate([{ translate: px(left ? -(b._home.x + b.offsetWidth + 60) : 1333 - b._home.x + 60) + " 0" }, { translate: "0 0" }], { duration: 700, easing: "cubic-bezier(.25,.7,.35,1)" }); }
+      setTimeout(()=>{ if(g) g.remove(); K.knock(); }, 680); }
+    /* the parts change places (an arc each) - and back */
+    let swapped = false;
+    function swap(){ swapped = !swapped; const a = B.p1, b = B.p2;
+      const pa = swapped ? { x: X0 + b.offsetWidth + 10, y: Y1 } : a._home, pb = swapped ? { x: X0, y: Y1 } : b._home;
+      [[a, pa, -1], [b, pb, 1]].forEach(([e, p, s])=>{ const dx = p.x - e._x;
+        if(!K.reduce()) e.animate([{ translate: "0 0" }, { translate: px(dx / 2) + " " + px(s * 46), offset: .5 }, { translate: px(dx) + " 0" }], { duration: 760, easing: ease });
+        setTimeout(()=> setXY(e, p.x, p.y), K.reduce() ? 0 : 750); });
+      try{ PVSFX.move(); }catch(e){} setTimeout(()=> K.knock(), 760); }
+
+    /* ---- (point 3) the whole's copy drops just below it, and cracks into the two parts ---- */
+    let CP = null;
+    function dropCopy(){
+      CP = add(Wd, "div", "pvi-bar g3-bar pvi-bar-w g4-copy", "width:" + px(BW) + ";height:" + px(BH) + ";font-size:" + px(Math.round(BH * .56)));
+      CP.innerHTML = "<b>" + d.whole + "</b>"; setXY(CP, X0, Y0); CP.style.zIndex = 4;
+      try{ playSfxFile("sfx_whoosh", .3); }catch(e){}
+      return K.glide(CP, { x: X0, y: Y1 }, 650, false).then(()=> K.knock());
+    }
+    function crack(){
+      if(!CP) return;
+      const cx = X0 + w1, z = add(Wd, "i", "g4-crack", "height:" + px(BH + 16)); setXY(z, cx - 9, Y1 - 8); z.style.zIndex = 6;
+      try{ _tone([880, 660], "triangle", .1, .05); }catch(e){}
+      setTimeout(()=>{ if(!C.alive()) return;
+        /* the copy is gone: its two halves stand where it was, then step apart a little */
+        CP.remove(); CP = null; z.remove();
+        [["p1", -1], ["p2", 1]].forEach(([k, s])=>{ const b = B[k]; b.classList.remove("pv-hide"); b.querySelector("b").style.opacity = "0";
+          if(!K.reduce()) b.animate([{ translate: px(-s * 5) + " 0", scale: "1" }, { translate: px(s * 10) + " -6px", scale: "1.02", offset: .45 }, { translate: "0 0", scale: "1" }], { duration: 520, easing: "ease-out" }); });
+        try{ PVSFX.magic(); K.sparkles(C, cx, Y1 + BH / 2, 10); }catch(e){} K.knock(); }, 380);
+    }
+    const nameNum = k =>{ const b = B[k].querySelector("b"); if(b){ b.style.opacity = ""; K.pop(b); } };
+
+    /* ---- the window under the bars and its two panels: additions | subtractions ---- */
+    const VY0 = Y1 + BH + 26, VX0 = A.x0 + 6, VX1 = A.x1 - 6, VW = VX1 - VX0, VH = A.y1 - VY0;
+    const view = add(Wd, "div", "g3-view", "width:" + px(VW) + ";height:" + px(VH)); setXY(view, VX0, VY0);
+    const pane = i =>{ const p = add(view, "div", "g3-layer g3-pane", "width:" + px(VW) + ";height:" + px(VH)); setXY(p, i * VW, 0); return p; };
+    const PA = pane(0), PS = pane(1);
+    let F = 66; const LG = 30; let HS = HTOI.hsumOf(F, false, true);
+    /* clear of Swiftie's corner: the lines' left edge at SWX when the lower line reaches his head */
+    while(F > 40 && HS.HW > VX1 - Math.max(SWX, A.cx - HS.HW / 2)){ F -= 2; HS = HTOI.hsumOf(F, false, true); }
+    const blockH = 2 * (HS.hup + HS.hdown) + LG, ly0 = Math.max(10, (Math.min(VH, A.sw.y - VY0 + 120) - blockH) / 2), lys = [ly0 + HS.hup, ly0 + HS.hup + HS.hdown + LG + HS.hup];
+    const lx = Math.max(SWX, A.cx - HS.HW / 2) - VX0;
     const DEF = [{ top: d.p1, bot: d.p2, op: "+", ans: d.whole, tag: "जोड़", map: ["p1", "p2", "w"] },
                  { top: d.p2, bot: d.p1, op: "+", ans: d.whole, tag: "जोड़", map: ["p2", "p1", "w"] },
                  { top: d.whole, bot: d.p2, op: "−", ans: d.p1, tag: "घटाव", map: ["w", "p2", "p1"] },
                  { top: d.whole, bot: d.p1, op: "−", ans: d.p2, tag: "घटाव", map: ["w", "p1", "p2"] }];
-    const SUMS = DEF.map((o, i)=>{ if(!SUB && i > 1) return null;
-      const x = SUB ? A.cx + (i % 2 ? HG / 2 : -HG / 2 - HS.HW) : A.cx - HS.HW / 2, y = SUB ? ys[i >> 1] : ys[i];
-      const V = HTOI.hsum(Wd, { x, y, F, top: o.top, bot: o.bot, op: o.op, ans: o.ans, tag: o.tag, tagCls: o.op === "+" ? "pvi-tag-add" : "pvi-tag-sub" });
-      V.hide(); V.def = o; return V; }).filter(Boolean);
-    if(!SUB) bars.forEach(e => e.classList.add("pv-hide"));
-    else { SUMS.slice(0, 2).forEach(V => V.show()); }
+    const SUMS = DEF.map((o, i)=>{ const V = HTOI.hsum(i < 2 ? PA : PS, { x: lx, y: lys[i % 2], F, top: o.top, bot: o.bot, op: o.op, ans: o.ans, tag: o.tag,
+      tagCls: o.op === "+" ? "pvi-tag-add" : "pvi-tag-sub", tagLeft: true });
+      V.hide(); V.def = o; V.pane = i < 2 ? PA : PS; return V; });
 
-    /* a sentence appears number by number as the line says it; the bars light as their numbers are named */
-    const sumCue = (i, role)=>{ const V = SUMS[i], m = V.def.map, sub = V.def.op === "−";
+    /* a number flies from its bar into its place in a sentence */
+    async function flyNum(k, V, row){
+      const b = B[k], n = b._n;
+      const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), kk = s.width / 1333 || 1;
+      const from = { x: (r.left - s.left) / kk + r.width / kk / 2, y: (r.top - s.top) / kk + r.height / kk / 2 };
+      const f = add(Wd, "div", "pvi-fly pvi-fly1", "font-size:" + px(V.F) + ";width:" + px(V.W) + ";height:" + px(V.bh));
+      f.innerHTML = String(n).split("").map(c => "<span>" + c + "</span>").join(""); f.style.zIndex = 60;
+      const to = { x: VX0 + V.X[row], y: VY0 + V.y - V.bh / 2 };
+      setXY(f, from.x - V.W / 2, from.y - V.bh / 2);
+      try{ playSfxFile("tt_tray_fly", .35); }catch(e){}
+      if(!K.reduce()){ const dx = to.x - f._x, dy = to.y - f._y;
+        await f.animate([{ translate: "0 0", scale: ".7" }, { translate: px(dx * .5) + " " + px(Math.min(0, dy) - 60), scale: "1.1", offset: .5 }, { translate: px(dx) + " " + px(dy), scale: "1" }],
+                        { duration: 700, easing: ease, fill: "forwards" }).finished.catch(()=>{}); }
+      f.remove(); V.show(row === "a" ? "a" : row === "b" ? "b" : "q"); K.pop(V[row]);
+    }
+    /* a sentence built number by number as the line says it, each number flying from its bar (the bars not in it go dim) */
+    const sumCue = (i, role, extra)=>{ const V = SUMS[i], m = V.def.map, sub = V.def.op === "−"; const fl = [];
       return cueIf(role, [[.01, ()=>{ clear(); dimAll(); }],
-                          [at(role, "a", .05), ()=>{ V.show("a"); HTOI.rowOn(V.a); lightNamed(m[0]); }],
-                          [at(role, "b", .35), ()=>{ HTOI.rowOn(V.a, false); V.show("b"); HTOI.rowOn(V.b);
-                                                    if(sub){ B[m[1]].classList.remove("dim"); B[m[1]].classList.add("off"); } else lightNamed(m[1]); }],
-                          [at(role, "q", .7), ()=>{ HTOI.rowOn(V.b, false); V.show("q"); HTOI.rowOn(V.q); lightNamed(m[2]); }],
-                          [.995, ()=> HTOI.rowOn(V.q, false)]])
-        .then(()=>{ V.show(); [V.a, V.b, V.q].forEach(e => HTOI.rowOn(e, false)); }); };
-    const glowAll = ()=> SUMS.forEach((V, i)=> setTimeout(()=>{ if(C.alive()){ HTOI.glow(V.a, "ok"); HTOI.glow(V.b, "ok"); HTOI.glow(V.q, "ok"); } }, i * 160));
+                          [at(role, "a", .05), ()=>{ undim(m[0]); fl.push(flyNum(m[0], V, "a")); }],
+                          [at(role, "b", .35), ()=>{ undim(m[1]);
+                                                    if(sub){ away(m[1]); fl.push(K.wait(260).then(()=>{ V.show("b"); K.pop(V.b); })); }
+                                                    else fl.push(flyNum(m[1], V, "b")); }],
+                          [at(role, "q", .7), ()=>{ undim(m[2]); fl.push(flyNum(m[2], V, "q")); }]].concat(extra || []))
+        .then(()=> Promise.all(fl)).then(()=> V.show()); };
 
     K.run(C, async ()=>{
       await C.wait(200);
-      if(!SUB){
-        /* p4 step 1: the whole bar only; then its two parts, each as it is named; "तीन संख्याएँ एक परिवार" - all three together */
-        await cueIf("intro1", [[at("intro1", "bar", .35), ()=>{ K.show(B.w); K.pop(B.w); }], [at("intro1", "n", .6), ()=> on("w")], [.995, clear]]);
-        K.show(B.w); clear();
-        await cueIf("intro2", [[at("intro2", "p1", .15), ()=>{ K.show(B.p1); K.pop(B.p1); clear(); on("p1"); }],
-                               [at("intro2", "p2", .5), ()=>{ K.show(B.p2); K.pop(B.p2); clear(); on("p2"); }], [.995, clear]]);
-        bars.forEach(e => K.show(e)); clear();
-        await cueIf("family", [[at("family", "all", .3), ()=> bars.forEach(e =>{ e.classList.add("on"); K.pop(e); })], [.995, clear]]);
-        clear(); C.guard();
-        /* step 2: the whole glows, then both parts */
-        await cueIf("whole", [[at("whole", "w", .15), ()=>{ clear(); on("w"); }], [at("whole", "parts", .55), ()=>{ on("w", false); on("p1"); on("p2"); }], [.995, clear]]);
-        clear(); C.guard();
-        for(const [i, role] of [[0, "add1"], [1, "add2"]]){ await sumCue(i, role); C.guard(); clear(); await C.wait(180); }
-        await cueIf("rule", [[at("rule", "glow", .3), glowAll]]);
-      } else {
-        /* p5: the bars light one after another as the line goes */
-        await cueIf("intro", [[.08, ()=>{ clear(); on("w"); }], [.38, ()=>{ on("w", false); on("p1"); }], [.66, ()=>{ on("p1", false); on("p2"); }], [.995, clear]]);
-        clear(); C.guard();
-        for(const [i, role] of [[2, "sub1"], [3, "sub2"]]){ await sumCue(i, role); C.guard(); clear(); await C.wait(180); }
-        await cueIf("rule", [[at("rule", "glow", .3), glowAll]]);
-      }
-      GameBus.emit("hto_family_demo_done", { slide_id: slide.id, whole: d.whole, p1: d.p1, p2: d.p2, part: d.part });
-      const last = SUMS[SUMS.length - 1];
-      await HTOI.clearNext(C, Wd, A, { top: Y0, bot: last.y + HS.hdown + 8 });
+      /* the whole bar runs out from its left end; its number */
+      const grow = ()=>{ K.show(B.w); if(!K.reduce()) B.w.animate([{ clipPath: "inset(0 100% 0 0 round 14px)" }, { clipPath: "inset(0 0 0 0 round 14px)" }], { duration: 900, easing: ease });
+        try{ playSfxFile("sfx_whoosh", .3); }catch(e){} };
+      await cueIf("intro1", [[at("intro1", "bar", .12), grow], [at("intro1", "n", .55), ()=> K.pop(B.w.querySelector("b"))]]);
+      if(B.w.classList.contains("pv-hide")) K.show(B.w); C.guard();
+      /* its copy drops just below and cracks into the two parts; each part's number as it is said */
+      let dropped = null;
+      await cueIf("intro2", [[.02, ()=>{ dropped = dropCopy(); }],
+                             [Math.max(.06, at("intro2", "p1", .3) - .08), ()=>{ (dropped || Promise.resolve()).then(()=>{ if(C.alive()) crack(); }); }],
+                             [at("intro2", "p1", .3) + .02, ()=> setTimeout(()=>{ if(C.alive()) nameNum("p1"); }, 420)],
+                             [at("intro2", "p2", .66), ()=> nameNum("p2")]]);
+      if(dropped) await dropped; if(CP) crack(); await C.wait(450); C.guard();
+      bars.forEach(e =>{ K.show(e); const b = e.querySelector("b"); if(b) b.style.opacity = ""; }); clear();
+      /* the measuring lines: the two parts end where the whole ends */
+      await cueIf("family", [[at("family", "parts", .1), ()=> guides.forEach(g => g.classList.add("on"))],
+                             [at("family", "all", .55), ()=> bars.forEach((e, i)=> setTimeout(()=> K.pop(e), i * 160))], [.995, ()=> guides.forEach(g => g.classList.remove("on"))]]);
+      guides.forEach(g => g.classList.remove("on")); C.guard();
+      /* the two additions (the parts change places for the second) */
+      await sumCue(0, "add1"); C.guard(); clear(); await C.wait(200);
+      await sumCue(1, "add2", [[.02, swap]]); C.guard(); clear(); await C.wait(200);
+      /* the additions slide out to the left, the subtractions come in from the right */
+      await cueIf("slide", [[.05, ()=>{ if(swapped) swap(); try{ PVSFX.move(); }catch(e){}
+        [PA, PS].forEach(p =>{ if(!K.reduce()) p.animate([{ translate: "0 0" }, { translate: px(-VW) + " 0" }], { duration: 900, easing: ease, fill: "forwards" }); }); }]]);
+      await C.wait(950); C.guard();
+      [PA, PS].forEach(p =>{ p.getAnimations().forEach(a => a.cancel()); }); setXY(PA, -VW, 0); setXY(PS, 0, 0);
+      await sumCue(2, "sub1"); C.guard(); back("p2"); await C.wait(760); clear();
+      await sumCue(3, "sub2"); C.guard(); back("p1"); await C.wait(760); clear();
+      /* (point 3) the closing view: two columns - «जोड़» | «घटाव» - each under its word, a line between them; the lines' own
+         names go (the column says it); as big as the window lets them be */
+      /* the columns start right of Swiftie's corner (the lower line reaches his head) */
+      const inner = HS.HW - HS.lead, GAPC = 110, L0 = Math.max(20, SWX - VX0 + 6), R0 = 20;
+      const k = Math.min(.94, (VW - L0 - R0 - GAPC) / (2 * inner)), colW = inner * k, x1 = L0 + (VW - R0 - L0 - 2 * colW - GAPC) / 2, xR = x1 + colW + GAPC;
+      const HEADH = 54, top = Math.max(6, (Math.min(VH, A.sw.y - VY0 + 60) - HEADH - blockH * k) / 2);
+      const head = (t, x, cls)=>{ const e = add(view, "b", "g4-colhead " + cls, "width:" + px(colW)); e.textContent = t; setXY(e, x, top); e.classList.add("pv-hide"); return e; };
+      const HA = head("जोड़", x1, "g4-ch-add"), HSU = head("घटाव", xR, "g4-ch-sub");
+      const div = add(view, "i", "g4-coldiv", "height:" + px(HEADH + blockH * k)); setXY(div, x1 + colW + GAPC / 2 - 2, top); div.classList.add("pv-hide");
+      const dropTags = ()=> SUMS.forEach(V =>{ if(!V.tag) return; if(!K.reduce()) V.tag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }); setTimeout(()=> V.tag.classList.add("pv-hide"), 300); });
+      const place = (p, x)=>{ const y = top + HEADH - ly0 * k + 8;
+        p.style.transformOrigin = "0 0"; const from = { x: p._x, y: p._y };
+        setXY(p, x - (lx + HS.lead) * k, y); p.style.scale = String(k);
+        if(!K.reduce()) p.animate([{ translate: px(from.x - p._x) + " " + px(from.y - p._y), scale: "1" }, { translate: "0 0", scale: String(k) }], { duration: 800, easing: ease }); };
+      const beatHead = e =>{ e.classList.remove("g4-ch-on"); void e.offsetWidth; e.classList.add("g4-ch-on"); };
+      await cueIf("rule", [[.02, ()=>{ try{ PVSFX.move(); }catch(e){} dropTags(); place(PA, x1); place(PS, xR); setTimeout(()=>{ if(C.alive()) [HA, HSU, div].forEach(e => K.show(e)); }, 520); }],
+                           [at("rule", "glow", .4), ()=>{ K.show(HA); beatHead(HA); }], [at("rule", "sub", .7), ()=>{ K.show(HSU); beatHead(HSU); }]]);
+      [HA, HSU, div].forEach(e => K.show(e)); clear();
+      GameBus.emit("hto_family_demo_done", { slide_id: slide.id, whole: d.whole, p1: d.p1, p2: d.p2 });
+      const bottom = VY0 + top + HEADH + blockH * k + 10;
+      await HTOI.clearNext(C, Wd, A, { top: Y0, bot: bottom });
       setNavActive(true);
     });
   }
 };
-
-/* ================================ HTO_ADD3: add on three tables, predict, check by taking away (G2) ================================
-   deck p8 + the one-page mock-up (MT03A01_L02_S08_GP_325_plus_218_check): three tables one under another - 325, + 218, = (a new
-   empty one) - the child taps each column of the two tables and their blocks come down into the third (the ones moved leave
-   grey copies); ten ones join into a ten; 543. Predict what is left if the 218 is taken away again (the top two tables greyed),
-   then the check: 543 − 218 on the third table, a ten opened, the blocks taken one by one - 325 again.
-   Layout (decision D8): the two sentences side by side in the strip right of Swiftie's circle, the three tables under them as
-   big as the room lets them be (File1's block sizes, s ≈ 1); the predict cards in the second sentence's place.
-   data { a, b, options, cues } */
+/* ================================ HTO_ADD3: add, predict, check by taking away (G2) ================================
+   (round 3) ONE table split by a dashed line: the godown's own boxes (325) as blocks in its top half, the truck's 218 as goods in
+   its bottom half. Add column by column from इकाई: each tap unpacks ONE of the truck's goods into its block (point 14 / B22); when
+   a column's goods are all in, its line goes and its blocks close up; ten ones (5 + 8) are ringed - a tap ties them into a ten.
+   Predict, then check: 543 − 218, the child takes away (opening a ten first); 325 is left, as before.
+   (round 4, points 5, 8, 9, 11, 12) no slip and no bay: the truck brings THE CARD (325 + 218 = ?) on its back AND its 218 boxes, in
+   one trip - it stops beside the card's place, the card slides off, the table comes under it, the boxes come off the truck into
+   the bottom half, the truck goes (right) and the card moves over the table. Everything stands centred; a new thing moves the
+   others. The parcels come UNDER the table. At the end the truck comes back FROM THE RIGHT for the taken boxes, turns and goes.
+   Bare digits on the card; only what is said glows (no ink, no green).
+   data { a, b, options, bg, cues } */
 PVModules.HTO_ADD3 = {
   mount(host, slide){
-    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), { px, add, setXY } = K, KINDS = HTO.KINDS, CU = d.cues || {};
+    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), { px, add, setXY, pop } = K, KINDS = HTO.KINDS, CU = d.cues || {};
     const sum = d.a + d.b, AP = HTOI.addPlan(d.a, d.b), P3 = HTOS.plan(sum, d.b);
+    sc.classList.add("g4-bare");
     state.ownsAudio = true; state.locked = false; setNavActive(false); pvReplay(C); $("navBtn").style.display = "none"; setSwMood("point");
     const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ try{ c[1](); }catch(e){ console.error(e); } }));
     const sayIf = role => C.has(role) ? C.say(role) : Promise.resolve();
     const at = (role, name, fb)=>{ const c = CU[role]; return c && c[name] != null ? c[name] : fb; };
 
-    /* ---- the layout ---- */
-    const A = HTOS.AREA.main, SX = A.ex.x + 16, GAPL = 30;
-    let F = 48; while(F > 30 && 2 * HTOI.hsumOf(F, false).HW + GAPL > A.x1 - SX) F--;
-    const HS = HTOI.hsumOf(F, false), yL = A.y0 + HS.hup, xL1 = SX, xL2 = A.x1 - HS.HW;
-    const top0 = yL + HS.hdown + 16, VG = 12, LABW = 128;
-    const cap = { h: Math.max(P3.A.h, HTOI.split(d.a).h + HTOI.split(d.b).h), t: Math.max(1, P3.A.t, P3.step("t").top, AP.step("t").x + AP.step("t").y + AP.step("o").cout),
-                  o: Math.max(1, P3.step("o").top, AP.step("o").x + AP.step("o").y) };
-    const tExtra = 0, geo = (r, s)=> HTO.geom({ cap, hRow: r, tRows: 1, cgK: .5, tExtra }, s);
-    const hc = Math.max(1, cap.h), rows = [...new Set([hc, Math.ceil(hc / 2), Math.min(3, hc)])];
-    let best = null;
-    rows.forEach(r =>{ let lo = .3, hi = 1.6;
-      const ok = s =>{ const g = geo(r, s); return 3 * g.H + 2 * VG <= A.y1 - top0 && g.W + LABW + 16 <= A.x1 - A.x0; };
-      if(!ok(lo)) return; for(let i = 0; i < 24; i++){ const m = (lo + hi) / 2; if(ok(m)) lo = m; else hi = m; }
-      if(!best || lo > best.s) best = { s: lo, r }; });
-    if(!best) best = { s: .5, r: rows[0] };
-    const g = geo(best.r, best.s), L = { g, s: best.s, hRow: best.r, tRows: 1, cap, tExtra };
-    const rx0 = A.x0 + LABW + 16, tx = Math.max(rx0, rx0 + (A.x1 - rx0 - g.W) / 2), tys = [0, 1, 2].map(i => top0 + i * (g.H + VG));
-
+    /* ---- (round 6) the places, full screen: THE CHECKING BOT bottom-left on the floor (it rolls in from the left and stays; the
+       sentences on its screen, in digit cards), the table over it all across (smaller while the band is open), the truck's spot
+       and the power cells right of the bot ---- */
+    const A = HTOS.AREA.main, S1 = HTOI.split(d.a), S2 = HTOI.split(d.b);
+    const cap = { h: Math.max(1, S1.h + S2.h, P3.A.h), t: Math.max(6, S1.t + S2.t + 1, P3.A.t), o: Math.max(1, S1.o + S2.o, P3.step("o").top, 13) };
     const Wd = HTO.group(sc);
-    const mkT = (i, n)=>{ const TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; setXY(TG, tx, tys[i]);
-      const T = HTOS.table(TG, HTOS.plan(Math.max(n, 0), 0), L, sc); T.tx = tx; T.ty = tys[i]; T.el.classList.add("pv-hide"); return T; };
-    const T1 = mkT(0, d.a), T2 = mkT(1, d.b), T3 = mkT(2, sum);
-    const lab = (i, t)=>{ const e = add(Wd, "div", "pvi-tlab pv-hide", "width:" + px(LABW) + ";height:" + px(Math.min(86, g.H)) + ";font-size:" + px(Math.min(46, Math.max(30, F))));
-      e.textContent = t; setXY(e, tx - 16 - LABW, tys[i] + g.H / 2 - Math.min(86, g.H) / 2); return e; };
-    const LB = [lab(0, String(d.a)), lab(1, "+ " + d.b), lab(2, "=")];
-    const W1 = HTOI.hsum(Wd, { x: xL1, y: yL, F, top: d.a, bot: d.b, op: "+", tag: "जोड़", tagCls: "pvi-tag-add", slots: ["q"] });
-    const V = HTOI.hsum(Wd, { x: xL2, y: yL, F, op: "−", empty: true, tag: "जाँच", tagCls: "pvi-tag-chk", slots: ["q"] });
-    W1.hide(); V.hide();
-    HTOS.intro(Wd, A, A.y0);
+    sc.classList.remove("g4-bare"); sc.classList.add("r5c", "r6");
+    /* (round 7) R7's Scanner bot, long and low (digits 44 px); only the addition (line 1) carries - it alone has room over it */
+    const Bd = R6.bot(Wd, { F: 44, cm: AP.steps.some(s => s.cout) ? 0 : -1 }), PL = R6.plan(Bd), RT = PL.right, B = Bd.board; Bd.to(PL.bot.x, PL.bot.y, 1, 0);
+    const tk = ART3.fit(Math.min(540, RT.x1 - RT.x0 - 40), Math.min(250, RT.y1 - RT.y0 - 16)), Z = tk.Z;   // (round 6) as big as its spot right of the bot
+    const FT = G3K.fitTable({ cap, R: PL.table, A: {}, sMax: 1.9, rows: [Math.ceil(cap.h / 2)], tRows2: true });
+    const TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; TG.style.zIndex = 2;
+    const TC = HTOS.table(TG, P3, FT.L, sc), M = TC.M, g = M.g, S = TC.S;
+    const W1 = HTOI.hsum(B, { x: Bd.lx, y: Bd.ly[0], F: Bd.F, card: true, top: d.a, bot: d.b, op: "+", tag: "जोड़", tagCls: "pvi-tag-add", tagLeft: true, slots: ["q"] });
+    const V = HTOI.hsum(B, { x: Bd.lx, y: Bd.ly[1], F: Bd.F, card: true, op: "−", empty: true, tag: "जाँच", tagCls: "pvi-tag-chk", tagLeft: true, slots: ["q"] });
+    V.hide(); W1.hide(); TC.el.classList.add("pv-hide");
+    Bd.L = [W1, V];   // (round 7) the scan: line 1's start against line 2's answer
+    C.syncT = TC; C.syncV = W1;
+    const TK = ART3.truck(Wd, { bw: tk.bw, bh: tk.bh, color: "blue" }); TK.el.style.zIndex = 3;
+    TK.place(Math.round(RT.cx - Z.TW / 2), Math.round(RT.y1 - Z.TH));
+    /* the table at its biggest in the room it has: under the open band, or all of it over the bot */
+    const tableAt = ()=> R6.fitIn(FT.g, document.body.classList.contains("band-mini") ? PL.table : PL.tableOpen);
+    const go = (st, ms)=>{ const p = tableAt(); ms = ms == null ? 600 : ms;
+      const moved = Math.abs((TG._x || 0) - p.x) > .5 || Math.abs((TG._y || 0) - p.y) > .5 || Math.abs((TG._s || 1) - p.s) > .001;
+      if(ms && moved) try{ PVSFX.move(); }catch(e){}
+      return ART4.to(TG, p.x, p.y, p.s, ms); };
+    go(null, 0);
+    const offR = ()=> 1333 - TK.x + 60, offL = ()=> -(TK.x + Z.TW + 60);
+    /* out to the right (a truck that faces left turns round first); back from the right, facing left (point 2 / 11) */
+    const driveOut = async ms =>{ if(TK.left) await TK.turn(); await TK.driveOut(offR(), ms || 1400); TK.away(offL()); };
+    const comeBack = ms =>{ TK.face(true); return TK.drive(offR(), ms || 1700, 0); };
+
+    /* ---- the two halves: the godown's blocks in the top half, the truck's goods in the bottom half, a dashed line between ---- */
+    const top0 = M.y + M.head + g.pad, hh = (g.inH - S.gap) / 2;
+    function hslot(k, i, n, half){
+      const y0 = top0 + (half ? hh + S.gap : 0), cw = M.colW[k] - 2 * g.pad;
+      const w = k === "h" ? S.flatW : k === "t" ? S.rodW : S.G, h = k === "o" ? S.cH : S.rodH, gx = k === "h" ? S.gap : k === "t" ? S.rg : S.cg, gy = k === "o" ? S.cg : S.gap;
+      const fit = Math.max(1, Math.floor((cw + gx) / (w + gx))), per = Math.max(1, Math.min(n, k === "o" ? Math.min(g.oRow, fit) : fit));
+      const rows = Math.ceil(n / per), r = Math.floor(i / per), c = Math.min(per, n - r * per);
+      const rh = rows > 1 ? Math.min(h + gy, (hh - h) / (rows - 1)) : 0, gh = (rows - 1) * rh + h, gw = (c - 1) * (w + gx) + w;
+      return { x: M.colX[k] + (M.colW[k] - gw) / 2 + (i % per) * (w + gx), y: y0 + Math.max(0, (hh - gh) / 2) + r * rh };
+    }
+    /* until a column is joined, its blocks (the godown's, and a ten carried in) stand in the top half */
+    const joined = {}, std = TC.slot;
+    TC.slot = (k, i, n)=> joined[k] ? std(k, i, n) : hslot(k, i, n, 0);
+    const DV = {};
+    KINDS.forEach(k =>{ const e = add(TG, "i", "g3-split", "width:" + px(M.colW[k] - 16)); setXY(e, M.colX[k] + 8, top0 + hh + S.gap / 2 - 2); e.style.opacity = "0"; DV[k] = e; });
+    /* the halves' names, left of the table when there is room */
+    const T0 = R6.fitIn(FT.g, PL.table), roomTag = T0.x - A.x0 >= 96 && T0.x - 90 >= A.ex.x + 6;
+    const tagGd = roomTag ? add(TG, "b", "g3-gd-tag g3-half-tag pv-hide") : null, tagTk = roomTag ? add(TG, "b", "g3-gd-tag g3-half-tag g3-tk-tag pv-hide") : null;
+    if(roomTag){ tagGd.textContent = "गोदाम"; tagTk.textContent = "ट्रक"; setXY(tagGd, -90, top0 + hh / 2 - 18); setXY(tagTk, -90, top0 + hh + S.gap + hh / 2 - 18); }
+    /* the truck's goods, in the bottom half (they come off the truck in the intro) */
+    const GB = { h: [], t: [], o: [] };
+    KINDS.forEach(k =>{ for(let j = 0; j < S2[k]; j++){ const p = hslot(k, j, S2[k], 1), s = TC.size(k);
+      const e = ART3.good(TG, k, p.x, p.y, s.w, s.h); e.style.opacity = "0"; e.style.zIndex = 3; GB[k].push(e); } });
+    const VAL = { h: 100, t: 10, o: 1 };
 
     let wrongs = 0;
-    const showT = (T, i)=>{ K.showTable({ el: T.el }); K.show(LB[i]); };
-    const slideIn = T =>{ K.showTable({ el: T.el }); if(!K.reduce()) T.TG.animate([{ translate: "160px 0", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.25,.7,.35,1)" }); try{ PVSFX.move(); }catch(e){} };
+    /* ① the godown's blocks, one by one into the top half */
+    async function fillA(){ for(const k of KINDS) for(let i = 0; i < S1[k]; i++){ if(!C.alive()) return;
+      const p = hslot(k, i, S1[k], 0), b = HTO.blk(TG, k, p.x, p.y, S); b._grp = "A"; M.list[k].push(b); pop(b); K.knock(); await K.wait(55); } }
+    /* the truck's goods fly off it into the bottom half (its number counts down) */
+    async function unloadGoods(){ const all = ["h", "t", "o"].flatMap(k => GB[k]);
+      for(const e of all){ if(!C.alive()) return;
+        const m = { x: TK.cargoX(.25 + Math.random() * .5), y: TK.y + 10 }, dx = m.x - (TG._x + e._x + e._w / 2), dy = m.y - (TG._y + e._y + e._h / 2);
+        e.style.opacity = ""; TK.count(Math.max(0, (TK.n || 0) - VAL[e._kind])); try{ playSfxFile("tt_tray_fly", .3); }catch(er){}
+        if(!K.reduce()) e.animate([{ translate: px(dx) + " " + px(dy), scale: ".55", opacity: .3 }, { translate: px(dx * .5) + " " + px(Math.min(dy, 0) - 80), scale: "1.05", opacity: 1, offset: .5 },
+                                    { translate: "0 0", scale: "1", opacity: 1 }], { duration: 600, easing: "cubic-bezier(.4,.1,.4,1)" });
+        await K.wait(170); }
+      await K.wait(650); K.knock(); }
 
-    /* the blocks of column k of a top table come down into the third (each as it is), the ones left behind grey */
-    async function moveDown(T, k){
-      const Lv = T.live(k), dx = T.tx - T3.tx, dy = T.ty - T3.ty;
-      Lv.forEach((b, j)=>{ const nb = HTO.blk(T3.TG, k, b._x + dx, b._y + dy, T3.S); nb.style.zIndex = 30; T3.M.list[k].push(nb);
-        b._gone = true; b.classList.remove("pvh-lc", "pulse"); b.classList.add("pv-taken"); });
-      T.calm(k); try{ playSfxFile("tt_tray_fly", .4); }catch(e){}
-      T3.relayout(k, 640); await K.wait(700);
-      T3.M.list[k].forEach(b => b.style.zIndex = ""); K.knock(); T3.beat(k, 40);
-    }
-    /* the child taps column k of each top table (either first); the hand on the first still to be tapped. Idle: 7 s - those
-       columns pulse + the hand, 12 s - the line again */
-    function tapBoth(k, role){
+    /* ③ column k: each tap unpacks ONE of the truck's goods into its block; when the column's goods are all in, the line goes
+       and the column's blocks close up into one group */
+    function unpack(e){ const k = e._kind, b = HTO.blk(TG, k, e._x, e._y, S); b._grp = "B"; M.list[k].push(b);
+      GB[k].splice(GB[k].indexOf(e), 1); e.classList.remove("g3-good-pulse"); try{ PVSFX.magic(); }catch(er){}
+      if(!K.reduce()){ b.animate([{ opacity: 0, scale: ".7" }, { opacity: 1, scale: "1.1", offset: .6 }, { opacity: 1, scale: "1" }], { duration: 420, easing: "ease-out" });
+        e.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.2" }], { duration: 340, easing: "ease-in", fill: "forwards" }).onfinish = ()=> e.remove(); } else e.remove();
+      try{ const c = K.centre(b, sc); K.sparkles({ sc }, c.x, c.y, k === "o" ? 4 : 7); }catch(er){}
+      return b; }
+    const goodsPulse = (k, on)=> GB[k].forEach(e => e.classList.toggle("g3-good-pulse", !!on));
+    function tapGoods(k, role){
       return new Promise(res =>{
-        const todo = [T1, T2].filter(T => T.live(k).length);
-        if(!todo.length){ res(); return; }
-        let fin = false, busy = false; const Z = [];
-        HTO.waiting(C, ()=> !fin, ()=> busy);
-        const first = ()=>{ const T = todo[0]; return T ? T.live(k).slice(-1)[0] : null; };
-        const lightAll = on => todo.forEach(T => T.light(k, on));
-        const I = HTOI.idle(C, { ok: ()=> !fin && !busy, cue: ()=> lightAll(true), hand: first, ask: ()=> sayIf(role) });
-        todo.forEach(T => Z.push(HTOI.zone(T, k, ()=> T.live(k), ()=>{
-          if(!C.alive() || fin || busy || !HTO.quiet() || !todo.includes(T)) return;
-          busy = true; stopNudge(); I.stop();
-          todo.splice(todo.indexOf(T), 1);
-          GameBus.emit("hto_add3_moved", { slide_id: slide.id, kind: k, from: T === T1 ? 1 : 2 });
-          moveDown(T, k).then(()=>{ busy = false; if(!todo.length){ fin = true; I.off(); Z.forEach(z => z.off()); res(); return; }
-            lightAll(true); const b = first(); if(b) placeNudge(b); I.arm(); }); })));
-        lightAll(true); const b = first(); if(b) placeNudge(b); I.arm();
+        if(!GB[k].length){ res(); return; }
+        let fin = false, lockT = 0;
+        HTO.waiting(C, ()=> !fin, ()=> false);
+        /* the truck's goods keep pulsing until each is tapped in (what to tap stays marked) */
+        const I = HTOI.idle(C, { ok: ()=> !fin, cue: ()=> goodsPulse(k, true), uncue: ()=>{}, hand: ()=> GB[k][0] || null, ask: ()=> sayIf(role) });
+        /* one tap layer over the column: the tap goes to the nearest of ALL its pieces (blocks and goods) - only a good acts */
+        const x0 = M.colX[k], y0 = M.y + M.head, w = M.colW[k], h = M.H - M.head;
+        const z = add(TG, "div", "pvs-bz pvi-zone pvs-bz-" + k, "width:" + px(w) + ";height:" + px(h)); setXY(z, x0, y0);
+        const dist = (b, x, y)=> Math.hypot(Math.max(b._x - x, 0, x - b._x - b._w), Math.max(b._y - y, 0, y - b._y - b._h));
+        z.addEventListener("click", ev =>{ ev.stopPropagation();
+          if(!C.alive() || fin || lockT > performance.now() || !HTO.quiet()) return;
+          const r = z.getBoundingClientRect(), x = x0 + (ev.clientX - r.left) * w / r.width, y = y0 + (ev.clientY - r.top) * h / r.height;
+          let best = null, bd = 1e9; GB[k].concat(M.list[k]).forEach(b =>{ const dd = dist(b, x, y); if(dd < bd - .01){ bd = dd; best = b; } });
+          if(!best || !GB[k].includes(best) || bd > Math.max(8, (48 - Math.min(best._w, best._h)) / 2)) return;
+          lockT = performance.now() + 380; stopNudge(); I.stop();
+          unpack(best); GameBus.emit("hto_add3_moved", { slide_id: slide.id, kind: k });
+          if(!GB[k].length){ fin = true; I.off(); z.remove(); setTimeout(res, 420); return; }
+          I.arm(); });
+        goodsPulse(k, true); setTimeout(()=>{ if(C.alive() && !fin && GB[k][0]) placeNudge(GB[k][0]); }, 300); I.arm();
       });
     }
-    /* ten ones ringed: a tap joins them into one ten */
+    async function joinCol(k){
+      goodsPulse(k, false); DV[k].style.transition = "opacity .35s"; DV[k].style.opacity = "0";
+      joined[k] = true; M.list[k].forEach(b => b._grp = null); TC.relayout(k, 460);
+      try{ PVSFX.move(); }catch(e){} await K.wait(480); K.knock(); TC.beat(k, 40); await K.wait(300);
+    }
+    /* ten ones ringed: a tap on them ties them into one ten (the tens make room first) */
     function makeTen(k, role){
       return new Promise(res =>{
         let fin = false;
-        T3.ringOn[k] = true; T3.relayout(k, 320); setTimeout(()=>{ if(C.alive()) T3.ring(k, true); }, 340);
+        TC.ringOn[k] = true; TC.relayout(k, 320); setTimeout(()=>{ if(C.alive()) TC.ring(k, true); }, 340);
         HTO.waiting(C, ()=> !fin, ()=> false);
-        const ten = ()=> T3.live(k).slice(0, 10);
+        const ten = ()=> TC.live(k).slice(0, 10);
         const pulse = on => ten().forEach(b => b.classList.toggle("pulse", !!on));
         const I = HTOI.idle(C, { ok: ()=> !fin, cue: ()=> pulse(true), uncue: ()=> pulse(false), hand: ()=> ten()[0] || null, ask: ()=> sayIf(role) });
-        const Z = HTOI.zone(T3, k, ()=> T3.live(k), ()=>{
+        const Z = HTOI.zone(TC, k, ()=> ten(), ()=>{
           if(!C.alive() || fin || !HTO.quiet()) return;
           fin = true; stopNudge(); I.off(); Z.off(); pulse(false);
-          HTOI.joinTen(T3, sc, k).then(res); });
+          HTOI.joinTen(TC, sc, k).then(res); });
         setTimeout(()=>{ if(C.alive() && !fin) placeNudge(ten()[0]); }, 400); I.arm();
       });
     }
-    /* a ten opened (the child taps a rod): the take-away's exchange */
+    /* (round 6: "not the entire column will pulse") a ten to open: just one rod pulses */
+    const oneRod = from =>{ TC.only = { k: from, list: TC.live(from).slice(-1) }; };
+    /* a ten opened by a tap on it (ONE rod breaks into ten ones) */
     function openTen(from, role){
       return new Promise(res =>{
         let fin = false;
         HTO.waiting(C, ()=> !fin, ()=> false);
-        T3.light(from, true);
-        const I = HTOI.idle(C, { ok: ()=> !fin, cue: ()=> T3.light(from, true), hand: ()=> T3.live(from).slice(-1)[0] || null, ask: ()=> sayIf(role) });
-        const Z = HTOI.zone(T3, from, ()=> T3.live(from), b =>{
+        oneRod(from); TC.light(from, true);
+        const I = HTOI.idle(C, { ok: ()=> !fin, cue: ()=>{ oneRod(from); TC.light(from, true); }, hand: ()=> TC.live(from).slice(-1)[0] || null, ask: ()=> sayIf(role) });
+        const Z = HTOI.zone(TC, from, ()=> TC.live(from), b =>{
           if(!C.alive() || fin || !HTO.quiet()) return;
-          fin = true; stopNudge(); I.off(); Z.off(); T3.calm(from);
+          fin = true; stopNudge(); I.off(); Z.off(); TC.calm(from); TC.only = null;
           GameBus.emit("pv_ten_opened", { slide_id: slide.id, from });
-          T3.open(from, b).then(res); });
-        setTimeout(()=>{ if(C.alive() && !fin){ const b = T3.live(from).slice(-1)[0]; if(b) placeNudge(b); } }, 300); I.arm();
+          TC.open(from, b).then(res); });
+        setTimeout(()=>{ if(C.alive() && !fin){ const b = TC.live(from).slice(-1)[0]; if(b) placeNudge(b); } }, 300); I.arm();
       });
     }
 
     K.run(C, async ()=>{
       await C.wait(200);
-      /* ① table 1 (325), then + and table 2 (218), as the line names them; then the new empty table slides in */
-      let f1 = null, f2 = null;
-      await cueIf("intro", [[at("intro", "a", .12), ()=>{ showT(T1, 0); f1 = T1.M.fill(d.a, 45); W1.show("a"); HTOI.rowOn(W1.a); }],
-                            [at("intro", "b", .55), ()=>{ HTOI.rowOn(W1.a, false); showT(T2, 1); f2 = T2.M.fill(d.b, 45); W1.show("b"); HTOI.rowOn(W1.b); }],
-                            [.995, ()=> HTOI.rowOn(W1.b, false)]]);
-      if(!f1){ showT(T1, 0); f1 = T1.M.fill(d.a, 45); } if(!f2){ showT(T2, 1); f2 = T2.M.fill(d.b, 45); }
-      await f1; await f2; C.guard(); W1.show("a"); W1.show("b"); HTOI.rowOn(W1.a, false); HTOI.rowOn(W1.b, false);
-      slideIn(T3); K.show(LB[2]); W1.show("q"); await C.wait(600);
+      /* ① (round 6) the checking bot rolls in from the left (its screen empty); the truck comes from the right with its 218 boxes
+         to its spot beside it */
+      TK.count(d.b);
+      await Promise.all([R6.rollIn(C, Bd), comeBack(1800)]); C.guard(); TK.honk();
+      /* the table comes under the card with the godown's 325 (top half); the truck's boxes come off into the bottom half */
+      let f1 = null, un = null;
+      const godown = ()=>{ if(f1) return; K.showTable({ el: TC.el }); KINDS.forEach(k => DV[k].style.opacity = ""); if(tagGd) K.show(tagGd); W1.show("a"); f1 = fillA(); };
+      const truckGoods = ()=>{ if(un) return; TK.honk(); if(tagTk) K.show(tagTk); W1.show("b"); W1.show("q"); un = (f1 || Promise.resolve()).then(()=> C.alive() ? unloadGoods() : null); };
+      await cueIf("intro", [[at("intro", "a", .12), godown], [at("intro", "b", .5), truckGoods]]);
+      godown(); await f1; truckGoods(); await un; C.guard(); W1.show();
+      /* the truck, empty, goes; the band closes - the table grows over the bot */
+      TK.count(null); await driveOut(1300); C.guard();
       await HTOS.closeBand(C, Wd); C.guard();
+      await go("table", 550); C.guard();
 
-      /* ② column by column from इकाई */
+      /* ② column by column from इकाई: the child unpacks the truck's goods, one a tap; the column joins */
       for(const s of AP.steps){ const k = s.k;
         W1.light(k);
-        await cueIf("add_" + k, [[.05, ()=>{ [T1, T2].forEach(T =>{ if(T.live(k).length) T.light(k, true); }); }]]);
+        await cueIf("add_" + k, [[.05, ()=> goodsPulse(k, true)]]);
         C.guard();
-        await tapBoth(k, "add_" + k); C.guard();
+        await tapGoods(k, "add_" + k); C.guard();
+        await joinCol(k); C.guard();
         if(s.cout){
-          await cueIf("make_" + k, [[.02, ()=> T3.beat(k, 40)]]); C.guard();
+          await cueIf("make_" + k, [[.02, ()=> TC.beat(k, 40)]]); C.guard();
           await makeTen(k, "make_" + k); C.guard();
           W1.set("q", k, s.digit); W1.carry(HTOI.NEXT[k]);
         } else {
-          await cueIf("sum_" + k, [[at("sum_" + k, "n", .4), ()=>{ W1.set("q", k, s.digit); T3.beat(k, 60); }]]);
+          await cueIf("sum_" + k, [[at("sum_" + k, "n", .4), ()=>{ W1.set("q", k, s.digit); TC.beat(k, 60); }]]);
           W1.set("q", k, s.digit);
         }
-        if(s.cin) W1.uncarry(k);   /* (as T2, deck p6: the carry goes once its column is added) */
-        W1.light(k, false); T3.calm(k); await C.wait(200);
+        if(s.cin) W1.uncarry(k);
+        W1.light(k, false); TC.calm(k); await C.wait(200);
       }
-      W1.uncarry(); W1.merge("q"); await C.wait(500); C.guard();
+      W1.uncarry(); W1.merge("q"); [tagGd, tagTk].forEach(e =>{ if(e) e.classList.add("pv-gone"); }); await C.wait(500); C.guard();
 
-      /* ③ predict first: the top two tables greyed; the cards in the check's place */
-      [T1, T2].forEach((T, i)=>{ T.TG.classList.add("pvi-dimt"); LB[i].classList.add("pvi-dimt"); });
-      const hint1 = ()=> C.cue("hint1", [[.1, ()=>{ HTOI.greyPulse(T2, true); LB[1].classList.add("pvi-lab-on"); }], [.995, ()=>{ HTOI.greyPulse(T2, false); LB[1].classList.remove("pvi-lab-on"); }]]);
-      const hint2 = ()=> C.cue("hint2", [[.3, ()=>{ HTOI.rowOn(W1.a); LB[0].classList.add("pvi-lab-on"); K.repulse(W1.a); }], [.995, ()=>{ HTOI.rowOn(W1.a, false); LB[0].classList.remove("pvi-lab-on"); }]]);
-      const reveal = ()=> C.cue("reveal", [[.3, ()=>{ HTOI.rowOn(W1.a); }], [.995, ()=> HTOI.rowOn(W1.a, false)]]);
-      const CW = Math.floor((HS.HW - 2 * 16) / 3), CH = Math.min(92, Math.round(HS.bh * 1.5));
-      await HTOI.pick(C, { options: d.options, answer: d.a, x: xL2, w: HS.HW, y: yL - CH / 2, cls: "pvs-mqrow pvi-mqs", key: "predict", say: "ask",
-        css: "--cw:" + px(CW) + ";--ch:" + px(CH) + ";--cf:" + px(Math.round(CH * .56)),
+      /* ③ predict: (round 6) the power cells come right of the bot; the right one goes into it, it charges and wakes */
+      const hint1 = ()=> C.cue("hint1", [[.1, ()=> K.repulse(W1.b)]]);
+      const hint2 = ()=> C.cue("hint2", [[.3, ()=> K.repulse(W1.a)]]);
+      const reveal = ()=> C.say("reveal");
+      const CF = 62;   // (round 7) the chips' numbers 62 px (File2's options: 56)
+      await R6.pick(C, { Bd, F: CF, options: d.options, answer: d.a, x: RT.x0, y: Math.round(RT.cy - R6.cellH(CF) / 2), w: RT.x1 - RT.x0, par: Wd, key: "predict", say: "ask",
         onWrong: ()=>{ wrongs++; C.late = true; },
         ladder: async (n, Mq)=>{ if(n === 1){ await hint1(); Mq.reask = hint1; } else if(n === 2){ await hint2(); Mq.reask = hint2; }
                                  else { Mq.lock(); await reveal(); Mq.reask = reveal; } } });
-      HTOI.greyPulse(T2, false); HTOI.rowOn(W1.a, false); LB.forEach(e => e.classList.remove("pvi-lab-on"));
       await C.wait(450); C.guard();
-
-      /* ④ the check: 543 − 218 on the third table */
+      /* ④ the check: 543 − 218 on the same table - the card grows a line; the child takes them away (no truck meanwhile) */
+      C.syncV = V;
       let p1 = null, p2 = null;
       await cueIf("take", [[.02, ()=> V.show("a")],
-        [at("take", "a", .3), ()=>{ HTOI.rowOn(W1.q); p1 = HTOI.copyRow(Wd, W1, "q", V, "a", sum); }],
-        [at("take", "b", .62), ()=>{ HTOI.rowOn(W1.q, false); HTOI.rowOn(W1.b); p2 = HTOI.copyRow(Wd, W1, "b", V, "b", d.b).then(()=>{ V.show("b"); V.show("q"); }); }]]);
-      await p1; await p2; C.guard(); V.show(); HTOI.rowOn(W1.q, false); HTOI.rowOn(W1.b, false);
+        /* (round 7) the lines slide to their places as line 2 comes: a copy waits for that slide to end */
+        [at("take", "a", .3), ()=>{ p1 = R6.settled(Bd).then(()=> C.alive() ? HTOI.copyRow(B, W1, "q", V, "a", sum) : null); }],
+        [at("take", "b", .62), ()=>{ p2 = R6.settled(Bd).then(()=> C.alive() ? HTOI.copyRow(B, W1, "b", V, "b", d.b) : null).then(()=>{ if(C.alive()){ V.show("b"); V.show("q"); } }); }]]);
+      await p1; await p2; C.guard(); V.show();
       if(!V.box("a", "o").querySelector(".pvs-v")) V.setNum("a", sum);
       if(!V.box("b", "o").querySelector(".pvs-v")) V.setNum("b", d.b);
       for(const st of P3.steps){ const k = st.k;
         V.light(k);
         if(st.lend){
-          await cueIf("open_" + k, [[.04, ()=> T3.amber(k)], [at("open_" + k, "open", .55), ()=> T3.light(st.from, true)]]); C.guard();
+          await cueIf("open_" + k, [[.04, ()=> TC.amber(k)], [at("open_" + k, "open", .55), ()=>{ oneRod(st.from); TC.light(st.from, true); }]]); C.guard();
           await openTen(st.from, "open_" + k); C.guard(); await C.wait(250);
         }
         if(st.bot){
-          await cueIf("rm_" + k, [[.04, ()=>{ T3.light(k, true); const b = T3.live(k).slice(-1)[0]; if(b) placeNudge(b); }]]); C.guard();
-          await HTOI.tapBlocks(C, T3, sc, k, st.bot, { mode: "take", role: "rm_" + k,
-            each: (b, n)=> GameBus.emit("pv_block_removed", { slide_id: slide.id, kind: k, count: n }) });
+          await cueIf("rm_" + k, [[.04, ()=>{ const L = TC.live(k); TC.only = { k, list: L.slice(-st.bot) }; TC.light(k, true); const b = L.slice(-1)[0]; if(b) placeNudge(b); }]]); C.guard();
+          await HTOI.tapBlocks(C, TC, sc, k, st.bot, { mode: "take", role: "rm_" + k,
+            each: (b, n)=>{ GameBus.emit("pv_block_removed", { slide_id: slide.id, kind: k, count: n }); } });
           C.guard();
         }
-        V.set("q", k, st.ans); V.light(k, false); await T3.left(k); C.guard();
+        V.set("q", k, st.ans); V.light(k, false); await TC.left(k); C.guard();
       }
+      /* (point 11) the truck comes back for its 218 - from the right, beside the card - loads the taken boxes, turns and goes */
+      TK.count(0); await comeBack(1600); C.guard(); TK.honk();
+      for(const b of TC.taken()){ if(!C.alive()) break; G3K.fly(Wd, TG, b, TK, "load").then(()=> TK.count((TK.n || 0) + VAL[b._kind])); await K.wait(150); }
+      await C.wait(800); C.guard(); TK.honk(); await driveOut(1300); C.guard(); TK.count(null);
+      /* the answer: one number - the line says it; what is left beats (no stamp, no ink, no green) */
       V.merge("q"); await C.wait(450);
-      await cueIf("match", [[at("match", "n", .05), ()=>{ HTOI.glow(V.q, "ok"); HTOI.glow(W1.a, "ok"); KINDS.forEach(k => T3.beat(k, 50)); }]]);
-      HTOI.glow(V.q, "ok"); HTOI.glow(W1.a, "ok");
+      /* (round 6: "at last the bot will scan") (round 7) beam rays from its lens to the start (line 1) and the check's answer
+         (line 2), place by place, WHILE the line says the number ("बचे तीन सौ पच्चीस ..."); then every mark goes */
+      let scn = null; const scanNow = ()=>{ if(!scn) scn = R6.scan(C, Bd, d.a, sum - d.b); };
+      await cueIf("match", [[at("match", "n", .05), ()=>{ KINDS.forEach(k => TC.beat(k, 50)); scanNow(); }]]);
+      scanNow(); await scn; C.guard();
+      await R6.unscan(C, Bd); C.guard();
       recordResult(slide, wrongs === 0);
       GameBus.emit("hto_add3_checked", { slide_id: slide.id, phase: slide.phase, first_try: wrongs === 0, latency_ms: Date.now() - state.slideStart });
       C.late = wrongs > 0; setSwMood("happy");
@@ -8973,54 +10602,151 @@ PVModules.HTO_ADD3 = {
     });
   }
 };
-
-/* ================================ HTO_CHECK: numbers only - the shop's register (G3, G4, P1-P6) ================================
-   kind pick (G3: which addition checks it?) · record (G4, P1-P3, P6: add, then सही / गलत) · fact (P4: क्योंकि … इसलिए) ·
-   start (P5: the smudged start found by adding). Each sentence one line, the check under it; the numbers as big as the room
-   lets them be (File2's room: the band closed into Swiftie's circle), File1's 3 x 4 keypad beside the check while it is typed */
+/* ================================ HTO_CHECK: the card (G3, G4) and the balance scale (P1-P6) ================================
+   kind pick (G3: which addition checks it?) · record (G4, P1-P3, P6: add, then judge «बराबर» / «बराबर नहीं») · fact (P4:
+   क्योंकि … इसलिए) · start (P5: the smudged start found by adding). THE CARD holds the two sentences: line 1 the take-away, line 2
+   its check - bare digits, only what is said glows (round 4, points 1 and 6: no boxes, no green, no «सही» ink).
+   G3 / G4 (points 5, 7, 9, 10, 11): the truck brings the card and goes (no trip at the end); the card stands centred; the parcels
+   come UNDER it; G4: the two numbers to compare come BELOW the card, 462 over 452, digit over digit, and the judge is a picture
+   button - a level scale «बराबर» or a tipped one «बराबर नहीं» (the user's choice instead of the stamp).
+   P1-P6 (the user's choice "Balance scale"; point 12: room for everything the maths needs): no truck. The card on top; under it
+   THE SCALE: the start on one pan, the check's two numbers on the other; wooden chocks hold it level until the child has judged.
+   The keypad / the judge buttons / P4's weights come beside the card (it moves aside for them - point 8). The two weights join
+   into one (their sum); the judge; the chocks go and the scale shows it: level, or tipped. P2: tipped - the slip is put right,
+   the weight changes, it levels. P4: tipped from the start (423 against 175): which weight levels it? (a wrong one shows how it
+   tips, and jumps off). P5: the start's weight cannot be read - the sum written gives it back.
+   (round 8, 2026-12-22) P1-P6 (data.rohan, with data.bot): the scale is gone - the user played the demo and picked it: "go ahead
+   and add the game in the file, also remove the progress bar". The Scanner bot (G4's) with a side slot: Rohan walks in and posts
+   his slip, the bot wakes and its screen shows the slip as the line reads it; the check's line copied down (a ray to each
+   number), the sum typed on the keypad beside the bot, the judge under it, the bot scans while the line says what it found (P2:
+   the slip put right, scanned again); P4: the answer a glowing chip; P5: the start under a water blot, the sum fills it. Then
+   Rohan comes back for his receipt and cheers. Rohan is there only before and after the maths. (The scale's code below is
+   used by no page now.)
+   data { kind, a, b, given, answer type|mcq, options, story (the scale), bot, rohan, walk, last, labels, tags, bg, cues } */
 PVModules.HTO_CHECK = {
   mount(host, slide){
     const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), { px, add, setXY } = K, KINDS = HTO.KINDS, kind = d.kind;
+    /* (round 6) G3 / G4 (data.bot): Rohan's checking bot instead of the card - it rolls in from the left and stays, the sentences
+       on its screen in digit cards (.r5c), the answers are power cells, and at the end it scans. P1-P6 are unchanged */
+    /* (round 7) the bot at 1.32: its digit cards File2's size (81 tall) - no table on these pages */
+    const BOT = !!d.bot, BOT_S = 81 / HTOI.sumOf(44, true).bh, RH = BOT && !!d.rohan;
+    if(BOT) sc.classList.add("r5c", "r6"); else sc.classList.add("g4-bare");
+    if(RH) sc.classList.add("r8");
     state.ownsAudio = true; state.locked = false; setNavActive(false); $("navBtn").style.display = "none"; setSwMood("point"); pvReplay(C);
     const sayIf = role => C.has(role) ? C.say(role) : Promise.resolve();
     const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ try{ c[1](); }catch(e){ console.error(e); } }));
-    const story = !!d.story, labels = d.labels || {}, tags = d.tags || {}, lab = !!(labels.L || labels.R), typed = d.answer === "type";
-
-    /* ---- the layout: the register (its two lines) as big as fits, the row under it for the cards / the stamps, the keypad on
-       its right while the total is typed; clear of Swiftie's circle ---- */
-    const A = HTOS.AREA.main, PADW = HTOS.PAD.w, PADH = HTOS.PAD.h, PG = 34, LG = lab ? 22 : 30;
-    const ledP = story ? 26 : 0, ledHead = story ? 46 : 0, ROWH = kind === "pick" ? 110 : 112;
-    function lay(){
-      for(let F = 68; F >= 34; F -= 2){
-        const HS = HTOI.hsumOf(F, lab), lw = HS.HW + 2 * ledP, linesH = ledHead + 2 * (HS.hup + HS.hdown) + LG + ledP, h = linesH + 18 + ROWH;
-        const regW = A.x1 - A.x0 - (typed ? PADW + PG : 0);
-        if(lw > regW || h > A.y1 - A.y0) continue;
-        let x = A.x0 + (regW - lw) / 2, top = Math.max(A.y0, A.cy - h / 2);
-        if(x < A.ex.x && top < A.ex.y){ const xr = A.ex.x + 10; if(xr + lw <= A.x0 + regW) x = xr; else top = A.ex.y + 4; }
-        if(top + h > A.y1) continue;
-        return { F, HS, x, top, lw, h, linesH };
-      }
-      const HS = HTOI.hsumOf(34, lab); return { F: 34, HS, x: A.ex.x + 10, top: A.ex.y + 4, lw: HS.HW + 2 * ledP, h: 0, linesH: ledHead + 2 * (HS.hup + HS.hdown) + LG + ledP };
-    }
-    const LY = lay(), HF = LY.F, HS = LY.HS, hx = LY.x + ledP, hyA = LY.top + ledHead + HS.hup, hyB = hyA + HS.hdown + LG + HS.hup;
-    const under = LY.top + LY.linesH + 18, cx = LY.x + LY.lw / 2;
-    const Wd = HTO.group(sc);
-    if(story){ const lg = add(Wd, "div", "pvi-ledger", "width:" + px(LY.lw) + ";height:" + px(LY.linesH)); setXY(lg, LY.x, LY.top);
-      lg.innerHTML = '<span class="pvi-ledger-h">रजिस्टर</span>'; }
-
+    const story = !!d.story, labels = d.labels || {}, tags = d.tags || {}, lab = !!(labels.L || labels.R), typed = d.answer === "type", CU = d.cues || {};
+    const A = HTOS.AREA.main, GAP = 24;
     const ANS = d.a - d.b, AP = kind === "fact" ? HTOI.addPlan(d.p1, d.p2) : HTOI.addPlan(kind === "start" ? d.given : (d.given != null ? d.given : ANS), d.b);
+    /* a number in the sentences' own digits (n null: «? ? ?») */
+    const numCard = (par, n, F, cls)=>{ const S2 = HTOI.sumOf(F), e = add(par, "div", "pv-vc pvs-vc pvi-vc pvi-slot g3-cmp " + (cls || ""), "font-size:" + px(F) + ";height:" + px(S2.bh) + ";width:" + px(S2.W) + ";gap:" + px(S2.gap));
+      const dg = HTOI.cells(n); e.innerHTML = KINDS.map((k, i)=> '<span class="pv-d pvs-d pvs-d' + k + (dg[i] == null ? " pv-qd" : "") + '">' + (dg[i] == null ? "?" : '<b class="pvs-v">' + dg[i] + '</b>') + '</span>').join("");
+      e._S = S2; e._F = F; return e; };
+    /* the SYNC look for a moment: a weight's plate, a number's digits */
+    const sayOn = (e, ms)=>{ if(!e) return; const ts = e.classList.contains("g4-wt") ? [e] : (e.matches(".pv-d") ? [e] : [...e.querySelectorAll(".pv-d")]);
+      ts.forEach(t =>{ t.classList.remove("g4-say"); void t.offsetWidth; t.classList.add("g4-say"); setTimeout(()=> t.classList.remove("g4-say"), ms || 1100); }); };
+
+    const Wd = HTO.group(sc);
+    const bandOpen = ()=> !document.body.classList.contains("band-mini");
+    const room = ()=> bandOpen() ? Object.assign({}, A, { y0: A.band + 8, ex: null }) : A;
+
+    /* ---- the card and its two lines ---- */
+    const Cd = BOT ? R6.bot(Wd, { F: 44, cm: kind === "fact" ? -1 : AP.steps.some(s => s.cout) ? 1 : -1, lab: RH && lab, mouth: RH }) : G3K.card(Wd, { F: story ? 46 : 56, lab, lines: 2 }), B = Cd.board;
+    const line = (i, o)=> HTOI.hsum(B, Object.assign({ x: Cd.lx, y: Cd.ly[i], F: Cd.F, tagLeft: true, card: BOT, labsEach: RH }, o));
     let Lw, Rw = null;
     if(kind === "fact"){
-      Lw = HTOI.hsum(Wd, { x: hx, y: hyA, F: HF, top: d.p1, bot: d.p2, op: "+", ans: d.a, labels: labels.L, tag: tags.L || "क्योंकि", tagCls: "pvi-tag-add" });
-      Rw = HTOI.hsum(Wd, { x: hx, y: hyB, F: HF, op: "−", empty: true, ans: null, labels: labels.R, tag: tags.R || "इसलिए", tagCls: "pvi-tag-sub" });
+      Lw = line(0, { top: d.p1, bot: d.p2, op: "+", ans: d.a, labels: labels.L, tag: tags.L || "क्योंकि", tagCls: "pvi-tag-add" });
+      Rw = line(1, { op: "−", empty: true, ans: null, labels: labels.R, tag: tags.R || "इसलिए", tagCls: "pvi-tag-sub" });
     } else {
-      Lw = HTOI.hsum(Wd, { x: hx, y: hyA, F: HF, top: d.a, topQ: kind === "start", bot: d.b, op: "−", ans: kind === "start" ? d.given : (d.given != null ? d.given : ANS),
-                           labels: labels.L, tag: tags.L || "घटाव", tagCls: "pvi-tag-sub" });
-      /* a typed total: three place-value boxes until right; a total chosen from cards: one "?" card */
-      if(kind !== "pick") Rw = HTOI.hsum(Wd, { x: hx, y: hyB, F: HF, op: "+", empty: true, labels: labels.R, tag: tags.R || "जाँच", tagCls: "pvi-tag-chk", slots: typed ? ["q"] : [] });
+      Lw = line(0, { top: d.a, topQ: kind === "start", bot: d.b, op: "−", ans: kind === "start" ? d.given : (d.given != null ? d.given : ANS), labels: labels.L, tag: tags.L || "घटाव", tagCls: "pvi-tag-sub" });
+      if(kind !== "pick") Rw = line(1, { op: "+", empty: true, labels: labels.R, tag: tags.R || "जाँच", tagCls: "pvi-tag-chk", slots: typed ? ["q"] : [] });
     }
-    [Lw].concat(Rw ? [Rw] : []).forEach(V => V.hide());
-    HTOS.intro(Wd, A, LY.top - (Lw.tag ? 0 : 0));
+    if(Rw) Rw.hide();
+    if(RH && kind === "start") Lw.a.classList.add("r8-wet");   // (round 8) P5: the start under a water blot
+    C.syncV = Lw;
+    /* (round 7) the scan: line 1's start against line 2's answer (G3's line 2 comes once it is chosen) */
+    if(BOT) Object.defineProperty(Cd, "L", { get: ()=> [Lw, Rw], configurable: true });
+
+    /* ---- (P) the scale, under the card's row ---- */
+    const WF = 38, WS = ART4.weightSize(WF), OF = 34, OS = ART4.weightSize(OF);
+    let S = null, SC = null; const W = {};
+    if(story){
+      SC = { cx: A.cx, py: 430, arm: 290, drop: WS.h + WS.ring + 24, panW: 300, base: 676 };
+      S = ART4.scale(Wd, SC); S.el.style.zIndex = 1; S.el.classList.add("pv-hide");
+      if(kind === "fact"){ S.lock(false); Object.values(S.chocks).forEach(c => c.style.display = "none"); }
+    }
+    /* the card's row (P): over the scale; the room (G) */
+    const topRoom = ()=> Object.assign({}, room(), { y1: SC.py - 82 });
+
+    /* ---- the places (point 8: all centred; a new thing moves the others) ---- */
+    let PANEL = null, ROWS = [], LYR = null, ROH = null;
+    const lay = ()=>{ const cz = Cd.size();
+      /* (round 8) P1-P6: the bot low (where it stands with the band open - it stays there when the band closes), Rohan's place
+         left of it, the keypad right of it (its middle on the bot's body), a row of answers under it (the stack centred) */
+      if(RH){ const cs = BOT_S, cw = cz.w * cs, ch = cz.h * cs, RA = ROWS.length ? room() : Object.assign({}, A, { y0: A.band + 8, ex: null });
+        const row = [{ k: "card", w: cw, h: ch }];
+        if(ROH) row.unshift({ k: "roh", w: ROH.w, h: ch });
+        if(PANEL) row.push({ k: "panel", w: PANEL.w, h: ch });
+        const R = G3K.stack(RA, [row].concat(ROWS.map(r => [r])), ROWS.length ? 30 : GAP, ROH ? ROH.gx : 28);
+        if(R.panel) R.panel.y = R.card.y + (R7.UP + Cd.G.h / 2) * cs - PANEL.h / 2;
+        R.cs = cs; return R; }
+      if(story){ const row = [{ k: "card", w: cz.w, h: cz.h }]; if(PANEL) row.push({ k: "panel", w: PANEL.w, h: PANEL.h });
+        const R = G3K.stack(topRoom(), [row], GAP, 40); R.cs = 1; return R; }
+      const cs = BOT ? BOT_S : ROWS.length ? 1 : Math.min(Cd.n > 1 ? 1.15 : 1.3, (A.w - 80) / cz.w);
+      const R = G3K.stack(room(), [[{ k: "card", w: cz.w * cs, h: cz.h * cs }]].concat(ROWS.map(r => [r])), ROWS.length ? 30 : GAP);
+      R.cs = cs; return R; };
+    const go = ms =>{ const R = lay(); ms = ms == null ? 600 : ms; LYR = R;
+      if(ms) try{ PVSFX.move(); }catch(e){}
+      return (BOT ? Cd.to(R.card.x, R.card.y, R.cs, ms) : ART4.to(Cd.el, R.card.x, R.card.y, R.cs, ms)).then(()=> R); };
+    /* (point 16) the band closes only when what comes next does not fit under it */
+    const fitBand = async ()=>{ if(!bandOpen()) return; const R = lay(), RM = story ? topRoom() : room(); if(R._H > RM.y1 - RM.y0 + .5) await HTOS.closeBand(C, Wd); };
+
+    /* ---- (G) the truck brings the card: it stops under the card's place, the card slides off and grows there; it goes ---- */
+    let TK = null;
+    if(!story && !BOT){ const tk = ART3.fit(380, 176); TK = ART3.truck(Wd, { bw: tk.bw, bh: tk.bh, color: "orange" }); TK.el.style.zIndex = 3; TK._Z = tk.Z; TK.away(-2000); }
+    async function deliver(){
+      const R0 = lay(), Z = TK._Z, AR = room();
+      const at = { x: AR.cx - Z.TW / 2, y: Math.min(AR.y1 - Z.TH - 6, R0.card.y + Cd.h(1) * R0.cs + 40) };
+      await G3K.deliver(C, Wd, TK, Cd, at, { x: R0.card.x, y: R0.card.y, s: R0.cs }, -(at.x + Z.TW + 60)); C.guard();
+      LYR = R0;
+      await TK.driveOut(1333 - TK.x + 60, 1300); TK.away(-(TK.x + Z.TW + 60)); C.guard();
+    }
+    /* (round 6, G3 / G4) the bot rolls in from the left to its place, its sentence on its screen */
+    async function botIn(){ const R = lay(); LYR = R; await Cd.to(R.card.x, R.card.y, R.cs, 0); await R6.rollIn(C, Cd); }
+    /* (P) the card and the scale come in (no truck) */
+    async function cardIn(){
+      const R = lay(); ART4.to(Cd.el, R.card.x, R.card.y, 1, 0); LYR = R;
+      K.show(Cd.el); K.show(S.el);
+      if(!K.reduce()){ Cd.el.animate([{ opacity: 0, translate: "0 -36px" }, { opacity: 1, translate: "0 0" }], { duration: 520, easing: "cubic-bezier(.25,.7,.35,1)" });
+        S.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }); }
+      try{ PVSFX.move(); }catch(e){} await C.wait(560);
+    }
+
+    /* ---- (P) the weights ---- */
+    const panAt = (side, w)=>{ const p = S.pans[side]; return { x: p._x + w._x, y: p._y + w._y }; };
+    /* a weight drops into a pan (from above) - a thud; an unlocked scale swings to what the pans hold */
+    function dropIn(side, n, key){
+      const w = ART4.weight(S.pans[side], n, WF); S.add(side, w, 350); if(key) W[key] = w;
+      if(!K.reduce()) w.animate([{ translate: "0 -150px", opacity: 0 }, { translate: "0 6px", opacity: 1, offset: .78 }, { translate: "0 0", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.35,.05,.55,1)" });
+      setTimeout(()=>{ if(!C.alive()) return; K.knock(); try{ playSfxFile("tt_tray_fly", .25); }catch(e){} if(!S.locked) S.settle(1300); }, 440);
+      return w;
+    }
+    /* the check's two weights side by side as on the card's line: what is left, what was sent */
+    const orderR = ()=>{ if(W.q && W.b){ S.pans.R._items = [W.q, W.b].concat(S.pans.R._items.filter(x => x !== W.q && x !== W.b)); S.layout("R", 380); } };
+    /* the right pan's weights slide together and become ONE weight: their sum */
+    async function joinWeights(total){
+      const its = S.pans.R._items.slice(), cx = (SC.panW - WS.w) / 2;
+      its.forEach(w => ART4.to(w, cx, w._y, 1, 420));
+      try{ playSfxFile("tt_tray_fly", .35); }catch(e){}
+      await C.wait(440); C.guard();
+      its.forEach(w =>{ S.remove("R", w); w.remove(); });
+      W.J = ART4.weight(S.pans.R, total, WF, "g4-wt-join"); S.add("R", W.J, 0); K.pop(W.J); K.knock();
+      try{ PVSFX.magic(); const c = K.centre(W.J, sc); K.sparkles(C, c.x, c.y, 10); }catch(e){}
+      await C.wait(450);
+    }
+    /* the chocks go: the scale swings to what the pans hold */
+    async function release(){ S.lock(false); await C.wait(260); await S.settle(1700);
+      if(S.want() === 0) try{ const c = K.centre(S.needle, sc); K.sparkles(C, c.x, c.y, 12); PVSFX.magic(); }catch(e){} }
 
     let wrongs = 0;
     const miss = async ()=>{ wrongs++; C.late = true;
@@ -9028,165 +10754,1088 @@ PVModules.HTO_CHECK = {
       GameBus.emit("answer_wrong", { slide_id: slide.id, phase: slide.phase, attempts: wrongs });
       try{ sfxWrongSoft(); }catch(e){} setSwMood("tryagain"); await C.wait(450); setSwMood("hint"); };
     const showAll = V => V.show();
-    /* the check's rows come from the subtraction: what is left (or the record's answer), what was taken / sent */
-    async function backRows(){
-      const c = (d.cues || {}).back || [.3, .66]; let p1 = null, p2 = null;
-      await cueIf("back", [[.02, ()=> Rw.show("a")],
-        [c[0], ()=>{ HTOI.rowOn(Lw.q); p1 = HTOI.copyRow(Wd, Lw, "q", Rw, "a", AP.top); }],
-        [c[1], ()=>{ HTOI.rowOn(Lw.q, false); HTOI.rowOn(Lw.b); p2 = HTOI.copyRow(Wd, Lw, "b", Rw, "b", d.b).then(()=>{ Rw.show("b"); Rw.show("q"); }); }]]);
+    /* the check's line: what is left and what was sent come down from line 1 (on the scale they glow as they are named) */
+    /* (round 8) role / n1 / n2: P4's line 2 («इसलिए», its own line «copy»); on the bot (P1-P6) a ray from its lens to each number copied */
+    async function backRows(role, n1, n2){
+      role = role || "back"; n1 = n1 == null ? AP.top : n1; n2 = n2 == null ? d.b : n2;
+      C.syncV = Rw;
+      const c = CU[role] || [.3, .66]; let p1 = null, p2 = null;
+      const ray = e =>{ if(!RH || !e) return; const bm = R7.beam(Cd.B, [e]); setTimeout(()=> bm.off(), 760); };
+      await cueIf(role, [[.02, ()=> Rw.show("a")],
+        [c[0], ()=>{ sayOn(W.q); ray(Lw.q); p1 = HTOI.copyRow(B, Lw, "q", Rw, "a", n1); }],
+        [c[1], ()=>{ sayOn(W.b); ray(Lw.b); p2 = HTOI.copyRow(B, Lw, "b", Rw, "b", n2).then(()=>{ Rw.show("b"); Rw.show("q"); }); }]]);
       await p1; await p2; C.guard();
-      showAll(Rw); HTOI.rowOn(Lw.q, false); HTOI.rowOn(Lw.b, false);
-      if(!Rw.box("a", "o").querySelector(".pvs-v")) Rw.setNum("a", AP.top);
-      if(!Rw.box("b", "o").querySelector(".pvs-v")) Rw.setNum("b", d.b);
+      showAll(Rw);
+      if(!Rw.box("a", "o").querySelector(".pvs-v")) Rw.setNum("a", n1);
+      if(!Rw.box("b", "o").querySelector(".pvs-v")) Rw.setNum("b", n2);
     }
-    /* the help lines of the check's total */
-    const order = ()=> C.cue("order", [[.08, ()=> Rw.light("o")], [.4, ()=>{ Rw.light("o", false); Rw.light("t"); }], [.7, ()=>{ Rw.light("t", false); Rw.light("h"); }]])
-      .then(()=> KINDS.forEach(k => Rw.light(k, false)));
-    const h2 = ()=>{ const c = (d.cues || {}).h2 || [.03, .36, .7];
-      return C.cue("h2", [[c[0], ()=>{ Rw.light("o"); if(AP.step("o").cout) setTimeout(()=> Rw.carry("t"), 900); }],
-                          [c[1], ()=>{ Rw.light("o", false); Rw.light("t"); if(AP.step("t").cout) setTimeout(()=> Rw.carry("h"), 900); }],
-                          [c[2], ()=>{ Rw.light("t", false); Rw.light("h"); }], [.995, ()=> Rw.light("h", false)]])
-        .then(()=>{ KINDS.forEach(k => Rw.light(k, false)); AP.steps.forEach(s =>{ if(s.cout) Rw.carry(HTOI.NEXT[s.k]); }); }); };
+    const order = ()=> C.say("order");
+    const h2 = ()=>{ const c = CU.h2 || [.03, .36, .7];
+      return C.cue("h2", [[c[0], ()=>{ if(AP.step("o").cout) setTimeout(()=> Rw.carry("t"), 900); }],
+                          [c[1], ()=>{ if(AP.step("t").cout) setTimeout(()=> Rw.carry("h"), 900); }]])
+        .then(()=> AP.steps.forEach(s =>{ if(s.cout) Rw.carry(HTOI.NEXT[s.k]); })); };
     const carries = ()=> AP.steps.forEach(s =>{ if(s.cout) Rw.carry(HTOI.NEXT[s.k]); });
-    const ROW = { y: under, x: LY.x, w: LY.lw };
+    /* the check's total: typed on the keypad beside the card (P) - or a parcel picked under the card (G4) */
     async function total(){
+      /* (round 8) P1-P3, P5, P6: File1's keypad beside the bot (the bot moves aside for it); a wrong sum - the bot's "oops" */
+      if(typed && BOT){
+        const k = .8, Wp = HTOS.PAD.w * k, Hp = HTOS.PAD.h * k;
+        PANEL = { w: Wp, h: Hp }; await fitBand(); const R = await go(550); C.guard();
+        const pad = HTOS.keypad(Wd); pad.place({ x: R.panel.x, y: R.panel.y, w: Wp, h: Hp, k });
+        const tries = await HTOI.typeIn(C, Rw, pad, { answer: AP.total, ask: "ask_type", order, h2, keys: "keys", onWrong: ()=>{ Cd.B.err(); return miss(); } });
+        carries(); Rw.q.classList.add("pvs-done"); R6.hop(Cd.B.el);
+        try{ sfxCorrect(); }catch(e){} setSwMood("happy");
+        if(!tries) await sayIf("great");
+        pad.el.classList.add("pv-gone"); setTimeout(()=> pad.el.remove(), 450);
+        PANEL = null; await go(500); C.guard();
+        return;
+      }
       if(typed){
-        const pad = HTOS.keypad(Wd);
-        pad.place({ x: LY.x + LY.lw + PG, y: Math.max(A.y0, Math.min(A.y1 - PADH, hyB - PADH / 2 - 20)), w: PADW, h: PADH });
+        const TR = topRoom(), k = Math.min(.8, (TR.y1 - TR.y0 - 8) / HTOS.PAD.h), Wp = HTOS.PAD.w * k, Hp = HTOS.PAD.h * k;
+        PANEL = { w: Wp, h: Hp }; await fitBand(); const R = await go(550); C.guard();
+        const pad = HTOS.keypad(Wd); pad.place({ x: R.panel.x, y: R.panel.y, w: Wp, h: Hp, k });
         const tries = await HTOI.typeIn(C, Rw, pad, { answer: AP.total, ask: "ask_type", order, h2, keys: "keys", onWrong: miss });
         carries(); Rw.q.classList.add("pvs-done");
         try{ sfxCorrect(); }catch(e){} setSwMood("happy");
         if(!tries) await sayIf("great");
-        setTimeout(()=> pad.el.remove(), 400);
+        pad.el.classList.add("pv-gone"); setTimeout(()=> pad.el.remove(), 450);
+        PANEL = null; await go(500); C.guard();
+      } else if(BOT){
+        const F = 62, w = R6.rowW(d.options, F);   // (round 7) glowing chips, the numbers 62 px
+        ROWS = [{ k: "opts", w, h: R6.cellH(F) }]; await fitBand(); const R = await go(550); C.guard();
+        await R6.pick(C, { Bd: Cd, F, options: d.options, answer: AP.total, y: R.opts.y, x: R.opts.x, w, par: Wd, key: "sum", say: "ask",
+          onWrong: ()=>{ wrongs++; C.late = true; },
+          ladder: async (n, Mq)=>{ if(n === 1){ await order(); Mq.reask = order; } else if(n === 2){ await h2(); Mq.reask = h2; }
+                                   else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } },
+          onRight: async (o, p)=>{ carries(); if(p) await R6.flyOut(C, Rw, AP.total, p); Rw.setNum("q", AP.total); Rw.q.classList.add("pvs-done"); await C.wait(400); } });
+        ROWS = []; await C.wait(300);
       } else {
-        await HTOI.pick(C, { options: d.options, answer: AP.total, y: ROW.y, x: ROW.x, w: ROW.w, cls: "pvi-row3", key: "sum", say: "ask",
+        const w = 3 * 214 + 2 * 24;
+        ROWS = [{ k: "opts", w, h: 108 }]; await fitBand(); const R = await go(550); C.guard();
+        await HTOI.pick(C, { options: d.options, answer: AP.total, y: R.opts.y, x: R.opts.x, w, par: Wd, cls: "pvs-mqrow g3-parcels g4-opts", key: "sum", say: "ask", parcel: true,
           onWrong: ()=>{ wrongs++; C.late = true; },
           ladder: async (n, Mq)=>{ if(n === 1){ await order(); Mq.reask = order; } else if(n === 2){ await h2(); Mq.reask = h2; }
                                    else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } },
           onRight: async ()=>{ carries(); Rw.setNum("q", AP.total, 150); Rw.q.classList.add("pvs-done"); await C.wait(500); } });
+        ROWS = []; await C.wait(300);
       }
     }
-    /* compare the check's total with the start: सही / गलत */
-    async function stamp(){
-      const ok = AP.total === d.a;
-      const pairs = ()=> KINDS.forEach((k, i)=> setTimeout(()=>{ Lw.say("a", k); Rw.say("q", k); }, i * 380));
-      const hint1 = ()=> C.cue("stamp_hint", [[.3, pairs]]);
-      const cmp = ()=> C.cue("cmp", [[.15, ()=>{ HTOI.glow(Lw.a, ok ? "ok" : "no"); HTOI.glow(Rw.q, ok ? "ok" : "no");
-        if(!ok) KINDS.forEach(k =>{ const A1 = HTOI.split(d.a)[k], Tt = HTOI.split(AP.total)[k]; if(A1 !== Tt){ Lw.box("a", k).classList.add("pvi-diff"); Rw.box("q", k).classList.add("pvi-diff"); } }); }]]);
-      await HTOI.pick(C, { options: ["सही", "गलत"], answer: ok ? "सही" : "गलत", y: ROW.y, x: ROW.x, w: ROW.w, key: "stamp", fixed: true, cls: "pvi-stamps",
-        say: "stamp_ask", render: HTOI.renderStamp,
+    /* (point 10) THE JUDGE: «बराबर» (a level scale) / «बराबर नहीं» (a tipped one). G4: the total over the start, digit over
+       digit, BELOW the card, the buttons under them. P: the scale's two weights; the buttons beside the card, then the chocks go */
+    async function judge(){
+      const ok = AP.total === d.a, BW = 2 * 230 + 36, BH = 200;
+      let cTop = null, cBot = null, out = ()=>{}, said = false;
+      if(story) PANEL = { w: BW, h: BH };
+      else if(BOT){
+        /* (round 7) no scan screen: the two numbers to judge are on the bot's screen - line 1's start and line 2's total; they
+           light as the question says them (SYNC4), the hints ray them place by place; the bot scans once the child has judged */
+        ROWS = [{ k: "btns", w: BW, h: BH }]; await fitBand(); await go(550); C.guard();
+        out = ()=>{ R6.diff(Cd, false); ROWS = []; go(600); };
+      } else {
+        Cd.lines(2); const RM = A, cz = Cd.size();
+        let F2 = 64; while(F2 > 40 && cz.h + 2 * 30 + 2 * HTOI.sumOf(F2).bh + 18 + BH > RM.y1 - RM.y0){ F2 -= 2; }
+        const S2 = HTOI.sumOf(F2), hC = 2 * S2.bh + 18;
+        ROWS = [{ k: "cmp", w: S2.W, h: hC }, { k: "btns", w: BW, h: BH }];
+        await fitBand(); const R = await go(550); C.guard();
+        cTop = numCard(Wd, AP.total, F2, "g4-cmp-a"); setXY(cTop, R.cmp.x, R.cmp.y); cBot = numCard(Wd, d.a, F2, "g4-cmp-b"); setXY(cBot, R.cmp.x, R.cmp.y + S2.bh + 18);
+        const rule = add(Wd, "i", "g4-cmp-rule", "width:" + px(S2.W + 24)); setXY(rule, R.cmp.x - 12, R.cmp.y + S2.bh + 7);
+        [cTop, cBot, rule].forEach(e => K.show(e));
+        /* they come down from the card: the total from line 2, the start from line 1 */
+        const k0 = R.cs || 1;
+        [[cTop, Rw, "q"], [cBot, Lw, "a"]].forEach(([e, V, row])=>{ if(K.reduce()) return; const f = { x: Cd.el._x + V.X[row] * k0, y: Cd.el._y + (V.y - V.bh / 2) * k0 };
+          e.style.transformOrigin = "0 0";
+          e.animate([{ translate: px(f.x - e._x) + " " + px(f.y - e._y), scale: String(Cd.F * k0 / F2) }, { translate: "0 0", scale: "1" }], { duration: 650, easing: "cubic-bezier(.45,.05,.35,1)" }); });
+        try{ PVSFX.move(); }catch(e){}
+        await C.wait(700);
+        out = ()=>{ [cTop, cBot, rule].forEach(e =>{ e.classList.add("pv-gone"); setTimeout(()=> e.remove(), 500); }); ROWS = []; go(600); };
+      }
+      if(story){ await fitBand(); await go(550); C.guard(); }
+      const BR = story ? LYR.panel : LYR.btns;
+      /* the hint: the two numbers digit by digit (G4), or the two weights one after the other (P) */
+      const pairs = ()=>{ if(BOT) R6.pairs(Cd, 900); else if(cTop) KINDS.slice().reverse().forEach((k, i)=> setTimeout(()=>{ if(C.alive()) [cTop, cBot].forEach(e => sayOn(e.querySelector(".pvs-d" + k), 900)); }, i * 480));
+        else { sayOn(W.L, 1000); setTimeout(()=>{ if(C.alive()) sayOn(W.J, 1000); }, 700); } };
+      const diff = ()=>{ if(BOT){ R6.diff(Cd, true); return; } if(!cTop) return; KINDS.forEach(k =>{ if(HTOI.split(d.a)[k] !== HTOI.split(AP.total)[k]) [cTop, cBot].forEach(e => e.querySelector(".pvs-d" + k).classList.add("pvi-diff")); }); };
+      const hint1 = ()=> C.cue("stamp_hint", [[.2, pairs]]);
+      const cmp = ()=> C.cue("cmp", [[.15, ()=>{ if(!ok) diff(); }]]).then(()=>{ if(BOT) R6.diff(Cd, false); });
+      await HTOI.pick(C, { options: ["बराबर", "बराबर नहीं"], answer: ok ? "बराबर" : "बराबर नहीं", y: BR.y, x: BR.x, w: BW, par: Wd, key: "judge", cls: "g4-sbs",
+        say: "stamp_ask", render: ART4.renderScaleBtn,
+        /* (round 8) P: the sum and the start light as the question names them («जोड़» · «शुरू की संख्या») */
+        cues: RH && CU.ask ? [[CU.ask[0], ()=> sayOn(Rw.q, 1300)], [CU.ask[1], ()=> sayOn(Lw.a, 1300)]] : [],
+        goneAfter: RH ? 60 : undefined,   // (round 8) the buttons fade at once (the right one has shown itself), then the bot moves
         onWrong: ()=>{ wrongs++; C.late = true; },
-        /* two buttons, two helps: 1) the digits are read pair by pair 2) they are compared, the right button glows and the hand
-           points at it */
+        onRight: async o =>{ ART4.alive(o); if(!ok && !BOT) diff(); await C.wait(650); },
         ladder: async (n, Mq)=>{ if(n === 1){ await hint1(); Mq.reask = hint1; }
-                                 else { Mq.lock(); await cmp(); await C.say("stamp_reveal"); Mq.reask = "stamp_reveal"; } } });
-      return ok;
+                                 else { Mq.lock(); await cmp(); await C.say("stamp_reveal"); said = true; Mq.reask = "stamp_reveal"; } } });
+      C.guard();
+      if(story){ PANEL = null; await go(500); C.guard(); await release(); C.guard(); }
+      /* (round 6) the bot scans what the child judged - (round 7) as the end line starts (finish) */
+      if(BOT) R6.diff(Cd, false);
+      return { ok, out, said };
     }
-    /* a wrong record put right: the right answer in place of the wrong one, the check again */
+    /* a wrong slip put right: the answer on line 1, the check's line, and (P) the weight - its number changes */
     function fixRecord(){
       const R = HTOI.split(ANS);
       KINDS.forEach((k, i)=> setTimeout(()=>{ if(!C.alive()) return; Lw.set("q", k, R[k], "pvi-fixed"); }, i * 140));
-      setTimeout(()=>{ if(!C.alive()) return; const A2 = HTOI.addPlan(ANS, d.b); Rw.uncarry(); KINDS.forEach(k => Rw.set("a", k, HTOI.split(ANS)[k]));
-        A2.steps.forEach(s =>{ if(s.cout) Rw.carry(HTOI.NEXT[s.k]); });
-        KINDS.forEach(k =>{ Lw.box("a", k).classList.remove("pvi-diff"); Rw.box("q", k).classList.remove("pvi-diff"); Rw.set("q", k, HTOI.split(A2.total)[k]); });
-        HTOI.glow(Lw.a, "ok"); HTOI.glow(Rw.q, "ok"); }, 900);
+      setTimeout(()=>{ if(!C.alive()) return; sayOn(Lw.q, 1500);
+        const A2 = HTOI.addPlan(ANS, d.b); Rw.uncarry(); KINDS.forEach(k => Rw.set("a", k, HTOI.split(ANS)[k]));
+        /* (round 8) the new carries once the old ones have faded (a mark still fading blocked its column's new one: G4 / P2) */
+        setTimeout(()=>{ if(C.alive()) A2.steps.forEach(s =>{ if(s.cout) Rw.carry(HTOI.NEXT[s.k]); }); }, 420);
+        KINDS.forEach(k => Rw.set("q", k, HTOI.split(A2.total)[k]));
+        sayOn(Rw.q, 1500);
+        if(W.J){ W.J.setN(A2.total); sayOn(W.J, 1500); } }, 900);
     }
     async function finish(extra){
+      extra = extra || {};
       recordResult(slide, wrongs === 0);
-      GameBus.emit("hto_check_solved", Object.assign({ slide_id: slide.id, phase: slide.phase, kind, first_try: wrongs === 0, latency_ms: Date.now() - state.slideStart }, extra || {}));
-      setSwMood("happy");
-      if(extra && extra.endCues) await cueIf("end", extra.endCues); else await sayIf("end");
-      await C.wait(400);
+      GameBus.emit("hto_check_solved", Object.assign({ slide_id: slide.id, phase: slide.phase, kind, first_try: wrongs === 0, latency_ms: Date.now() - state.slideStart }, extra.ev || {}));
+      C.late = wrongs > 0; setSwMood("happy");
+      const role = extra.role || "end", endCues = (extra.endCues || []).slice();
+      if(C.has(role)) await cueIf(role, endCues); else endCues.forEach(c =>{ try{ c[1](); }catch(e){} });
+      if(extra.after) await extra.after();
+      await C.wait(500);
       completeSlide(wrongs === 0);
+    }
+    const cheer = ()=>{ try{ sfxCorrect(); confettiCannon(); }catch(e){} };
+
+    /* ---- (round 8) P1-P6: ROHAN. His place: left of the bot, the paper in his held-out hand at the side slot's height, ~40 px
+       short of the slit (the slip flies that last bit and is squeezed in) ---- */
+    const RS = 1.15, RO = RH ? R8.rohan(Wd, RS) : null;
+    const rohSlot = ()=> ({ w: RO.w, gx: Math.round(60 + (R8.HAND.x - R8.W0) * RS) });
+    const rohY = R => R.card.y + (R7.UP + Cd.G.h * (R7.MOUTH.y0 + R7.MOUTH.y1) / 2) * R.cs - R8.HAND.y * RS;
+    const offL = x => -(x + RO.w + 40);
+    /* before the maths: he walks (P3 / P6: runs) in with his slip, holds it out, it goes into the slot, the bot wakes (sparks from
+       the slot to its lights). -> once the slip is in: { after } - his wave and his going run on (the bot moves back to the middle) */
+    async function rohanIn(){
+      const wet = kind === "start", run = d.walk === "run", R = LYR;
+      RO.reset({ paper: true, wet, oops: wet }); RO.place(R.roh.x, rohY(R));
+      if(wet) setTimeout(()=>{ if(C.alive()) R8.sfx.drip(); }, 500);
+      await RO.walk(offL(R.roh.x), run ? 1000 : 1500, run ? "run" : "walk"); C.guard();
+      RO.on("r8-fwd"); await C.wait(420);
+      const sl = Cd.B.slit(sc), fly = R8.paper(sc, RO.paperBox(sc), sl, { wet }); RO.on("r8-nop");
+      await C.wait(380); Cd.B.gulp(); R8.sfx.insert(); await fly;
+      Cd.B.charge(Cd.B.cells, sl, sc).catch(()=>{});
+      const after = (async ()=>{
+        await C.wait(380); RO.on("r8-fwd", false);
+        await C.wait(350); RO.on("r8-up"); if(!wet) RO.on("r8-happy");
+        await C.wait(450); RO.on("r8-up", false); RO.on("r8-flip");
+        ROH = null; go(700);
+        await RO.walk(offL(RO.el._x), 1300, "walk", true); RO.reset({});
+      })().catch(e =>{ if(e !== C.STOP) console.error(e); });
+      return { after };
+    }
+    /* after the maths: the marks off; he comes back (P2: "oops" - his slip was wrong), the slot prints his receipt into his hand,
+       he cheers (a jump or a sway, by turns - P6: a big jump, more confetti, the bot dances) and goes */
+    async function rohanOut(){
+      const last = !!d.last, oops = kind === "record" && AP.total !== d.a;
+      await R6.unscan(C, Cd);
+      ROH = rohSlot(); const R = await go(600); C.guard();
+      RO.reset({ oops }); RO.place(R.roh.x, rohY(R));
+      await RO.walk(offL(R.roh.x), last ? 1000 : 1400, last ? "run" : "walk"); C.guard();
+      RO.on("r8-fwd"); await C.wait(380);
+      R8.sfx.print(); Cd.B.gulp();
+      await R8.paper(sc, RO.paperBox(sc), Cd.B.slit(sc), { out: true }); C.guard();
+      RO.on("r8-nop", false); RO.on("r8-rcpt"); await C.wait(290);
+      const ch = last ? "r8-jump" : R8.nextCheer();
+      RO.on("r8-oops", false); RO.on("r8-happy"); RO.on("r8-up"); RO.on(ch); setSwMood("happy");
+      try{ confettiCannon(); }catch(e){}
+      if(last){ R8.sfx.big(); Cd.B.el.classList.add("r8-dance"); setTimeout(()=>{ if(C.alive()) try{ confettiCannon(); }catch(e){} }, 500); }
+      else { R8.sfx.win(); R6.hop(Cd.B.el); }
+      await C.wait(1150);
+      RO.on(ch, false); RO.on("r8-up", false); Cd.B.el.classList.remove("r8-dance");
+      await C.wait(400);
+      RO.on("r8-flip"); ROH = null; go(700);
+      await RO.walk(offL(RO.el._x), 1400, "walk", true); RO.reset({});
+    }
+    /* the page's end line while Rohan comes for his receipt; the page ends once he has gone */
+    const endWithRohan = ev =>{ let rb = null;
+      return finish({ ev, endCues: [[.02, ()=>{ rb = rohanOut().catch(e =>{ if(e !== C.STOP) console.error(e); }); }]], after: async ()=>{ if(rb) await rb; } }); };
+
+    /* ---------- (round 8) P1-P6 ---------- */
+    async function rohanRun(){
+      const ci = CU.intro || [.3, .55, .8];
+      /* the bot asleep, its screen empty, beside where Rohan will stand; his slip goes in; the slip shows on the screen as the line
+         reads it - each number with its name */
+      Lw.hide(); ROH = rohSlot(); const R0 = lay(); LYR = R0;
+      await Cd.to(R0.card.x, R0.card.y, R0.cs, 0); R6.relayout(Cd, true);
+      Cd.B.el.classList.remove("pv-hide"); if(!K.reduce()) Cd.B.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+      await C.wait(450);
+      const RI = await rohanIn(); C.guard();
+      C.syncV = Lw;
+      await cueIf("intro", ["a", "b", "q"].map((p, i)=> [ci[i], ()=> Lw.show(p)])); C.guard();
+      Lw.show(); await RI.after; C.guard();
+      Cd.lines(2); await fitBand(); C.guard(); await go(550); C.guard();
+
+      /* P4: «क्योंकि» 248 + 175 = 423, so «इसलिए» 423 − 175 = ? - picked as a chip, without subtracting */
+      if(kind === "fact"){
+        await backRows("copy", d.a, d.p2); C.guard();
+        const F = 62, w = R6.rowW(d.options, F);
+        ROWS = [{ k: "opts", w, h: R6.cellH(F) }]; await fitBand(); const R = await go(550); C.guard();
+        await R6.pick(C, { Bd: Cd, F, options: d.options, answer: d.p1, y: R.opts.y, x: R.opts.x, w, par: Wd, key: "fact", say: "prompt",
+          onWrong: ()=>{ wrongs++; C.late = true; },
+          ladder: async (n, Mq)=>{ if(n === 1){ await C.say("hint1"); Mq.reask = "hint1"; } else if(n === 2){ await C.say("hint2"); Mq.reask = "hint2"; }
+                                   else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } },
+          onRight: async (o, p)=>{ if(p) await R6.flyOut(C, Rw, d.p1, p); Rw.setNum("q", d.p1); Rw.q.classList.add("pvs-done"); await C.wait(400); } });
+        C.guard(); ROWS = []; go(600);
+        C.late = wrongs > 0;
+        /* the bot rays the slip's first number and the answer while the line says it: the same */
+        let scn = null; const scanNow = ()=>{ if(!scn) scn = R6.scan(C, Cd, d.p1, d.p1); };
+        await cueIf("correct", [[R6.numAt(C, C.right("correct"), d.p1, .35), scanNow]]); C.guard();
+        scanNow(); await scn; C.guard();
+        return endWithRohan({});
+      }
+
+      /* the check's line, its sum on the keypad */
+      await backRows(); C.guard();
+      await total(); C.guard();
+
+      /* P5: the sum is the lost start - it goes up into the blot, which dries; the bot rays the two: the same */
+      if(kind === "start"){
+        let up = null, scn = null;
+        const fill = ()=>{ if(!up) up = (async ()=>{ const bm = R7.beam(Cd.B, [Rw.q]); await HTOI.copyRow(B, Rw, "q", Lw, "a", AP.total); bm.off();
+          Lw.a.classList.remove("pvi-topq", "r8-wet"); Lw.a.classList.add("r8-dry"); sayOn(Lw.a, 1300); })(); };
+        const scanNow = ()=>{ if(!scn) scn = (up || Promise.resolve()).then(()=> R6.scan(C, Cd, AP.total, AP.total)); };
+        await cueIf("fill", [[.03, fill], [CU.fill || .55, scanNow]]); C.guard();
+        fill(); await up; scanNow(); await scn; C.guard();
+        return endWithRohan({ start: AP.total });
+      }
+
+      /* the judge; the bot scans while the line says what it found (said already as the last help: it scans quietly) */
+      const J = await judge(); C.guard();
+      await C.wait(500); J.out(); await C.wait(650); C.guard();   // (the buttons gone first, then the bot moves)
+      let scn = null; const scanNow = ()=>{ if(!scn) scn = R6.scan(C, Cd, d.a, AP.total); };
+      if(J.said) scanNow(); else await cueIf("stamp_reveal", [[.03, scanNow]]);
+      C.guard(); scanNow(); await scn; C.guard();
+      /* P2: the slip put right, then scanned again */
+      if(!J.ok){
+        let re = null; const rescan = ()=>{ if(!re) re = R6.scan(C, Cd, d.a, HTOI.addPlan(ANS, d.b).total, { quick: true }); };
+        await cueIf("fix", [[.02, ()=> R6.unscan(C, Cd)], [CU.fix || .3, fixRecord], [CU.rescan || .8, rescan]]); C.guard();
+        rescan(); await re; C.guard();
+      }
+      return endWithRohan({ record_ok: J.ok });
     }
 
     K.run(C, async ()=>{
       await C.wait(200);
+      if(RH) return rohanRun();
+      /* the card arrives: on the truck's back (G) - or with the scale (P) */
+      if(story) await cardIn(); else if(BOT) await botIn(); else await deliver();
+      C.guard();
+      const ci = CU.intro;
+
+      /* ---------- P4 (fact): the scale is tipped; which weight levels it? ---------- */
       if(kind === "fact"){
-        /* क्योंकि p1 + p2 = whole, इसलिए whole − p2 = ? - the whole and the part sent move down from the addition */
-        showAll(Lw);
-        const c = (d.cues || {}).intro || [.05, .3, .55, .8];
+        const c = ci || [.05, .3, .55, .8];
         let mv = null;
-        const down = ()=>{ Rw.show("a"); Rw.show("b");
-          mv = Promise.all([HTOI.copyRow(Wd, Lw, "q", Rw, "a", d.a), HTOI.copyRow(Wd, Lw, "b", Rw, "b", d.p2)]).then(()=> showAll(Rw)); };
-        await cueIf("intro", [[c[0], ()=> HTOI.rowOn(Lw.a)], [c[1], ()=>{ HTOI.rowOn(Lw.a, false); HTOI.rowOn(Lw.b); }], [c[2], ()=>{ HTOI.rowOn(Lw.b, false); HTOI.rowOn(Lw.q); }],
-                              [c[3], ()=>{ HTOI.rowOn(Lw.q, false); down(); HTOI.rowOn(Rw.b); }], [.99, ()=> HTOI.rowOn(Rw.b, false)]]);
-        if(!mv) down(); await mv; C.guard(); showAll(Rw);
+        const down = ()=>{ if(mv) return; dropIn("R", d.p2, "b");
+          mv = (async ()=>{ await HTOS.closeBand(C, Wd); Cd.lines(2, 450); await go(500); Rw.show("a"); Rw.show("b"); C.syncV = Rw;
+            await Promise.all([HTOI.copyRow(B, Lw, "q", Rw, "a", d.a), HTOI.copyRow(B, Lw, "b", Rw, "b", d.p2)]); showAll(Rw); })(); };
+        await cueIf("intro", [[c[2], ()=>{ if(!W.L) dropIn("L", d.a, "L"); }], [c[3], down]]);
+        if(!W.L) dropIn("L", d.a, "L"); down(); await mv; C.guard();
         if(!Rw.box("a", "o").querySelector(".pvs-v")) Rw.setNum("a", d.a); if(!Rw.box("b", "o").querySelector(".pvs-v")) Rw.setNum("b", d.p2);
-        [Lw.a, Lw.b, Lw.q, Rw.b].forEach(e => HTOI.rowOn(e, false));
-        await HTOS.closeBand(C, Wd); C.guard();
-        const hint1 = ()=> C.cue("hint1", [[.05, ()=> HTOI.rowOn(Lw.q)], [.35, ()=>{ HTOI.rowOn(Lw.a); HTOI.rowOn(Lw.b); }], [.99, ()=> [Lw.a, Lw.b, Lw.q].forEach(e => HTOI.rowOn(e, false))]]);
-        const hint2 = ()=> C.cue("hint2", [[.1, ()=>{ HTOI.rowOn(Rw.a); HTOI.rowOn(Lw.q); }], [.4, ()=>{ HTOI.rowOn(Rw.b); HTOI.rowOn(Lw.b); }], [.75, ()=> HTOI.glow(Lw.a, "ok")],
-                                                [.99, ()=> [Rw.a, Rw.b, Lw.q, Lw.b].forEach(e => HTOI.rowOn(e, false))]]);
-        await HTOI.pick(C, { options: d.options, answer: d.p1, y: ROW.y, x: ROW.x, w: ROW.w, cls: "pvi-row3", key: "fact", say: "prompt",
-          onWrong: ()=>{ wrongs++; C.late = true; },
+        const hint1 = ()=> C.say("hint1");
+        const hint2 = ()=> C.say("hint2");
+        /* a weight from the row beside the card flies into the right pan */
+        const fly = (o, v)=>{ const w = ART4.weight(S.pans.R, v, WF, "g4-wt-try"); S.add("R", w, 350);
+          const p = panAt("R", w), r = o.getBoundingClientRect(), s = sc.getBoundingClientRect(), kk = s.width / 1333 || 1;
+          const from = { x: (r.left - s.left) / kk, y: (r.top - s.top) / kk };
+          if(!K.reduce()) w.animate([{ translate: px(from.x - p.x) + " " + px(from.y - p.y), scale: String(OF / WF) }, { translate: px((from.x - p.x) / 2) + " " + px(Math.min(from.y, p.y) - p.y - 90), scale: "1.05", offset: .5 },
+                                     { translate: "0 0", scale: "1" }], { duration: 650, easing: "cubic-bezier(.4,.1,.4,1)" });
+          return w; };
+        /* a wrong weight: in it goes, the scale shows how it does not level - and it jumps off again */
+        const tryW = (o, v)=>{ const w = fly(o, v);
+          setTimeout(()=>{ if(!C.alive()) return; K.knock(); S.settle(1100); }, 640);
+          setTimeout(()=>{ if(!C.alive()) return; S.remove("R", w); S.settle(1100);
+            if(!K.reduce()) w.animate([{ translate: "0 0", opacity: 1 }, { translate: "40px -110px", opacity: 1, offset: .5 }, { translate: "90px 60px", opacity: 0 }], { duration: 650, easing: "ease-in", fill: "forwards" });
+            setTimeout(()=>{ w.remove(); S.layout("R", 300); }, 660); }, 2000); };
+        PANEL = { w: 3 * OS.w + 2 * 28, h: OS.h + OS.ring + 6 }; await go(550); C.guard();
+        await HTOI.pick(C, { options: d.options, answer: d.p1, y: LYR.panel.y, x: LYR.panel.x, w: PANEL.w, par: Wd, cls: "g4-wtopts", key: "fact", say: "prompt",
+          render: (o, v)=>{ o.classList.add("g4-wtopt"); ART4.weight(o, v, OF); },
+          onWrong: (n, o)=>{ wrongs++; C.late = true; if(o) tryW(o, o._v); },
           ladder: async (n, Mq)=>{ if(n === 1){ await hint1(); Mq.reask = hint1; } else if(n === 2){ await hint2(); Mq.reask = hint2; }
                                    else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } },
-          onRight: async ()=>{ Rw.setNum("q", d.p1, 150); Rw.q.classList.add("pvs-done"); HTOI.glow(Rw.q, "ok"); HTOI.glow(Lw.a, "ok"); await C.wait(500); } });
-        C.late = wrongs > 0;
-        if(C.has("correct")) await C.say("correct");
-        return finish();
+          onRight: async o =>{ const w = fly(o, d.p1); W.p1 = w; await C.wait(660); K.knock(); await S.settle(1500);
+            try{ const c = K.centre(S.needle, sc); K.sparkles(C, c.x, c.y, 12); PVSFX.magic(); }catch(e){}
+            Rw.setNum("q", d.p1, 150); Rw.q.classList.add("pvs-done"); sayOn(Rw.q); await C.wait(400); } });
+        C.guard(); PANEL = null; go(500);
+        C.late = wrongs > 0; cheer();
+        return finish({ role: "correct" });
       }
 
-      /* the subtraction (the record) */
-      showAll(Lw);
-      const ci = (d.cues || {}).intro;
-      if(ci) await cueIf("intro", [[ci[0], ()=> HTOI.rowOn(Lw.a)], [ci[1], ()=>{ HTOI.rowOn(Lw.a, false); HTOI.rowOn(Lw.b); }], [ci[2], ()=>{ HTOI.rowOn(Lw.b, false); HTOI.rowOn(Lw.q); }],
-                                   [.99, ()=> HTOI.rowOn(Lw.q, false)]]);
-      else await sayIf("intro");
-      [Lw.a, Lw.b, Lw.q].forEach(e => HTOI.rowOn(e, false));
-      await HTOS.closeBand(C, Wd); C.guard();
-
+      /* ---------- G3 (pick): which addition checks it? the parcels under the card ---------- */
       if(kind === "pick"){
-        /* which addition checks it? three one-line additions */
-        const opts = d.options, OK = opts[0];
-        const render = (o, v)=>{ const [tp, bt] = v.split("+"); o.classList.add("pvi-minicard", "pvi-mh");
-          o.innerHTML = '<span class="pvi-mini-h">' + tp + '<i>+</i>' + bt + '</span>'; };
-        const hint1 = ()=> C.cue("hint1", [[.25, ()=> HTOI.rowOn(Lw.q)], [.6, ()=> HTOI.rowOn(Lw.b)], [.99, ()=>{ HTOI.rowOn(Lw.q, false); HTOI.rowOn(Lw.b, false); }]]);
-        const hint2 = ()=> C.cue("hint2", [[.1, ()=>{ HTOI.rowOn(Lw.q); K.repulse(Lw.q); }], [.45, ()=>{ HTOI.rowOn(Lw.b); K.repulse(Lw.b); }], [.99, ()=>{ HTOI.rowOn(Lw.q, false); HTOI.rowOn(Lw.b, false); }]]);
-        /* the cards stand where the check will be written (line 2) */
-        const pW = Math.max(LY.lw, 3 * 290 + 2 * 22), pX = Math.max(A.x0, Math.min(A.x1 - pW, cx - pW / 2));
-        await HTOI.pick(C, { options: opts, answer: OK, y: hyB - 48, x: pX, w: pW, cls: "pvi-pickrow", key: "pick", say: "ask", render,
-          onWrong: ()=>{ wrongs++; C.late = true; },
+        await sayIf("intro"); C.guard();
+        const opts = d.options, OK = d.check || opts[0];
+        const render = (o, v)=>{ const [tp, bt] = v.split("+"); o.classList.add("g3-parcel", "g3-parcel-w");
+          o.innerHTML = '<i class="g3-pc-tape"></i><b class="g3-pc-lab pvi-mini-h">' + tp + '<i>+</i>' + bt + '</b>'; };
+        const hint1 = ()=> C.say("hint1");
+        const hint2 = ()=> C.cue("hint2", [[.1, ()=> K.repulse(Lw.q)], [.45, ()=> K.repulse(Lw.b)]]);
+        const PF = 52, pW = BOT ? R6.rowW(opts, PF) : 3 * 300 + 2 * 22;   // (round 7) sum chips, the numbers 52 px
+        ROWS = [{ k: "opts", w: pW, h: BOT ? R6.cellH(PF) : 108 }]; await fitBand(); const R = await go(550); C.guard();
+        const pk = { options: opts, answer: OK, y: R.opts.y, x: R.opts.x, w: pW, par: Wd, key: "pick", say: "ask",
+          onWrong: ()=>{ wrongs++; C.late = true; }, onRight: async ()=>{},
           ladder: async (n, Mq)=>{ if(n === 1){ await hint1(); Mq.reask = hint1; } else if(n === 2){ await hint2(); Mq.reask = hint2; }
-                                   else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } } });
-        await C.wait(750);
+                                   else { Mq.lock(); await C.say("reveal"); Mq.reask = "reveal"; } } };
+        if(BOT) await R6.pick(C, Object.assign(pk, { Bd: Cd, F: PF }));
+        else await HTOI.pick(C, Object.assign(pk, { cls: "pvi-pickrow g3-parcels g4-opts", render }));
+        await C.wait(500); C.guard();
+        /* the chosen check becomes the card's second line; the card alone again */
+        ROWS = []; Cd.lines(2, 450); await go(550); C.guard();
         const [tp, bt] = OK.split("+").map(Number), A2 = HTOI.addPlan(tp, bt);
-        /* the chosen check is written under the subtraction: its numbers move down from it */
-        Rw = HTOI.hsum(Wd, { x: hx, y: hyB, F: HF, op: "+", empty: true, tag: tags.R || "जाँच", tagCls: "pvi-tag-chk", slots: ["q"] });
-        Rw.hide(); Rw.show("a"); Rw.show("b");
-        HTOI.rowOn(Lw.q); HTOI.rowOn(Lw.b);
-        await Promise.all([HTOI.copyRow(Wd, Lw, "q", Rw, "a", tp), HTOI.copyRow(Wd, Lw, "b", Rw, "b", bt)]);
-        HTOI.rowOn(Lw.q, false); HTOI.rowOn(Lw.b, false); C.guard();
+        Rw = line(1, { op: "+", empty: true, tag: tags.R || "जाँच", tagCls: "pvi-tag-chk", slots: ["q"] });
+        Rw.hide(); Rw.show("a"); Rw.show("b"); C.syncV = Rw;
+        await Promise.all([HTOI.copyRow(B, Lw, "q", Rw, "a", tp), HTOI.copyRow(B, Lw, "b", Rw, "b", bt)]); C.guard();
         showAll(Rw);
-        const c = (d.cues || {}).sum || [.25, .45, .65];
+        const c = CU.sum || [.25, .45, .65];
+        /* (round 6) the bot scans: the start against the check's total - (round 7) beam rays, WHILE the line says it («छह सौ चौदह!») */
+        let scn = null; const scanNow = ()=>{ if(BOT && !scn){ Rw.uncarry(); Rw.merge("q"); scn = R6.scan(C, Cd, d.a, A2.total); } };
         await cueIf("sum", [[c[0], ()=>{ Rw.set("q", "o", A2.T.o); if(A2.step("o").cout) Rw.carry("t"); }], [c[1], ()=>{ Rw.set("q", "t", A2.T.t); if(A2.step("t").cout) Rw.carry("h"); }],
                             [c[2], ()=>{ Rw.set("q", "h", A2.T.h); Rw.q.classList.add("pvs-done");
-                                         /* the last place written: the three boxes join into one card at once */
-                                         setTimeout(()=>{ if(!C.alive()) return; Rw.merge("q"); HTOI.glow(Rw.q, "ok"); HTOI.glow(Lw.a, "ok"); }, 450); }]]);
-        Rw.setNum("q", A2.total); Rw.q.classList.add("pvs-done");
-        if(!Rw.q.classList.contains("pvi-one")){ await C.wait(300); Rw.merge("q"); HTOI.glow(Rw.q, "ok"); await C.wait(400); }
-        C.late = wrongs > 0;
-        /* (deck p9 CR: "614 and 614 glow green; confetti") */
-        try{ sfxCorrect(); confettiCannon(); }catch(e){}
-        await sayIf("correct");
-        return finish();
+                                         setTimeout(()=>{ if(!C.alive()) return; Rw.uncarry(); Rw.merge("q"); }, 450); }],
+                            [Math.max(c[2] + .08, R6.numAt(C, "sum", A2.total, .8)), scanNow]]);
+        /* a safety for a skipped cue only - re-setting digits already shown replays their pop-in (r7: it blinked the 1 and 4 mid-scan) */
+        if(["o", "t", "h"].some(k =>{ const b = Rw.box("q", k); return b && !b.querySelector(".pvs-v"); })) Rw.setNum("q", A2.total); Rw.q.classList.add("pvs-done");
+        if(!Rw.q.classList.contains("pvi-one")){ await C.wait(300); Rw.merge("q"); await C.wait(300); }
+        if(BOT){ scanNow(); await scn; C.guard(); }
+        C.late = wrongs > 0; cheer();
+        return finish({ role: "correct", after: BOT ? ()=> R6.unscan(C, Cd) : null });
       }
 
-      /* record / start: the check's rows, its total, then the stamp (record) or the start written back (start) */
-      await backRows();
+      /* ---------- the take-away named; on the scale its numbers drop into the pans as the line names them ---------- */
+      if(story){
+        const c = ci || [.1, .4, .7];
+        await cueIf("intro", [[c[0], ()=>{ if(!W.L) dropIn("L", kind === "start" ? null : d.a, "L"); }],
+                              [c[1], ()=>{ if(!W.b) dropIn("R", d.b, "b"); }],
+                              [c[2], ()=>{ if(!W.q){ dropIn("R", AP.top, "q"); setTimeout(()=>{ if(C.alive()) orderR(); }, 120); } }]]);
+        if(!W.L) dropIn("L", kind === "start" ? null : d.a, "L"); if(!W.b) dropIn("R", d.b, "b"); if(!W.q){ dropIn("R", AP.top, "q"); orderR(); }
+        await C.wait(500); C.guard();
+      } else { await sayIf("intro"); C.guard(); }
+
+      /* ---------- record / start: the check's line, its total (P: the weights join), then the judge or the start ---------- */
+      Cd.lines(2, 450);
+      if(story) await HTOS.closeBand(C, Wd); else await fitBand();
+      C.guard(); await go(550); C.guard();
+      await backRows(); C.guard();
       await total(); C.guard();
+      if(story){ await joinWeights(AP.total); C.guard(); }
       if(kind === "start"){
-        HTOI.rowOn(Rw.q); await HTOI.copyRow(Wd, Rw, "q", Lw, "a", AP.total); HTOI.rowOn(Rw.q, false);
-        Lw.a.classList.remove("pvi-topq"); HTOI.glow(Lw.a, "ok"); HTOI.glow(Rw.q, "ok");
-        return finish({ start: AP.total });
+        /* P5: the sum is the start - it goes back on line 1, and the unreadable weight shows it */
+        await HTOI.copyRow(B, Rw, "q", Lw, "a", AP.total); C.guard();
+        Lw.a.classList.remove("pvi-topq"); sayOn(Lw.a, 1300);
+        if(W.L){ W.L.setN(AP.total); sayOn(W.L, 1300); }
+        await C.wait(500);
+        return finish({ ev: { start: AP.total }, endCues: [[CU.fit || .55, ()=>{ release().then(cheer); }]] });
       }
-      const ok = await stamp(); C.guard();
-      const endCues = [[.04, ()=> HTOI.stampMark(Wd, ok, ROW.x + ROW.w / 2 - 110, ROW.y + 6)]];
-      /* (deck p11 / p13 / p16 End: "A “✓ सही” stamp; both numbers glow green; confetti.") */
-      if(ok) endCues.push([.3, ()=>{ HTOI.glow(Lw.a, "ok"); HTOI.glow(Rw.q, "ok"); try{ confettiCannon(); }catch(e){} }]);
-      else endCues.push([(d.cues || {}).fix || .55, fixRecord]);
-      return finish({ record_ok: ok, endCues });
+      const J = await judge(); C.guard();
+      const ok = J.ok, endCues = [];
+      let first = null, rescan = null;
+      /* (round 7) G4: the bot scans what the child judged as the end line starts («सही पकड़ा! उत्तर गलत था।» - amber where the digits
+         differ); its marks go before the answer is put right; it scans again as the line says the check now matches */
+      if(BOT){ const fx = CU.fix || .45;
+        endCues.push([.04, ()=>{ J.out(); if(!first) first = C.wait(650).then(()=> R6.scan(C, Cd, d.a, AP.total), ()=> null); }]);
+        if(ok) endCues.push([.25, cheer]);
+        else { endCues.push([Math.max(.06, fx - .04), ()=> R6.unscan(C, Cd)]); endCues.push([fx, fixRecord]);
+          endCues.push([CU.match || .8, ()=>{ if(!rescan) rescan = R6.scan(C, Cd, d.a, HTOI.addPlan(ANS, d.b).total, { quick: true }).then(r =>{ if(r.ok) cheer(); }, ()=>{}); }]); } }
+      else { endCues.push([.04, J.out]);
+        if(ok) endCues.push([.25, cheer]);
+        else { endCues.push([CU.fix || .45, fixRecord]); if(story) endCues.push([CU.fit || .75, ()=>{ S.settle(1600).then(()=>{ try{ const c = K.centre(S.needle, sc); K.sparkles(C, c.x, c.y, 12); }catch(e){} }); }]); } }
+      return finish({ ev: { record_ok: ok }, endCues, after: BOT ? async ()=>{ if(first) await first;
+        if(!ok && !rescan) rescan = R6.scan(C, Cd, d.a, HTOI.addPlan(ANS, d.b).total, { quick: true }).then(r =>{ if(r.ok) cheer(); }, ()=>{});
+        if(rescan) await rescan; await C.wait(600); await R6.unscan(C, Cd); } : null });
+    });
+  }
+};
+/* [cover hto_truck] (MT03A01_L02_S08 round 2, point 2: "We need to changes the cover page, also the main rectangular area should
+   also be same as my file2") File2's cover card (52 px from every edge, 1229 x 646, its 8 px white border - .sg-tt .sg-story),
+   and on it this lesson's story, in step with the greeting (vo_landing: «नमस्ते दोस्तों! मैं हूँ स्विफ्टी! आज रोहन के गोदाम में,
+   हम जोड़ से घटाव की जाँच करना सीखेंगे।» - its words' times from the voice's own word marks, card landing_hero.t): the truck
+   drives up to Rohan's godown (नमस्ते); at «गोदाम» the take-away writes itself on the truck's side, 245 − 123 = 122; at «जोड़»
+   its check comes under it, 122 + 123 = ?; at «जाँच» the answer is 245 - both 245s glow green; at «सीखेंगे» a सही stamp.
+   It restarts with the greeting, plays once, no sounds. Play waits for it (sg-cover-built), as File2's. */
+(function(){
+  const hero = CARD.landing_hero, gate = $("startGate");
+  if(!hero || hero.kind !== "hto_truck" || !gate || typeof gsap === "undefined" || typeof HTOI === "undefined" || typeof ART3 === "undefined") return;
+  const card = gate.querySelector(".sg-card"); if(!card) return;
+  gate.classList.add("sg-tt", "sg-story");
+  const K = PVK, px = K.px, T0 = Object.assign({ go: .3, sub: 3.9, add: 5, ok: 6.2, stamp: 7 }, hero.t || {});
+  const a = +hero.a || 245, b = +hero.b || 123, q = a - b;
+  /* scene px (1213 x 630): the title over y 29-118; Play a circle at (606, 548) r 70; Swiftie at the bottom-left corner */
+  const GY = 466;
+  const scene = document.createElement("div"); scene.className = "cb-scene g3-cover";
+  scene.setAttribute("role", "img"); scene.setAttribute("aria-label", CARD.title.hi);
+  scene.innerHTML = '<svg class="g3-cv-bg" viewBox="0 0 1213 630" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><linearGradient id="g3cvs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE5FF"/><stop offset="1" stop-color="#F2FAFF"/></linearGradient>' +
+    '<pattern id="g3cvw" width="64" height="32" patternUnits="userSpaceOnUse"><rect width="64" height="32" fill="#F4CF96"/><path d="M0 31.5H64" stroke="#E2B776" stroke-width="2"/></pattern></defs>' +
+    '<rect width="1213" height="' + GY + '" fill="url(#g3cvs)"/>' +
+    '<ellipse cx="190" cy="196" rx="64" ry="22" fill="#fff" opacity=".9"/><ellipse cx="236" cy="182" rx="44" ry="20" fill="#fff" opacity=".9"/><ellipse cx="760" cy="150" rx="54" ry="18" fill="#fff" opacity=".8"/>' +
+    '<rect y="' + GY + '" width="1213" height="' + (630 - GY) + '" fill="#9FB0C2"/><rect y="' + GY + '" width="1213" height="6" fill="#8597AB"/>' +
+    '<path d="M0 ' + (GY + 64) + 'H1213" stroke="#fff" stroke-width="6" stroke-dasharray="40 30" opacity=".75"/>' +
+    '<path fill-rule="evenodd" fill="url(#g3cvw)" stroke="#D5A35E" stroke-width="5" d="M880 232H1225V' + GY + 'H880Z M915 292H1110V' + GY + 'H915Z"/>' +
+    '<rect x="915" y="292" width="195" height="' + (GY - 292) + '" fill="#3A2A18" opacity=".3"/>' +
+    '<rect x="905" y="280" width="215" height="14" rx="5" fill="#B07A3E"/><rect x="915" y="294" width="195" height="20" fill="#8EA3BC"/>' +
+    '<polygon points="850,238 930,196 1225,196 1225,238" fill="#5B8FC9" stroke="#3F72A6" stroke-width="5" stroke-linejoin="round"/>' +
+    '<g class="g3-cv-stock">' + [[930, 416], [962, 416], [994, 416], [946, 380], [978, 380], [962, 344]].map(([x, y])=> '<rect x="' + x + '" y="' + y + '" width="30" height="34" rx="4" fill="#DDA766" stroke="#A8743A" stroke-width="2.5"/><rect x="' + (x + 12) + '" y="' + y + '" width="6" height="34" fill="#F2D39B"/>').join("") + '</g>' +
+    '</svg><b class="g3-sign g3-cv-sign">गोदाम</b>';
+  card.insertBefore(scene, card.firstChild);
+  const stg = K.add(scene, "div", "pv-stage g3-cv-stage");
+  /* the truck: its board holds the two lines */
+  const F = 34, HS = HTOI.hsumOf(F, false, true), BP = 12, bw = Math.ceil(HS.HW + 2 * BP), bh = Math.ceil(2 * (HS.hup + HS.hdown) + 12 + 2 * BP);
+  const Z = ART3.size(bw, bh), kx = 856 - Z.TW, ky = GY + 14 - Z.TH;
+  const TK = ART3.truck(stg, { bw, bh, color: "orange" }); TK.place(kx, ky); TK.board.classList.add("g3-crates");
+  /* (round 4, points 1 and 10) the cover speaks the lesson's new look: bare digits, no green, no «सही» stamp */
+  scene.classList.add("g4-bare");
+  const lx = BP + (bw - 2 * BP - HS.HW) / 2, ly = [BP + HS.hup, BP + HS.hup + HS.hdown + 12 + HS.hup];
+  let W1 = null, V = null, tl = null, finished = false;
+  const built = ()=>{ finished = true; if(!window.__sgCoverBuilt){ window.__sgCoverBuilt = true; document.dispatchEvent(new Event("sg-cover-built")); } };
+  function build(){
+    if(tl) tl.kill();
+    [W1, V].forEach(S =>{ if(S) S.all().forEach(e => e.remove()); });
+    W1 = HTOI.hsum(TK.board, { x: lx, y: ly[0], F, top: a, bot: b, op: "−", ans: q, tag: "घटाव", tagCls: "pvi-tag-sub", tagLeft: true });
+    V = HTOI.hsum(TK.board, { x: lx, y: ly[1], F, top: q, bot: b, op: "+", ans: null, tag: "जाँच", tagCls: "pvi-tag-chk", tagLeft: true });
+    const parts = S => [[S.tag, S.a], [S.sign, S.b], [S.line, S.q]];
+    gsap.set([].concat(W1.all(), V.all()), { opacity: 0 });
+    gsap.set(TK.el, { x: -(kx + Z.TW + 30) });
+    finished = false;
+    tl = gsap.timeline({ paused: true, onComplete: built }); scene._coverTimeline = tl;
+    /* «नमस्ते»: the truck drives up (its wheels turn while it moves), a little rock as it stops */
+    tl.call(()=> TK.el.classList.add("tk-go"), null, T0.go)
+      .to(TK.el, { x: 0, duration: 2.1, ease: "power2.out" }, T0.go)
+      .call(()=>{ TK.el.classList.remove("tk-go"); TK.el.classList.remove("tk-stop"); void TK.el.offsetWidth; TK.el.classList.add("tk-stop"); }, null, T0.go + 2.1);
+    /* «गोदाम»: the sign nods, the stock hops; the take-away writes itself */
+    tl.to(scene.querySelector(".g3-cv-sign"), { scale: 1.18, duration: .18, yoyo: true, repeat: 1, ease: "power1.out" }, T0.sub - .5);
+    parts(W1).forEach((p, i)=> tl.fromTo(p, { opacity: 0, y: -26, scale: .6 }, { opacity: 1, y: 0, scale: 1, duration: .42, ease: "back.out(2)" }, T0.sub + i * .32));
+    /* «जोड़»: its check under it, the answer still a ? */
+    parts(V).forEach((p, i)=> tl.fromTo(p, { opacity: 0, y: -26, scale: .6 }, { opacity: 1, y: 0, scale: 1, duration: .42, ease: "back.out(2)" }, T0.add + i * .3));
+    /* «जाँच»: 245 is written, and both 245s light together (the voice-sync halo, as the T pages' match) - no green, no stamp */
+    const lit = on => [W1.a, V.q].forEach(e =>{ if(e) e.querySelectorAll(".pv-d").forEach(d => d.classList.toggle("g4-say", on)); });
+    tl.call(()=>{ V.setNum("q", a); V.q.classList.add("pvi-df1"); lit(true); TK.el.classList.remove("tk-happy"); void TK.el.offsetWidth; TK.el.classList.add("tk-happy"); }, null, T0.ok)
+      .call(()=> lit(false), null, T0.stamp + .6).to({}, { duration: .5 }, T0.stamp + .6);
+  }
+  const final = ()=>{ if(tl) tl.kill(); gsap.set(TK.el, { x: 0 }); gsap.set([].concat(W1.all(), V.all()), { opacity: 1, y: 0, scale: 1 }); V.setNum("q", a); built(); };
+  build();
+  let restart = false;
+  document.addEventListener("sg-greeting-start", ()=>{ if(!finished) restart = true; });
+  const tick = ()=>{
+    if(!scene.isConnected){ if(tl) tl.kill(); return; }
+    const active = document.body.classList.contains("is-start") && !gate.classList.contains("hidden") && !document.getElementById("bootLoader");
+    if(finished){}
+    else if(scene._reviewHold || !active || document.hidden || (typeof GamePause !== "undefined" && GamePause.paused)) tl.pause();
+    else if(matchMedia("(prefers-reduced-motion:reduce)").matches) final();
+    else { if(restart){ restart = false; build(); } tl.play(); }
+    scene.dataset.phase = finished ? "done" : tl.time() < T0.sub ? "drive" : tl.time() < T0.ok ? "write" : "check";
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+/* ================================ round 5 (2026-12-19): T1 and T3 in File2's way ================================
+   After the playable prototype the user picked direction A: "go with File2's way for T1 to T3, but try to make the table and
+   blocks as big as possible and when we tap on just one column and multiple blocks of that column goes away, does it follow
+   the SME's ppt instruction? ... if not then we should be tapping on each block to remove" - then "Hand does every tap" and
+   "Build into File3 now"; and "we need the number in cards like my file1 and file2".
+   HTO_TUT5 (T1: 245 − 123, then put back · T3: 362 − 145 = 217, checked by adding) - the SME deck's slides 3 and 6:
+     the place-value table FULL WIDTH on top, as big as the room lets it be (G3K.fitTable); under it ONE line «घटाव» and, for
+     the check, line 2 «जाँच» under it - every number in File2's digit cards (HTOI.hsum card mode + r5.css: one card a digit,
+     the digit in its place's colour, "?" cards dashed, the card said / worked yellow). Swiftie's hand takes away - and later
+     puts back - each block ONE BY ONE (SME T1 step 4 "the hand taps ... one-by-one"; File2 rule B22: one tap = one item),
+     in step with the voice; nothing is tappable for the child (a tutorial: watch, then →).
+   (round 5b, 2026-12-22 - the user's points 1-4)
+     1 T1 opens OUTSIDE: half of the godown on the right (its big open door), the truck comes from the left and drives in
+       through the door, and we follow it in (the picture zooms through the doorway). INSIDE: a wooden rack against the wall
+       holds the stock - heaps of 100 boxes, bundles of 10, single boxes - each in the very place its block will stand; on
+       "चलिए, इन बॉक्स को ब्लॉक्स से समझते हैं" the rack turns into the place-value table (a bright sweep runs across it) and
+       as each kind is named its goods turn into its blocks where they stand. No truck after that, so the lines after the
+       story are the SME's own (no truck words). The last line lights its numbers as they are named: "बचे हुए" 122, "घटाए
+       हुए" 123, "शुरू वाली संख्या" 245 - each only while it is said.
+     2 nothing stays lit: a number / row lights only while the voice is on it.
+     3 T3 speaks the SME's slide-6 lines (8 lines; the extra "why" line and the truck are gone).
+     4 sounds: the truck's engine and horn, the doorway's whoosh, the rack's magic sweep, each tap of the hand, each digit
+       written, the cards' flight, the match (R5SFX below - code-made WebAudio + the kit's own files; on the EAR-CHECK list).
+   G1 keeps HTO_INV (r2_inv.js): nothing here touches it.
+   data { a, b, start do|done, story, cues { role: { name: fraction } } } */
+
+/* ---- (round 5b, point 4) the T pages' sounds: soft, short, under the voice (60% while a line plays, as File2's machine) ---- */
+const R5SFX = (function(){
+  const lo = ()=> (typeof isPlaying !== "undefined" && isPlaying) ? .6 : 1;
+  const ok = ()=> !document.hidden && !(typeof GamePause !== "undefined" && GamePause.paused);
+  function tone(f0, f1, at, len, vol, type){ const ac = _ac(); if(!ac || !ok()) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (at || 0);
+    o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * lo(), t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .03); o.onended = ()=>{ o.disconnect(); g.disconnect(); }; }
+  function noise(dur, f0, f1, vol, at, kind){ const ac = _ac(); if(!ac || !ok()) return;
+    const t = ac.currentTime + (at || 0), n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; f.type = kind || "bandpass"; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * lo(), t + dur * .25); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + dur + .02); s.onended = ()=>{ s.disconnect(); f.disconnect(); g.disconnect(); }; }
+  const file = (n, v)=>{ try{ playSfxFile(n, v * lo()); }catch(e){} };
+  const NOTE = [784, 988, 1175, 1319, 1568];
+  return { tone, noise,
+    /* the hand's press */
+    tap(){ try{ PVSFX.tap(); }catch(e){} },
+    /* the truck's engine: a low purr that swells, holds and dies away (ms) */
+    engine(ms){ const ac = _ac(); if(!ac || !ok()) return; const t = ac.currentTime, d = Math.max(.4, ms / 1000), v = .05 * lo();
+      const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "lowpass"; f.frequency.value = 340;
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .25); g.gain.setValueAtTime(v, t + d * .7); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      const os = [["sawtooth", 54], ["square", 27.5]].map(([ty, hz])=>{ const o = ac.createOscillator(); o.type = ty;
+        o.frequency.setValueAtTime(hz, t); o.frequency.linearRampToValueAtTime(hz * 1.45, t + d * .45); o.frequency.linearRampToValueAtTime(hz * .9, t + d);
+        o.connect(f); o.start(t); o.stop(t + d + .05); return o; });
+      f.connect(g).connect(ac.destination); os[0].onended = ()=>{ os.forEach(o => o.disconnect()); f.disconnect(); g.disconnect(); }; },
+    /* into the doorway: a whoosh and a falling hum */
+    door(){ file("sfx_gate_whoosh", .6); tone(260, 90, 0, .55, .06); },
+    /* the sign's "ting" */
+    sign(){ tone(660, 990, 0, .12, .05); tone(990, 1320, .08, .2, .04); },
+    /* the goods hop: a little boing for each kind */
+    hop(i){ tone(220 + i * 60, 520 + i * 90, 0, .14, .07, "triangle"); },
+    label(){ file("tt_panel_open", .4); },
+    order(){ file("tt_bubble_pop", .5); tone(1175, 1175, .05, .3, .05); },
+    /* the rack becomes the table: the kit's panel sound, a rising run of notes, a shimmer */
+    sweep(){ file("tt_panel_open", .45); [523, 659, 784, 1047, 1319, 1568].forEach((f, i)=> tone(f, f * 1.01, .05 + i * .11, .3, .045)); noise(.9, 1800, 6400, .03, 0, "highpass"); },
+    /* goods become blocks: the block kit's sparkle and a note (higher for each kind) */
+    morph(i){ try{ PVSFX.magic(); }catch(e){} const f = [523, 659, 784][i] || 659; tone(f, f, .06, .4, .07); tone(f * 2, f * 2, .08, .25, .025); },
+    show(){ try{ PVSFX.appear(); }catch(e){} },
+    /* a digit written: a ping that climbs a step each time */
+    write(i){ const f = NOTE[(i || 0) % NOTE.length]; tone(f * 1.5, f, 0, .08, .05); tone(f, f, .05, .3, .055); },
+    fly(){ file("tt_tray_fly", .4); },
+    /* a number lit with the voice */
+    lit(){ tone(1568, 1568, 0, .25, .03); tone(2093, 2093, .06, .3, .022); },
+    match(){ file("tt_correct_tap", .5); },
+    /* (T2) two parts join into the whole */
+    join(){ tone(392, 523, 0, .12, .07, "triangle"); tone(784, 784, .1, .35, .055); tone(1047, 1047, .18, .45, .045); },
+    /* (T2) a part taken away / brought back */
+    lift(){ tone(300, 900, 0, .3, .055); noise(.26, 900, 2600, .045); },
+    back(){ tone(700, 320, 0, .14, .06, "triangle"); },
+    crack(){ noise(.07, 3800, 1600, .14); tone(950, 380, 0, .09, .08, "triangle"); tone(1600, 1200, .03, .05, .035, "square"); },
+    grow(){ tone(330, 990, 0, .7, .035); }
+  };
+})();
+
+/* ---- (round 5, part 3 - 2026-12-22) T1's story pictures. The user: "I want the factory structure something like this" (a hand
+   drawing: the truck on the left; on the right a tall plain block - the godown - running out past the card's right edge, its door
+   at its bottom-left corner), "the truck will go inside the factory if needed use parallax effect", "the truck inside the
+   factory feels small". Each piece is drawn here in code, in its own box (BOX, in the stage's px); a painted picture of the same
+   name (codex.md: assets/codex/<name>.webp, listed in ASSET_SIZES by the build) takes the drawing's place in the same box.
+   G: the outside's geometry, in the stage's px ---- */
+const R5ART = (function(){
+  const G = { X0: 62, Y0: 62, X1: 1271, Y1: 688, GL: 628,                  // the card's inside · the ground line (the wheels, the godown's foot)
+              BX: 699, BY: 132, DX0: 709, DX1: 840, DY: 289,                // the godown's left wall and its top · its door (left jamb 699-709)
+              SIGN: { x: 880, y: 178 },                                      // the sign's top-left (on the wall's open part)
+              PAN: { far: 18, mid: 50, near: 120 } };                       // how far each layer slides as the camera follows the truck in
+  G.DCX = (G.DX0 + G.DX1) / 2; G.DCY = (G.DY + G.GL) / 2;
+  /* each piece's box (the camera starts 120 px to the left, so the near pieces run out past the card's left edge) */
+  const BOX = { t1_sky: { x: -30, y: 0, w: 1400, h: 700 }, t1_hills: { x: -70, y: 380, w: 1460, h: 262 }, t1_road: { x: -130, y: 618, w: 1600, h: 132 },
+                t1_godown: { x: 688, y: 112, w: 600, h: 532 } };
+  const FLOOR = 470;                                                         // the inside picture's floor line (where the back wall meets the floor)
+  const r1 = n => Math.round(n * 10) / 10;
+  const has = n =>{ try{ return typeof PIC4 !== "undefined" && PIC4.has(n); }catch(e){ return false; } };
+  const svg = (b, body)=> '<svg viewBox="0 0 ' + b.w + ' ' + b.h + '" width="' + b.w + '" height="' + b.h + '" aria-hidden="true">' + body + '</svg>';
+  const img = n => '<img src="' + PIC4.url(n) + '" alt="" draggable="false" style="display:block;width:100%;height:100%">';
+  /* a piece in its box: the painted picture if there is one, else the drawing */
+  function piece(par, name, b, body){ const K = PVK, e = K.add(par, "div", "r5-pic", "width:" + K.px(b.w) + ";height:" + K.px(b.h)); K.setXY(e, b.x, b.y);
+    e.dataset.pic = name; e.innerHTML = has(name) ? img(name) : svg(b, body); return e; }
+  const cloud = (x, y, s)=> '<g fill="#fff" opacity=".92"><ellipse cx="' + x + '" cy="' + y + '" rx="' + r1(54 * s) + '" ry="' + r1(20 * s) + '"/><ellipse cx="' + r1(x - 22 * s) + '" cy="' + r1(y - 12 * s) + '" rx="' + r1(30 * s) + '" ry="' + r1(20 * s) + '"/><ellipse cx="' + r1(x + 18 * s) + '" cy="' + r1(y - 16 * s) + '" rx="' + r1(26 * s) + '" ry="' + r1(18 * s) + '"/></g>';
+  /* the drawings, each in its own box's px */
+  const D = {
+    /* far: the sky, the sun, a few clouds (the godown hides the sky's right part) */
+    t1_sky: ()=> '<defs><linearGradient id="r5sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9DBFF"/><stop offset="1" stop-color="#EAF7FF"/></linearGradient></defs>' +
+      '<rect width="1400" height="700" fill="url(#r5sky)"/><circle cx="280" cy="150" r="42" fill="#FFE07A"/><circle cx="280" cy="150" r="58" fill="#FFE07A" opacity=".28"/>' +
+      cloud(460, 120, .9) + cloud(630, 196, .7) + cloud(170, 262, .6) + cloud(930, 84, .75) + cloud(1260, 60, .6),
+    /* mid: two soft rows of hills with a few round trees */
+    t1_hills: ()=> '<path d="M0 120 Q130 70 270 104 T540 96 T820 84 T1100 100 T1400 88 L1460 92 V262 H0 Z" fill="#D3EBC8"/>' +
+      '<path d="M0 182 Q170 132 350 168 T700 160 T1040 174 T1400 162 L1460 160 V262 H0 Z" fill="#B7DDA2"/>' +
+      [[90, 170, 1], [210, 160, .8], [470, 158, .9], [610, 150, 1.1], [950, 170, .85], [1180, 158, 1]].map(([x, y, s])=>
+        '<rect x="' + r1(x - 4 * s) + '" y="' + r1(y - 6) + '" width="' + r1(8 * s) + '" height="' + r1(26 * s) + '" fill="#8C6A47"/><circle cx="' + x + '" cy="' + r1(y - 18 * s) + '" r="' + r1(24 * s) + '" fill="#8FCB76"/><circle cx="' + r1(x - 10 * s) + '" cy="' + r1(y - 24 * s) + '" r="' + r1(10 * s) + '" fill="#A6D98F"/>').join(""),
+    /* near, behind the truck: the grass edge and the road (the truck's wheels on its top edge) */
+    t1_road: ()=> '<rect width="1600" height="10" fill="#A6CF84"/><rect y="10" width="1600" height="122" fill="#B3BDCB"/><rect y="10" width="1600" height="6" fill="#97A3B4"/>' +
+      '<path d="M0 46H825" stroke="#fff" stroke-width="5" stroke-dasharray="36 28" opacity=".85"/>',
+    /* near, in front of the truck - the godown (the user's drawing): a plain tall block running out of the card, a flat roof edge,
+       ribbed sheet walls, its door at the bottom-left corner; the door is cut out (the truck goes in through it) */
+    t1_godown: ()=>{ const b = BOX.t1_godown, ox = b.x, oy = b.y, L = G.BX - ox, T = G.BY - oy, d0 = G.DX0 - ox, d1 = G.DX1 - ox, dy = G.DY - oy, B = G.GL + 12 - oy, W = b.w;
+      const wall = 'M' + L + ' ' + T + 'H' + W + 'V' + B + 'H' + d1 + 'V' + dy + 'H' + d0 + 'V' + B + 'H' + L + 'Z';
+      return '<defs><pattern id="r5rib" width="24" height="40" patternUnits="userSpaceOnUse"><rect width="24" height="40" fill="#FFF1DA"/><rect x="18" width="6" height="40" fill="#F2DFBD"/><rect x="17" width="1.5" height="40" fill="#E6CFA6"/></pattern></defs>' +
+        '<path d="' + wall + '" fill="url(#r5rib)"/>' +
+        '<rect x="' + L + '" y="' + T + '" width="' + (W - L) + '" height="10" fill="#E9D3AE"/>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + (T + 6) + '" rx="6" fill="#5B8FC9" stroke="#3F72A6" stroke-width="4"/><rect x="6" y="5" width="' + (W - 12) + '" height="5" rx="2" fill="#86B4E6"/>' +
+        '<rect x="' + L + '" y="' + (dy - 2) + '" width="' + (d0 - L) + '" height="' + (B - dy + 2) + '" fill="#E2B985" stroke="#C9A77A" stroke-width="2.5"/>' +
+        '<rect x="' + (d1 - 1) + '" y="' + (dy - 8) + '" width="16" height="' + (B - dy + 8) + '" rx="4" fill="#E2B985" stroke="#C9A77A" stroke-width="3"/>' +
+        '<rect x="' + (L - 2) + '" y="' + (dy - 14) + '" width="' + (d1 - L + 18) + '" height="14" rx="4" fill="#E2B985" stroke="#C9A77A" stroke-width="3"/>' +
+        '<rect x="' + d0 + '" y="' + dy + '" width="' + (d1 - d0) + '" height="24" fill="#B7C2D0"/>' +
+        [0, 1, 2].map(i => '<path d="M' + d0 + ' ' + (dy + 7 + i * 7) + 'H' + d1 + '" stroke="#8D9BAE" stroke-width="2"/>').join("") +
+        '<rect x="' + (d1 + 15) + '" y="' + (B - 16) + '" width="' + (W - d1 - 15) + '" height="16" fill="#CDB287"/>'; },
+    /* the dark inside seen through the door (always drawn: a painted godown leaves its door clear) */
+    door: ()=> '<defs><linearGradient id="r5dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#251F2E"/><stop offset="1" stop-color="#3E3449"/></linearGradient></defs>' +
+      '<rect x="' + G.DX0 + '" y="' + G.DY + '" width="' + (G.DX1 - G.DX0) + '" height="' + (G.GL + 12 - G.DY) + '" fill="url(#r5dark)"/>' +
+      '<rect x="' + G.DX0 + '" y="' + (G.GL - 26) + '" width="' + (G.DX1 - G.DX0) + '" height="38" fill="#4B4152"/>'
+  };
+  /* INSIDE: the back wall and the floor (the floor line at FLOOR) */
+  const inside = (FY = FLOOR)=> '<defs><pattern id="r5plank" width="64" height="40" patternUnits="userSpaceOnUse"><path d="M63 0V40" stroke="#EBD7B6" stroke-width="2"/></pattern></defs>' +
+    '<rect width="1333" height="' + FY + '" fill="#F6E8D0"/><rect width="1333" height="' + FY + '" fill="url(#r5plank)"/>' +
+    '<rect y="' + (FY - 26) + '" width="1333" height="26" fill="#E8D1AB"/>' +
+    '<rect y="' + FY + '" width="1333" height="' + (750 - FY) + '" fill="#DBC6A2"/><rect y="' + FY + '" width="1333" height="6" fill="#BFA47C"/>' +
+    [42, 100, 172].map(dy => '<path d="M0 ' + (FY + dy) + 'H1333" stroke="#CFB78F" stroke-width="2"/>').join("");
+  /* the rack that becomes the table: a post at each column's edge (legs down to the floor), a beam over the top with a blank plate
+     for each column (the plates become the table's heads), the shelf at the bottom and one under the single boxes.
+     R { RX, RY, RW, RH, HD, FY, cols [{ x, w }], shelfO } - the table's place in the stage's px */
+  const PW = 14;
+  const rackBox = R => ({ x: R.RX - PW / 2 - 8, y: R.RY - 6, w: R.RW + PW + 16, h: R.FY - R.RY + 6 });
+  const rack = R =>{ const b = rackBox(R), X = x => r1(x - b.x), Y = y => r1(y - b.y), { RX, RY, RW, RH, HD, FY, cols, shelfO } = R;
+    return '<rect x="' + X(RX) + '" y="' + Y(RY + HD) + '" width="' + RW + '" height="' + (RH - HD) + '" fill="#EAD3AE"/>' +
+      '<rect x="' + X(RX) + '" y="' + Y(FY - 4) + '" width="' + RW + '" height="8" fill="#7A5230" opacity=".12"/>' +
+      [cols[0].x, cols[1].x, cols[2].x, RX + RW].map(x => '<rect x="' + X(x - PW / 2) + '" y="' + Y(RY - 4) + '" width="' + PW + '" height="' + r1(FY - RY + 4) + '" rx="4" fill="#B57C48" stroke="#8C5A2C" stroke-width="2.5"/>').join("") +
+      '<rect x="' + X(RX - PW / 2 - 8) + '" y="' + Y(RY - 6) + '" width="' + (RW + PW + 16) + '" height="' + (HD + 8) + '" rx="7" fill="#C08A55" stroke="#8C5A2C" stroke-width="3"/>' +
+      '<rect x="' + X(RX - PW / 2 - 2) + '" y="' + Y(RY - 2) + '" width="' + (RW + PW + 4) + '" height="5" rx="2" fill="#DDAA74"/>' +
+      cols.map(c =>{ const w = Math.min(160, c.w * .56), h = HD * .58; return '<rect x="' + X(c.x + c.w / 2 - w / 2) + '" y="' + Y(RY + (HD - h) / 2) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="7" fill="#F6E7CC" stroke="#A8743A" stroke-width="2.5"/>'; }).join("") +
+      '<rect x="' + X(RX - PW / 2) + '" y="' + Y(RY + RH - 12) + '" width="' + (RW + PW) + '" height="16" rx="4" fill="#C08A55" stroke="#8C5A2C" stroke-width="2.5"/>' +
+      (shelfO ? '<rect x="' + X(cols[2].x + 4) + '" y="' + Y(shelfO) + '" width="' + r1(cols[2].w - 8) + '" height="11" rx="3" fill="#C08A55" stroke="#8C5A2C" stroke-width="2"/>' : ""); };
+  return { G, BOX, FLOOR, has, piece, D, inside, rack, rackBox, svg };
+})();
+
+PVModules.HTO_TUT5 = {
+  mount(host, slide){
+    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), KINDS = HTO.KINDS, { px, add, setXY, glide, pop } = K;
+    const P = HTOS.plan(d.a, d.b), ans = d.a - d.b, AP = HTOI.addPlan(ans, d.b), CU = d.cues || {}, done = d.start === "done";
+    sc.classList.add("r5c");
+    state.ownsAudio = true; state.locked = false; setNavActive(false); pvReplay(C); setSwMood("teach");
+    const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ if(typeof c[0] !== "number") return; try{ c[1](); }catch(e){ console.error(e); } }));
+    const at = (role, name, fb)=>{ const c = CU[role]; return c && c[name] != null ? c[name] : fb; };
+    /* the most blocks a column ever holds on the page (the take-away's exchange, the check's carry) */
+    const cap = { h: Math.max(1, P.A.h, P.step("h").top + AP.step("t").cout), t: Math.max(1, P.A.t, P.step("t").top + AP.step("o").cout), o: Math.max(1, P.A.o, P.step("o").top) };
+
+    /* ---- the layout: the two lines at the bottom (digit cards up to F 56, right of Swiftie's corner), the table over them as
+       big as the rest of the card lets it be ---- */
+    const A = HTOS.AREA.tutFull, SWX = A.sw.x + 14;
+    const lineX = F =>{ const H = HTOI.hsumOf(F, false, true, true); return { H, x: Math.max(SWX, A.cx - H.HW / 2) }; };
+    let F = 56; while(F > 36){ const L = lineX(F); if(L.x + L.H.HW <= A.x1 - 8) break; F -= 2; }
+    const HS = HTOI.hsumOf(F, false, true, true), half = HS.bh / 2, CARRY = .95 * F, lx = lineX(F).x;
+    const y2 = A.y1 - 8 - half, y1 = y2 - half - CARRY - half, linesTop = y1 - half;
+    const FT = G3K.fitTable({ cap, R: { x0: A.x0, x1: A.x1, y0: A.y0 + 4, y1: linesTop - 14 }, A: {}, sMax: 3.2 });
+    const Wd = HTO.group(sc);
+    const TG = HTO.group(Wd); TG.style.transformOrigin = "0 0"; setXY(TG, FT.tx, FT.ty); TG.style.zIndex = 2;
+    const T = HTOS.table(TG, P, FT.L, sc), M = T.M;
+    const W1 = HTOI.hsum(Wd, { x: lx, y: y1, F, top: d.a, bot: d.b, op: "−", ans: done ? ans : null, tag: "घटाव", tagCls: "pvi-tag-sub", tagLeft: true,
+                              slots: done ? [] : ["q"], card: true });
+    const V = HTOI.hsum(Wd, { x: lx, y: y2, F, top: ans, bot: d.b, op: "+", ans: null, tag: "जाँच", tagCls: "pvi-tag-chk", tagLeft: true, slots: ["q"], card: true });
+    [W1.tag, V.tag].forEach(t =>{ if(t) t.style.fontSize = px(Math.round(F * .5)); });   // (the pill's word a little bigger beside the big cards)
+    [T.el].concat(W1.all(), V.all()).forEach(e => e.classList.add("pv-hide"));
+    C.syncT = T; C.syncV = W1;
+    const box = { top: FT.ty, bot: y2 + half + 6 };
+    const showTable = ()=>{ if(T.el.classList.contains("pv-hide")) R5SFX.show(); K.showTable({ el: T.el }); };
+    const lit = (els, on)=> els.forEach(e => e && e.classList.toggle("r5-lit", on !== false));
+
+    /* ---- Swiftie's hand: one tap, one block (a little quicker than K.hand's own tap: up to 12 blocks on a line) ---- */
+    let Hd = null;
+    const hand = ()=> Hd || (Hd = K.hand(sc));
+    const handOff = ()=>{ if(!Hd) return; const h = Hd; Hd = null; h.off(); setTimeout(()=> h.el.remove(), 400); };
+    const tap = async b =>{ const H = hand(), p = K.centre(b, sc);
+      if(!H.el.classList.contains("on")) H.on({ x: p.x + 50, y: p.y + 70 });
+      await H.to(p, 280); H.el.classList.add("press"); R5SFX.tap(); await K.wait(130); H.el.classList.remove("press"); await K.wait(60); };
+    let chain = Promise.resolve();
+    const queue = fn =>{ chain = chain.then(()=> C.alive() ? fn() : null).catch(e =>{ if(e !== C.STOP) console.error(e); }); return chain; };
+    /* take away one column: the hand taps its blocks one by one (each turns grey), then the column's digit is written */
+    const takeCol = (st, i)=> queue(async ()=>{ const k = st.k; T.light(k, true); W1.light(k, true);
+      for(let j = 0; j < st.bot; j++){ const b = T.live(k).slice(-1)[0]; if(!b || !C.alive()) break;
+        await tap(b); if(!C.alive()) return; T.take(b); await K.wait(140); }
+      T.calm(k); await K.wait(200); W1.set("q", k, st.ans); R5SFX.write(i); W1.light(k, false); });
+    /* put one column back: the hand taps its grey blocks one by one (each is coloured again) */
+    const backCol = k => queue(async ()=>{ const G = M.list[k].filter(b => b._gone);
+      for(const b of G){ if(!C.alive()) return; await tap(b); if(!C.alive()) return; HTOI.revive(T, sc, b); await K.wait(120); } });
+    /* a number flies down from line 1 into line 2 (SME: "the card 122 flies DOWN to the first place") - the cards themselves */
+    async function flyRow(from, to, ms){ ms = ms || 760;
+      const f = from.cloneNode(true); f.classList.remove("pv-hide", "r5-lit", "pvi-merge"); f.querySelectorAll(".g4-say,.pvs-on").forEach(e => e.classList.remove("g4-say", "pvs-on"));
+      f.style.zIndex = 40; Wd.appendChild(f); setXY(f, from._x, from._y);
+      R5SFX.fly();
+      await glide(f, { x: to._x, y: to._y }, ms, true);
+      f.remove(); K.show(to); pop(to); K.knock(); }
+
+    /* ---------- T1: the story (SME T1 steps 1-2) ---------- */
+    /* a number standing alone in digit cards (the stock's count, the truck's order) */
+    const cardNum = (par, n, f)=>{ const s = String(n), ks = KINDS.slice(3 - s.length), bw = 1.08 * f, gap = .14 * f, W = s.length * bw + (s.length - 1) * gap;
+      const e = add(par, "div", "pv-vc pvs-vc pvi-vc pvi-one pvs-a r5-num", "font-size:" + px(f) + ";height:" + px(1.4 * f) + ";width:" + px(W) + ";gap:" + px(gap));
+      e.innerHTML = s.split("").map((c, i)=> '<span class="pv-d pvs-d pvs-d' + ks[i] + '"><b class="pvs-v">' + c + '</b></span>').join("");
+      e._w = W; e._h = 1.4 * f; return e; };
+    /* a layer the size of the stage, cut to the card's inside (its picture never spills over the card's edge) */
+    const view = z =>{ const g = HTO.group(Wd); g.classList.add("r5-view"); g.style.zIndex = z; return g; };
+    const fadeOut = (es, ms)=> Promise.all(es.map(e =>{ if(!e || !e.isConnected) return null; if(K.reduce()){ e.remove(); return null; }
+      return e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms || 650, easing: "ease-in-out", fill: "forwards" }).finished.catch(()=>{}).then(()=> e.remove()); }));
+    async function story(){
+      const G = R5ART.G, B = R5ART.BOX, X0 = G.X0, Y1 = G.Y1;
+      /* ===== INSIDE (drawn first, unseen until the camera goes in): the back wall, the floor, the rack that is the table ===== */
+      M.put(d.a); T.all().forEach(b => b.style.opacity = "0");
+      const RX = FT.tx + M.x, RY = FT.ty + M.y, RW = M.W, RH = M.H, HD = M.head, FY = Math.min(Y1 - 150, RY + RH + 34);
+      /* (round 5c) three layers, so the way in has depth: the room (wall, rack, label), the goods, the parked truck in front */
+      const IN = view(1), GS = view(3), TV = view(4); [IN, GS, TV].forEach(e => e.style.opacity = "0");
+      /* the back wall and the floor: its floor line (y 470 of the picture) on FY (T1: FY 475, so the picture sits at y 5) */
+      const wall = R5ART.piece(IN, "t1_inside", { x: 0, y: FY - R5ART.FLOOR, w: 1333, h: 750 }, R5ART.inside());
+      /* the rack: a post at each column's edge (its legs down to the floor), a beam over the top with a blank plate for each
+         column (the plates become the table's heads), the shelf at the bottom - and one under the single boxes */
+      const cols = KINDS.map(k => ({ k, x: FT.tx + M.colX[k], w: M.colW[k] }));
+      const ob = M.list.o.reduce((m, b)=> Math.max(m, b._y + b._h), 0), shelfO = ob ? FT.ty + ob + 3 : 0;
+      const RQ = { RX, RY, RW, RH, HD, FY, cols, shelfO }, rb = R5ART.rackBox(RQ);
+      const RK = add(IN, "div", "r5-pic"); setXY(RK, rb.x, rb.y); RK.innerHTML = R5ART.svg(rb, R5ART.rack(RQ));
+      /* the stock on the rack: each piece drawn in its block's own place and size, so it turns into that block where it stands */
+      const goods = [];
+      KINDS.forEach(k => M.list[k].forEach(b =>{ const g = ART3.good(GS, k, FT.tx + b._x, FT.ty + b._y, b._w, b._h); g._b = b; goods.push(g); }));
+      /* how many boxes: 245 in cards on the floor in front of the rack */
+      const lab = cardNum(IN, d.a, 44); setXY(lab, (RX + cols[2].x) / 2 - lab._w / 2, FY + 30); lab.classList.add("pv-hide");
+      /* the truck, parked inside on the right, in front of the rack's foot (the user: "the truck inside the factory feels small"
+         - now 560 x 270, was 380 x 210); its side shows 123 when the voice says it */
+      const tkI = ART3.fit(560, 270), TKI = ART3.truck(TV, { bw: tkI.bw, bh: tkI.bh, color: "orange" });
+      TKI.place(X0 + 1209 - 18 - tkI.Z.TW, Y1 - 6 - tkI.Z.TH); TKI.count(null);
+      wall.style.zIndex = 1; RK.style.zIndex = 2; lab.style.zIndex = 3;
+
+      /* ===== OUTSIDE (the user's drawing, 2026-12-22): the truck on the road at the left; on the right the godown - a tall plain
+         block running out of the card, its door at its bottom-left corner. Three layers slide at their own speed as the camera
+         follows the truck in (far: the sky; mid: the hills; near: the road, the truck, the godown) ===== */
+      const P = G.PAN, CLO = view(6);
+      const layer = z =>{ const g = HTO.group(CLO); g.style.zIndex = z; g.style.transformOrigin = G.DCX + "px " + G.DCY + "px"; return g; };
+      const FAR = layer(1), MID = layer(2), NEAR = layer(3), LAY = [[FAR, P.far], [MID, P.mid], [NEAR, P.near]];
+      R5ART.piece(FAR, "t1_sky", B.t1_sky, R5ART.D.t1_sky());
+      R5ART.piece(MID, "t1_hills", B.t1_hills, R5ART.D.t1_hills());
+      const road = R5ART.piece(NEAR, "t1_road", B.t1_road, R5ART.D.t1_road());
+      /* the dark inside seen through the door, behind the truck */
+      const dark = add(NEAR, "div", "r5-pic"); setXY(dark, 0, 0); dark.innerHTML = R5ART.svg({ w: 1333, h: 750 }, R5ART.D.door());
+      /* the truck: it stops on the road a little before the godown (clear of Swiftie's corner), then drives in through the door */
+      const tkO = ART3.fit(380, 250), TKO = ART3.truck(NEAR, { bw: tkO.bw, bh: tkO.bh, color: "orange" });
+      const tx1 = Math.max(232, G.BX - 90 - tkO.Z.TW), fromDx = X0 - tkO.Z.TW - 40 - tx1 - P.near, inDx = G.DX1 + 24 - tx1;
+      TKO.place(tx1, G.GL + 12 - tkO.Z.TH); TKO.count(null); TKO.away(fromDx);
+      /* the doorway's shade over the truck as it goes in; the godown's wall in front of it (the door cut out of it); its sign */
+      const shade = add(NEAR, "div", "r5-pic"); setXY(shade, 0, 0);
+      shade.innerHTML = R5ART.svg({ w: 1333, h: 750 }, '<rect x="' + G.DX0 + '" y="' + G.DY + '" width="' + (G.DX1 - G.DX0) + '" height="' + (G.GL + 12 - G.DY) + '" fill="#1A1522" opacity=".5"/>');
+      const front = R5ART.piece(NEAR, "t1_godown", B.t1_godown, R5ART.D.t1_godown());
+      const sign = add(NEAR, "b", "r5-sign pv-hide"); sign.textContent = "गोदाम"; setXY(sign, G.SIGN.x, G.SIGN.y);
+      road.style.zIndex = 1; dark.style.zIndex = 1; TKO.el.style.zIndex = 2; shade.style.zIndex = 3; front.style.zIndex = 4; sign.style.zIndex = 5;
+      /* the camera starts a little to the left (each layer moved right by its share), and comes to rest on the drawing's view */
+      LAY.forEach(([g, s])=> g.style.translate = px(s) + " 0");
+      const signUp = ()=>{ if(!sign.classList.contains("pv-hide")) return; K.show(sign); pop(sign); R5SFX.sign(); };
+
+      /* "यह रोहन का गोदाम है। देखिए, उसका ट्रक आ गया!" - the sign; the truck comes in from the left, the camera with it */
+      let drive = null;
+      const comeIn = ()=>{ if(drive) return drive; R5SFX.engine(2500);
+        LAY.forEach(([g, s])=>{ g.style.translate = ""; if(!K.reduce()) g.animate([{ translate: px(s) + " 0" }, { translate: "0 0" }], { duration: 2300, easing: "cubic-bezier(.3,.6,.35,1)" }); });
+        return (drive = TKO.drive(fromDx, 2300, 0)); };
+      await cueIf("story1", [[at("story1", "godown", .2), signUp], [at("story1", "truck", .35), comeIn]]);
+      signUp(); await comeIn(); C.guard(); TKO.honk(); await C.wait(650);
+      /* it drives in through the door (the doorway's shade over it), out of sight behind the wall - and we go in after it */
+      R5SFX.engine(1700);
+      await TKO.drive(0, 1700, inDx); C.guard();
+      R5SFX.door();
+      if(!K.reduce()){
+        /* the way in: each layer grows round the door at its own rate (the near one most), the outside fades; the room comes up
+           behind it, its wall a little slower than the rack, the truck the quickest (nearest) */
+        const ms = 1500, E = "cubic-bezier(.55,0,.45,1)";
+        const zoom = (g, s1, s2)=> g.animate([{ scale: "1" }, { scale: String(s1), offset: .72 }, { scale: String(s2) }], { duration: ms, easing: E, fill: "forwards" });
+        const zs = [zoom(NEAR, 6.5, 9), zoom(MID, 1.45, 1.6), zoom(FAR, 1.18, 1.25)];
+        CLO.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        const rise = (e, s)=> e.animate([{ opacity: 0, scale: String(s) }, { opacity: 0, scale: String(s), offset: .5 }, { opacity: 1, scale: "1" }], { duration: ms, easing: "ease-out", fill: "forwards" });
+        rise(IN, 1.1); rise(GS, 1.1); rise(TV, 1.22);
+        wall.animate([{ scale: ".94" }, { scale: ".94", offset: .5 }, { scale: "1" }], { duration: ms, easing: "ease-out", fill: "forwards" });
+        await Promise.all(zs.map(z => z.finished.catch(()=>{}))); }
+      CLO.remove();
+      [IN, GS, TV, wall].forEach(e =>{ e.getAnimations().forEach(a => a.cancel()); e.style.opacity = ""; });
+      C.guard();
+
+      /* "गोदाम में दो सौ पैंतालीस बॉक्स हैं। इनमें से एक सौ तेईस बॉक्स, ट्रक से दुकान भेजने हैं।" - the stock hops, 245; the truck: 123 */
+      const hop = ()=> KINDS.forEach((k, i)=> setTimeout(()=>{ if(!C.alive()) return; R5SFX.hop(i);
+        goods.filter(e => e._kind === k).forEach((e, j)=>{ if(!K.reduce()) e.animate([{ translate: "0 0" }, { translate: "0 -18px" }, { translate: "0 0" }], { duration: 420, delay: j * 50, easing: "ease-out" }); }); }, i * 220));
+      const showLab = ()=>{ if(!lab.classList.contains("pv-hide")) return; K.show(lab); pop(lab); R5SFX.label(); };
+      const order = ()=>{ if(TKI.board.querySelector(".r5-num")) return; TKI.el.classList.remove("tk-empty");
+        const f = Math.min(80, tkI.bh / 1.4 * .8, tkI.bw / 3.8), r = cardNum(TKI.board, d.b, f); setXY(r, (tkI.bw - r._w) / 2, (tkI.bh - r._h) / 2); pop(r); R5SFX.order(); TKI.happy(); };
+      await cueIf("story2", [[at("story2", "n245", .2), ()=>{ hop(); showLab(); }], [at("story2", "n123", .6), order]]);
+      showLab(); order(); C.guard();
+
+      /* "चलिए, इन बॉक्स को ब्लॉक्स से समझते हैं" - the rack turns into the table (a bright sweep runs across it), the room and
+         the truck go; then each kind of goods turns into its blocks, where it stands, as the voice names it */
+      const toTable = ()=>{ if(toTable.done) return; toTable.done = true; const ms = 1100;
+        T.el.classList.remove("pv-hide"); R5SFX.sweep();
+        if(!K.reduce()){
+          T.el.animate([{ clipPath: "inset(-6px 100% -6px -6px)" }, { clipPath: "inset(-6px -6px -6px -6px)" }], { duration: ms, easing: "cubic-bezier(.5,0,.5,1)" });
+          const sw = add(Wd, "i", "r5-sweep", "height:" + px(RH + 40)); setXY(sw, RX - 20, RY - 20); sw.style.zIndex = 5;
+          sw.animate([{ translate: "0 0", opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .9 }, { translate: px(RW + 10) + " 0", opacity: 0 }], { duration: ms, easing: "cubic-bezier(.5,0,.5,1)", fill: "forwards" }).onfinish = ()=> sw.remove();
+          [0, 1, 2, 3, 4].forEach(i => setTimeout(()=>{ if(C.alive()) K.sparkles(C, RX + RW * (i + .5) / 5, RY + RH * (.3 + (i % 2) * .4), 7); }, ms * (i + .5) / 5)); }
+        fadeOut([wall, TKI.el, lab], 700);
+        setTimeout(()=>{ if(C.alive()) fadeOut([RK], 450); }, K.reduce() ? 0 : ms); };
+      const morph = (k, i)=>{ const gs = goods.filter(e => e._kind === k && !e._done); if(!gs.length) return;
+        T.light(k, true); setTimeout(()=>{ if(C.alive()) T.light(k, false); }, 1500);
+        R5SFX.morph(i);
+        gs.forEach((e, j)=>{ e._done = true; const b = e._b;
+          setTimeout(()=>{ if(!C.alive()) return;
+            b.style.opacity = "";
+            if(K.reduce()){ e.remove(); return; }
+            e.animate([{ scale: "1", filter: "brightness(1)", opacity: 1 }, { scale: "1.06", filter: "brightness(1.5)", opacity: 1, offset: .45 }, { scale: ".92", filter: "brightness(2)", opacity: 0 }],
+                      { duration: 440, easing: "ease-in", fill: "forwards" }).onfinish = ()=> e.remove();
+            b.animate([{ opacity: 0, scale: ".7" }, { opacity: 0, scale: ".7", offset: .3 }, { opacity: 1, scale: "1.08", offset: .75 }, { opacity: 1, scale: "1" }], { duration: 620, easing: "ease-out" });
+            const c = K.centre(b, sc); K.sparkles(C, c.x, c.y, k === "o" ? 4 : 7);
+          }, j * 120); }); };
+      await cueIf("blocks", [[at("blocks", "go", .12), toTable], [at("blocks", "h", .38), ()=> morph("h", 0)], [at("blocks", "t", .62), ()=> morph("t", 1)], [at("blocks", "o", .85), ()=> morph("o", 2)]]);
+      C.guard();
+      toTable(); KINDS.forEach(morph);
+      await C.wait(900);
+      goods.forEach(e => e.remove()); T.all().forEach(b => b.style.opacity = ""); KINDS.forEach(k => T.light(k, false));
+      [IN, GS, TV].forEach(e => e.remove());
+    }
+
+    /* ---------- the take-away ---------- */
+    /* (T1) "ये दो सौ पैंतालीस ब्लॉक्स हैं। इनमें से एक सौ तेईस ब्लॉक्स हटाते हैं।" (SME step 3) - the line comes as it is said;
+       the hand takes 3 cubes, then 2 rods, then 1 flat - each column on its word */
+    async function takeAway(){
+      if(T.el.classList.contains("pv-hide")){ showTable(); await M.fill(d.a, 55); C.guard(); }
+      const part = p =>{ W1.show(p); R5SFX.show(); };
+      await cueIf("intro", [[at("intro", "a", .3), ()=> part("a")], [at("intro", "b", .6), ()=> part("b")], [at("intro", "q", .85), ()=> part("q")]]);
+      W1.show(); C.guard();
+      await cueIf("take", P.steps.map((st, i)=> [at("take", st.k, [.02, .35, .68][i]), ()=> takeCol(st, i)]));
+      await chain; C.guard(); handOff();
+      KINDS.forEach(k =>{ if(!W1.box("q", k).classList.contains("pv-df")) W1.set("q", k, P.R[k]); });
+      /* "बचे एक सौ बाईस" (SME step 5): the answer's cards come together into one number; what is left beats */
+      await cueIf("left", [[.03, ()=> W1.merge("q")], [at("left", "n", .3), ()=> KINDS.forEach(k => T.beat(k, 60))]]);
+      W1.merge("q");
+    }
+    /* (T3) already done (SME T3 step 1): 362 − 145 = 217 in one line, the blocks the finished take-away, the exchanged ten ringed */
+    async function doneSub(){
+      showTable(); P.steps.forEach(st =>{ if(st.lend) T.ringOn[st.k] = true; });
+      T.put(d.a); T.finished(); P.steps.forEach(st =>{ if(st.lend) T.ring(st.k, true); });
+      W1.show();
+      await cueIf("intro", [[at("intro", "b", .5), ()=> HTOI.greyPulse(T, true)], [at("intro", "q", .8), ()=> HTOI.greyPulse(T, false)]]);
+      HTOI.greyPulse(T, false);
+    }
+
+    /* ---------- the check: line 2 «जाँच» - what is left + what was taken, the hand puts every block back ---------- */
+    async function check(){
+      C.syncV = V;
+      const fl = [];
+      /* (T3) "क्या यह उत्तर सही है?" - the answer lit while it is asked, then it flies down */
+      await cueIf("back", [[.02, ()=>{ K.show(V.tag); pop(V.tag); R5SFX.show(); }],
+        [at("back", "ask", null), ()=> lit([W1.q])],
+        [at("back", "q", .3), ()=>{ lit([W1.q], false); fl.push(flyRow(W1.q, V.a)); }],
+        [at("back", "b", .66), ()=>{ HTOI.greyPulse(T, true); fl.push(K.wait(300).then(()=>{ K.show(V.sign); return flyRow(W1.b, V.b); }).then(()=> V.show("q"))); }]]);
+      await Promise.all(fl); C.guard(); lit([W1.q], false);
+      V.show(); HTOI.greyPulse(T, false);
+      let wi = 0;
+      for(const s of AP.steps){ const k = s.k, role = "add_" + k;
+        T.light(k, true); V.light(k, true);
+        let wrote = false; const write = ()=>{ if(!s.cout && !wrote && C.alive()){ wrote = true; V.set("q", k, s.digit); R5SFX.write(wi++); } };
+        /* (T3 "… और यह आई हुई एक") the carried 1 over the column lights while it is said */
+        const cin = ()=>{ const e = V.box("a", k) && V.box("a", k).querySelector(".pvi-cm"); if(!e) return; e.classList.add("r5-cm-lit"); R5SFX.lit();
+          setTimeout(()=> e.classList.remove("r5-cm-lit"), 1300); };
+        await cueIf(role, [[at(role, "back", .3), ()=> backCol(k)], [at(role, "cin", null), cin], [at(role, "sum", .85), ()=> chain.then(write)]]);
+        backCol(k); await chain;   // (a column whose line had no "back" mark: its blocks still come back; one already back: nothing to do)
+        C.guard();
+        if(s.cout){ const r2 = "carry_" + k;
+          /* SME T3 step 4: ten cubes join into ONE rod (it goes to the दहाई), 2 in the इकाई box, a small green 1 over 217's दहाई */
+          T.light(k, false); handOff();
+          await cueIf(r2, [[at(r2, "join", .04), ()=> queue(()=> HTOI.joinTen(T, sc, k))], [at(r2, "mark", .5), ()=> V.carry(HTOI.NEXT[k])],
+                           [at(r2, "digit", .8), ()=> chain.then(()=>{ if(C.alive()){ V.set("q", k, s.digit); R5SFX.write(wi++); } })]]);
+          await chain; C.guard(); V.carry(HTOI.NEXT[k]);
+          if(!V.box("q", k).classList.contains("pv-df")){ V.set("q", k, s.digit); R5SFX.write(wi++); } }
+        write();
+        /* (SME T3 step 5) "once tens added, the carry removed from above" */
+        if(s.cin) V.uncarry(k);
+        T.light(k, false); T.calm(k); V.light(k, false);
+        await C.wait(160);
+      }
+      handOff();
+    }
+    /* the check's answer: its cards come together; it lights with the number it matches (line 1's first) and the blocks beat -
+       lit only while the line says it (round 5b, point 2) */
+    async function match(){
+      V.uncarry(); V.merge("q"); await C.wait(420);
+      const n = at("match", "n", .05);
+      await cueIf("match", [[n, ()=>{ lit([V.q]); KINDS.forEach(k => T.beat(k, 50)); R5SFX.match(); }], [at("match", "start", n + .02), ()=> lit([W1.a])]]);
+      lit([W1.a, V.q], false);
+    }
+    /* (round 5b, point 1) the rule: "बचे हुए" - what is left (122 / 217, in both lines), "घटाए हुए" - what was taken (123 / 145),
+       "शुरू वाली संख्या" - the start (245 / 362, line 1's first and line 2's answer): each lit only while it is said */
+    async function rule(){
+      if(!C.has("rule")) return;
+      const RL = { left: [W1.q, V.a], taken: [W1.b, V.b], start: [W1.a, V.q] }; let cur = null;
+      const one = k =>{ if(cur) lit(RL[cur], false); cur = k; if(k){ lit(RL[k]); R5SFX.lit(); } };
+      await cueIf("rule", [[at("rule", "left", null), ()=> one("left")], [at("rule", "taken", null), ()=> one("taken")], [at("rule", "start", null), ()=> one("start")]]);
+      one(null);
+    }
+
+    K.run(C, async ()=>{
+      await C.wait(200);
+      if(d.story) await story();
+      C.guard();
+      if(done) await doneSub(); else await takeAway();
+      C.guard();
+      /* (T1, SME step 6) "अब सोचिए, हटाए हुए एक सौ तेईस …": the grey (taken) blocks pulse from "हटाए हुए" */
+      if(C.has("predict")){ await cueIf("predict", [[at("predict", "b", .12), ()=> HTOI.greyPulse(T, true)], [.995, ()=> HTOI.greyPulse(T, false)]]); HTOI.greyPulse(T, false); }
+      C.guard();
+      await check(); C.guard();
+      await match(); C.guard();
+      await rule(); C.guard();
+      GameBus.emit("hto_inv_demo_done", { slide_id: slide.id, a: d.a, b: d.b });
+      await HTOI.clearNext(C, Wd, A, box);
+      setNavActive(true);
+    });
+  }
+};
+/* ================================ round 5 (2026-12-19): T2 in File2's way - three numbers, one family ================================
+   The SME deck's slides 4-5 on one page: the whole bar 362 (blue) over its two parts 217 (green) and 145 (orange), each lit as
+   it is named, the three together on «एक परिवार»; under the bars the four sentences come one by one as the voice says them
+   (the bars in the sentence lit, the others grey; in a subtraction the part taken away is hatched); at the end all four glow.
+   Every number in File2's digit cards ("we need the number in cards like my file1 and file2"); the sentences one under the
+   other, each with its pill «जोड़» / «घटाव» on its left like T1 / T3's lines - the biggest cards the card lets them be.
+   Kept from round 4 (the user's point 3): the whole bar's copy drops just below it and cracks into the two parts.
+   (round 5b, 2026-12-22 - the user: "if there any other way to make this screen even more cool then implement it ... the numbers
+   should only highlight with the sync of VO and once its done do not keep it highlighted"; "add some cool sfx")
+     - an addition: as its total is said, copies of the two parts rise into the whole bar and melt into it (part + part = whole);
+       a subtraction: on "हटाएँ" the part taken away lifts off and floats away (its place left hatched), the part that is left
+       pulses with its number - and when the sentence is done the taken part drops back into its place.
+     - nothing stays lit: the bars / sentences light only while the voice is on them; at the end no bar and no number is lit.
+     - sounds for the bar's run, the crack, the numbers' flights and landings, the join, the lift and the drop back (R5SFX).
+   data { whole, p1, p2, cues } */
+PVModules.HTO_FAM5 = {
+  mount(host, slide){
+    const d = slide.data, K = PVK, sc = HTO.scene(host), C = K.ctx(slide, sc), { px, add, setXY } = K, CU = d.cues || {}, KINDS = HTO.KINDS;
+    sc.classList.add("r5c");
+    state.ownsAudio = true; state.locked = false; setNavActive(false); pvReplay(C); setSwMood("teach");
+    const cueIf = (role, cues)=> C.has(role) ? C.cue(role, cues) : Promise.resolve().then(()=> cues.forEach(c =>{ if(typeof c[0] !== "number") return; try{ c[1](); }catch(e){ console.error(e); } }));
+    const at = (role, name, fb)=>{ const c = CU[role]; return c && c[name] != null ? c[name] : fb; };
+    const A = HTOS.AREA.tutFull, Wd = HTO.group(sc), SWX = A.sw.x + 14;
+    const ease = "cubic-bezier(.45,.05,.35,1)";
+
+    /* a number in digit cards (W: as wide as a sentence's number of that size) */
+    const cardNum = (par, n, f)=>{ const s = String(n), ks = KINDS.slice(3 - s.length), bw = 1.08 * f, gap = .14 * f, W = 3 * bw + 2 * gap;
+      const e = add(par, "div", "pv-vc pvs-vc pvi-vc pvi-one pvs-a r5-num", "font-size:" + px(f) + ";height:" + px(1.4 * f) + ";width:" + px(W) + ";gap:" + px(gap));
+      e.innerHTML = s.split("").map((c, i)=> '<span class="pv-d pvs-d pvs-d' + ks[i] + '"><b class="pvs-v">' + c + '</b></span>').join("");
+      e._w = W; e._h = 1.4 * f; return e; };
+
+    /* ---- the bars ---- */
+    const BW = Math.min(1060, A.w - 100), BH = 80, X0 = A.cx - BW / 2, Y0 = A.y0 + 10, Y1 = Y0 + BH + 14, w1 = Math.round(BW * d.p1 / d.whole), FB = Math.round(BH * .56);
+    const bar = (cls, x, y, w, n)=>{ const e = add(Wd, "div", "pvi-bar g3-bar " + cls, "width:" + px(w) + ";height:" + px(BH));
+      e._num = cardNum(e, n, FB); e._num.style.position = "relative"; setXY(e, x, y); e._n = n; e.dataset.n = n; e._home = { x, y }; return e; };
+    const B = { w: bar("pvi-bar-w", X0, Y0, BW, d.whole), p1: bar("pvi-bar-p1", X0, Y1, w1 - 5, d.p1), p2: bar("pvi-bar-p2", X0 + w1 + 5, Y1, BW - w1 - 5, d.p2) };
+    const bars = Object.values(B); bars.forEach(e => e.classList.add("pv-hide"));
+    const guides = [X0, X0 + BW].map(x =>{ const g = add(Wd, "i", "g3-guide", "height:" + px(Y1 + BH - Y0 + 16)); setXY(g, x - 2, Y0 - 8); return g; });
+    const clear = ()=> bars.forEach(e => e.classList.remove("on", "dim"));
+    const dimAll = ()=> bars.forEach(e =>{ e.classList.remove("on"); e.classList.add("dim"); });
+    const undim = k =>{ B[k].classList.remove("dim"); B[k].classList.add("on"); };
+    const hatch = (k, on)=> B[k].classList.toggle("r5-hatch", on !== false);
+    /* the parts change places (an arc each) - and back */
+    let swapped = false;
+    function swap(){ swapped = !swapped; const a = B.p1, b = B.p2;
+      const pa = swapped ? { x: X0 + b.offsetWidth + 10, y: Y1 } : a._home, pb = swapped ? { x: X0, y: Y1 } : b._home;
+      [[a, pa, -1], [b, pb, 1]].forEach(([e, p, s])=>{ const dx = p.x - e._x;
+        if(!K.reduce()) e.animate([{ translate: "0 0" }, { translate: px(dx / 2) + " " + px(s * 46), offset: .5 }, { translate: px(dx) + " 0" }], { duration: 760, easing: ease });
+        setTimeout(()=> setXY(e, p.x, p.y), K.reduce() ? 0 : 750); });
+      try{ PVSFX.move(); }catch(e){} setTimeout(()=> K.knock(), 760); }
+
+    /* ---- (round 4, point 3) the whole's copy drops just below it, and cracks into the two parts ---- */
+    let CP = null;
+    function dropCopy(){
+      CP = add(Wd, "div", "pvi-bar g3-bar pvi-bar-w g4-copy", "width:" + px(BW) + ";height:" + px(BH));
+      const n = cardNum(CP, d.whole, FB); n.style.position = "relative"; setXY(CP, X0, Y0); CP.style.zIndex = 4;
+      try{ playSfxFile("sfx_whoosh", .3); }catch(e){}
+      return K.glide(CP, { x: X0, y: Y1 }, 650, false).then(()=> K.knock());
+    }
+    function crack(){
+      if(!CP) return;
+      const cx = X0 + w1, z = add(Wd, "i", "g4-crack", "height:" + px(BH + 16)); setXY(z, cx - 9, Y1 - 8); z.style.zIndex = 6;
+      R5SFX.crack();
+      setTimeout(()=>{ if(!C.alive()) return;
+        CP.remove(); CP = null; z.remove();
+        [["p1", -1], ["p2", 1]].forEach(([k, s])=>{ const b = B[k]; b.classList.remove("pv-hide"); b._num.style.opacity = "0";
+          if(!K.reduce()) b.animate([{ translate: px(-s * 5) + " 0", scale: "1" }, { translate: px(s * 10) + " -6px", scale: "1.02", offset: .45 }, { translate: "0 0", scale: "1" }], { duration: 520, easing: "ease-out" }); });
+        try{ PVSFX.magic(); K.sparkles(C, cx, Y1 + BH / 2, 10); }catch(e){} K.knock(); }, 380);
+    }
+    /* a part named: its number shows, the bar lights (SME: "each lights as it is named") */
+    const nameNum = k =>{ const n = B[k]._num; n.style.opacity = ""; K.pop(n); B[k].classList.add("on"); R5SFX.show(); };
+
+    /* ---- the four sentences, one under the other, each with its pill on the left ---- */
+    const RY0 = Y1 + BH + 26, RY1 = A.y1 - 6;
+    const fit = F =>{ const H = HTOI.hsumOf(F, false, true, true), x = Math.max(SWX, A.cx - H.HW / 2), gap = .26 * F;
+      return x + H.HW <= A.x1 - 8 && 4 * H.bh + 3 * gap <= RY1 - RY0 ? { H, x, gap } : null; };
+    let F = 60; while(F > 36 && !fit(F)) F -= 2;
+    const FL = fit(F) || { H: HTOI.hsumOf(F, false, true, true), x: SWX, gap: .26 * F }, HS = FL.H, lx = FL.x;
+    const blockH = 4 * HS.bh + 3 * FL.gap, ry = i => RY0 + Math.max(0, (RY1 - RY0 - blockH) / 2) + HS.bh / 2 + i * (HS.bh + FL.gap);
+    const DEF = [{ top: d.p1, bot: d.p2, op: "+", ans: d.whole, tag: "जोड़", map: ["p1", "p2", "w"] },
+                 { top: d.p2, bot: d.p1, op: "+", ans: d.whole, tag: "जोड़", map: ["p2", "p1", "w"] },
+                 { top: d.whole, bot: d.p2, op: "−", ans: d.p1, tag: "घटाव", map: ["w", "p2", "p1"] },
+                 { top: d.whole, bot: d.p1, op: "−", ans: d.p2, tag: "घटाव", map: ["w", "p1", "p2"] }];
+    const SUMS = DEF.map((o, i)=>{ const V = HTOI.hsum(Wd, { x: lx, y: ry(i), F, top: o.top, bot: o.bot, op: o.op, ans: o.ans, tag: o.tag,
+      tagCls: o.op === "+" ? "pvi-tag-add" : "pvi-tag-sub", tagLeft: true, card: true });
+      if(V.tag) V.tag.style.fontSize = px(Math.round(F * .5));
+      V.hide(); V.def = o; return V; });
+    C.syncV = null;
+
+    /* a number flies from its bar into its place in a sentence (it grows to the sentence's size on the way) */
+    async function flyNum(k, V, row){
+      const src = B[k]._num, c = K.centre(src, sc), to = V[row], s0 = FB / V.F;
+      const f = cardNum(Wd, B[k]._n, V.F); f.style.zIndex = 60; f.style.transformOrigin = "0 0"; setXY(f, to._x, to._y);
+      try{ playSfxFile("tt_tray_fly", .35); }catch(e){}
+      if(!K.reduce()){ const fx = c.x - f._w * s0 / 2, fy = c.y - f._h * s0 / 2, dx = fx - to._x, dy = fy - to._y;
+        await f.animate([{ translate: px(dx) + " " + px(dy), scale: String(s0) }, { translate: px(dx * .5) + " " + px(Math.min(dy, 0) * .5 - 50), scale: String((1 + s0) / 2), offset: .5 }, { translate: "0 0", scale: "1" }],
+                        { duration: 720, easing: ease, fill: "forwards" }).finished.catch(()=>{}); }
+      f.remove(); V.show(row === "a" ? "a" : row === "b" ? "b" : "q"); K.pop(V[row]); K.knock();
+    }
+    /* (round 5b) an addition's total: copies of the two parts rise into the whole bar and melt into it - part + part = whole */
+    function join(){ R5SFX.join(); if(K.reduce()) return;
+      [B.p1, B.p2].forEach((b, i)=>{ const c = b.cloneNode(true); c.classList.remove("dim", "on", "r5-hatch", "g4-say"); c.classList.add("r5-ghost");
+        Wd.appendChild(c); setXY(c, b._x, b._y); c.style.zIndex = 5;
+        c.animate([{ translate: "0 0", opacity: .95 }, { translate: "0 " + px(Y0 - Y1), opacity: .9, offset: .7 }, { translate: "0 " + px(Y0 - Y1), opacity: 0 }],
+                  { duration: 820, delay: i * 70, easing: ease, fill: "forwards" }).onfinish = ()=> c.remove(); });
+      setTimeout(()=>{ if(!C.alive()) return; B.w.animate([{ scale: "1" }, { scale: "1.03" }, { scale: "1" }], { duration: 420, easing: "ease-out" }); K.sparkles(C, X0 + BW / 2, Y0 + BH / 2, 10); }, 640); }
+    /* (round 5b) a subtraction's "हटाएँ": the part taken away lifts off and floats away, its place left hatched; afterwards it drops back */
+    function lift(k){ if(B[k].classList.contains("r5-hatch")) return; hatch(k); R5SFX.lift(); if(K.reduce()) return;
+      const b = B[k], c = b.cloneNode(true); c.classList.remove("dim", "r5-hatch", "g4-say"); c.classList.add("on", "r5-ghost");
+      Wd.appendChild(c); setXY(c, b._x, b._y); c.style.zIndex = 5;
+      c.animate([{ translate: "0 0", opacity: 1 }, { translate: "0 -24px", opacity: 1, offset: .35 }, { translate: px(70) + " " + px(-74), opacity: 0 }], { duration: 950, easing: ease, fill: "forwards" }).onfinish = ()=> c.remove(); }
+    function dropBack(k){ if(!B[k].classList.contains("r5-hatch")) return; hatch(k, false); R5SFX.back(); K.knock();
+      if(!K.reduce()) B[k].animate([{ translate: "0 -26px", opacity: .4 }, { translate: "0 0", opacity: 1 }], { duration: 440, easing: "cubic-bezier(.3,1.4,.5,1)" }); }
+    const pulse = k =>{ if(!K.reduce()) B[k].animate([{ scale: "1" }, { scale: "1.04" }, { scale: "1" }], { duration: 460, easing: "ease-out" }); };
+    /* a sentence built number by number as the line says it (SME: "the bars used light up when that number calls and till then
+       other should grayish"; a subtraction: "the part taken away is hatched") */
+    const sumCue = (i, role, extra)=>{ const V = SUMS[i], m = V.def.map, sub = V.def.op === "−"; const fl = [];
+      const tk = at(role, "take", null);
+      return cueIf(role, [[.01, ()=>{ clear(); dimAll(); }],
+                          [at(role, "a", .05), ()=>{ undim(m[0]); fl.push(flyNum(m[0], V, "a")); }],
+                          [at(role, "b", .35), ()=>{ undim(m[1]); fl.push(flyNum(m[1], V, "b").then(()=>{ if(sub && tk == null && C.alive()) lift(m[1]); })); }],
+                          [sub ? tk : null, ()=> lift(m[1])],
+                          [at(role, "q", .7), ()=>{ undim(m[2]); fl.push(flyNum(m[2], V, "q")); if(sub) pulse(m[2]); else join(); }]].concat(extra || []))
+        .then(()=> Promise.all(fl)).then(()=>{ V.show(); if(sub) lift(m[1]); }); };
+    const glow = (Vs, on)=> Vs.forEach(V => [V.a, V.b, V.q].forEach(e => e.classList.toggle("r5-lit", on !== false)));
+
+    K.run(C, async ()=>{
+      await C.wait(200);
+      /* the whole bar runs out from its left end; its number */
+      const grow = ()=>{ K.show(B.w); if(!K.reduce()) B.w.animate([{ clipPath: "inset(0 100% 0 0 round 14px)" }, { clipPath: "inset(0 0 0 0 round 14px)" }], { duration: 900, easing: ease });
+        try{ playSfxFile("sfx_whoosh", .3); }catch(e){} R5SFX.grow(); };
+      B.w._num.style.opacity = "0";
+      await cueIf("intro1", [[at("intro1", "bar", .12), grow], [at("intro1", "n", .55), ()=> nameNum("w")]]);
+      if(B.w.classList.contains("pv-hide")) K.show(B.w); B.w._num.style.opacity = ""; C.guard();
+      /* its copy drops just below and cracks into the two parts; each part's number as it is said */
+      let dropped = null;
+      await cueIf("intro2", [[.02, ()=>{ B.w.classList.remove("on"); dropped = dropCopy(); }],
+                             [Math.max(.06, at("intro2", "p1", .3) - .08), ()=>{ (dropped || Promise.resolve()).then(()=>{ if(C.alive()) crack(); }); }],
+                             [at("intro2", "p1", .3) + .02, ()=> setTimeout(()=>{ if(C.alive()) nameNum("p1"); }, 420)],
+                             [at("intro2", "p2", .66), ()=>{ B.p1.classList.remove("on"); nameNum("p2"); }]]);
+      if(dropped) await dropped; if(CP) crack(); await C.wait(450); C.guard();
+      bars.forEach(e =>{ K.show(e); e._num.style.opacity = ""; }); clear();
+      /* the measuring lines: the two parts end where the whole ends; "ये तीन संख्याएँ, एक परिवार" - the three light together */
+      await cueIf("family", [[at("family", "parts", .1), ()=> guides.forEach(g => g.classList.add("on"))],
+                             [at("family", "all", .55), ()=> bars.forEach((e, i)=>{ e.classList.add("on"); setTimeout(()=>{ if(!C.alive()) return; K.pop(e); R5SFX.write(i); }, i * 160); })],
+                             [.995, ()=> guides.forEach(g => g.classList.remove("on"))]]);
+      guides.forEach(g => g.classList.remove("on")); clear(); C.guard();
+      /* the two additions (the parts change places for the second) */
+      await sumCue(0, "add1"); C.guard(); clear(); await C.wait(200);
+      await sumCue(1, "add2", [[.02, swap]]); C.guard(); clear(); await C.wait(200);
+      /* "अब घटाकर देखते हैं" */
+      await cueIf("slide", [[.05, ()=>{ if(swapped) swap(); }]]);
+      if(swapped) swap(); await C.wait(300); C.guard();
+      await sumCue(2, "sub1"); C.guard(); await C.wait(400); dropBack("p2"); clear(); await C.wait(350);
+      await sumCue(3, "sub2"); C.guard(); await C.wait(400); dropBack("p1"); clear(); await C.wait(300);
+      /* "एक परिवार की तीन संख्याओं से, दो जोड़ और दो घटाव बनते हैं।" (SME: "All four sums glow") - in step with the voice and only
+         while it is said (round 5b, point 2): the three bars pop as "तीन संख्याओं" is said, the two additions glow on "दो जोड़",
+         the two subtractions on "दो घटाव"; when the line ends nothing is left lit */
+      const fam = ()=> bars.forEach((e, i)=> setTimeout(()=>{ if(!C.alive()) return; K.pop(e); R5SFX.write(i); }, i * 150));
+      await cueIf("rule", [[at("rule", "fam", .2), fam],
+                           [at("rule", "glow", .4), ()=>{ glow(SUMS.slice(0, 2)); R5SFX.lit(); }],
+                           [at("rule", "sub", .7), ()=>{ glow(SUMS.slice(0, 2), false); glow(SUMS.slice(2)); R5SFX.lit(); }]]);
+      await C.wait(250); glow(SUMS, false); clear(); C.guard();
+      GameBus.emit("hto_family_demo_done", { slide_id: slide.id, whole: d.whole, p1: d.p1, p2: d.p2 });
+      await HTOI.clearNext(C, Wd, A, { top: Y0, bot: ry(3) + HS.bh / 2 + 6 });
+      setNavActive(true);
     });
   }
 };

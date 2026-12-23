@@ -12,12 +12,20 @@
     "en": "Inverse Relationship of Addition & Subtraction"
   },
   "landing_hero": {
-    "kind": "image",
-    "src": "assets/hto_hero.webp"
+    "kind": "hto_truck",
+    "a": 245,
+    "b": 123,
+    "t": {
+      "go": 0.28,
+      "sub": 4.67,
+      "add": 6.08,
+      "ok": 7.34,
+      "stamp": 8.08
+    }
   },
   "skill_description_hi": "जोड़ और घटाव के बीच के उलटे (व्युत्क्रम) संबंध को पहचानता है और उसका उपयोग करके घटाव की जाँच जोड़ से करता है।",
   "phase_distribution": {
-    "tutorial": 4,
+    "tutorial": 3,
     "guided": 4,
     "practice": 7
   },
@@ -50,7 +58,7 @@
       "id": "T1",
       "phase": "tutorial",
       "eis": "enactive",
-      "type": "HTO_INV",
+      "type": "HTO_TUT5",
       "prompt_hi": "",
       "data": {
         "a": 245,
@@ -61,155 +69,147 @@
         "form": "h",
         "cues": {
           "story1": {
-            "truck": 0.13
+            "godown": 0.217,
+            "truck": 0.522
           },
           "story2": {
-            "n245": 0.111,
-            "n123": 0.527
+            "n245": 0.113,
+            "n123": 0.526
+          },
+          "blocks": {
+            "go": 0.141,
+            "h": 0.312,
+            "t": 0.565,
+            "o": 0.813
           },
           "intro": {
-            "table": 0.096,
-            "a": 0.638
-          },
-          "sub": {
-            "b": 0.179,
-            "q": 0.574
+            "a": 0.066,
+            "b": 0.601,
+            "q": 0.822
           },
           "take": {
-            "o": 0.093,
-            "t": 0.328,
-            "h": 0.567
+            "o": 0.114,
+            "t": 0.424,
+            "h": 0.766
+          },
+          "left": {
+            "n": 0.303
+          },
+          "predict": {
+            "b": 0.194
           },
           "back": {
-            "q": 0.391,
-            "b": 0.629
+            "q": 0.474,
+            "b": 0.759
           },
           "add_o": {
-            "back": 0.409,
-            "sum": 0.584
+            "back": 0.492,
+            "sum": 0.734
           },
           "add_t": {
-            "back": 0.441,
-            "sum": 0.603
+            "back": 0.559,
+            "sum": 0.725
           },
           "add_h": {
-            "back": 0.492,
-            "sum": 0.648
+            "back": 0.563,
+            "sum": 0.753
           },
           "match": {
-            "n": 0.089
-          }
-        }
-      },
-      "audio": {
-        "story1": "vo_t1_story1",
-        "story2": "vo_t1_story2",
-        "intro": "vo_t1_intro_r1",
-        "sub": "vo_t1_sub_r1",
-        "take": "vo_t1_take_r1",
-        "left": "vo_t1_left",
-        "predict": "vo_t1_predict",
-        "back": "vo_t1_back",
-        "add_o": "vo_t1_add_o",
-        "add_t": "vo_t1_add_t",
-        "add_h": "vo_t1_add_h",
-        "match": "vo_t1_match",
-        "rule": "vo_t1_rule"
-      }
-    },
-    {
-      "id": "T3A",
-      "phase": "tutorial",
-      "eis": "iconic",
-      "type": "HTO_FAMILY",
-      "prompt_hi": "",
-      "data": {
-        "whole": 362,
-        "p1": 217,
-        "p2": 145,
-        "form": "h",
-        "part": "add",
-        "cues": {
-          "intro1": {
-            "bar": 0.507,
-            "n": 0.634
-          },
-          "intro2": {
-            "p1": 0.237,
-            "p2": 0.493
-          },
-          "family": {
-            "all": 0.158
-          },
-          "whole": {
-            "w": 0.253,
-            "parts": 0.47
-          },
-          "add1": {
-            "a": 0.017,
-            "b": 0.225,
-            "q": 0.578
-          },
-          "add2": {
-            "a": 0.054,
-            "b": 0.281,
-            "q": 0.611
+            "n": 0.127
           },
           "rule": {
-            "glow": 0.516
+            "left": 0.404,
+            "taken": 0.494,
+            "start": 0.724
           }
         }
       },
       "audio": {
-        "intro1": "vo_t3_intro1",
-        "intro2": "vo_t3_intro2",
-        "family": "vo_t3_family",
-        "whole": "vo_t3_whole",
-        "add1": "vo_t3_add1_r1",
-        "add2": "vo_t3_add2_r1",
-        "rule": "vo_t3_rule_add"
-      }
-    },
-    {
-      "id": "T3B",
-      "phase": "tutorial",
-      "eis": "iconic",
-      "type": "HTO_FAMILY",
-      "prompt_hi": "",
-      "data": {
-        "whole": 362,
-        "p1": 217,
-        "p2": 145,
-        "form": "h",
-        "part": "sub",
-        "cues": {
-          "sub1": {
-            "a": 0.017,
-            "b": 0.275,
-            "q": 0.705
-          },
-          "sub2": {
-            "a": 0.086,
-            "b": 0.307,
-            "q": 0.671
-          },
-          "rule": {
-            "glow": 0.093
-          }
-        }
-      },
-      "audio": {
-        "intro": "vo_t3_intro_sub",
-        "sub1": "vo_t3_sub1",
-        "sub2": "vo_t3_sub2_r1",
-        "rule": "vo_t3_rule_r1"
+        "story1": "vo2_t1_story1",
+        "story2": "vo2_t1_story2",
+        "blocks": "vo2_t1_blocks",
+        "intro": "vo5_t1_intro",
+        "take": "vo2_t1_take",
+        "left": "vo5_t1_left",
+        "predict": "vo5_t1_predict",
+        "back": "vo5_t1_back",
+        "add_o": "vo2_t1_add_o",
+        "add_t": "vo2_t1_add_t",
+        "add_h": "vo2_t1_add_h",
+        "match": "vo2_t1_match",
+        "rule": "vo2_t1_rule"
       }
     },
     {
       "id": "T2",
       "phase": "tutorial",
       "eis": "iconic",
-      "type": "HTO_INV",
+      "type": "HTO_FAM5",
+      "prompt_hi": "",
+      "data": {
+        "whole": 362,
+        "p1": 217,
+        "p2": 145,
+        "form": "h",
+        "cues": {
+          "intro1": {
+            "bar": 0.144,
+            "n": 0.465
+          },
+          "intro2": {
+            "p1": 0.356,
+            "p2": 0.643
+          },
+          "family": {
+            "parts": 0.04,
+            "all": 0.565
+          },
+          "add1": {
+            "a": 0.05,
+            "b": 0.31,
+            "q": 0.72
+          },
+          "add2": {
+            "a": 0.26,
+            "b": 0.482,
+            "q": 0.786
+          },
+          "sub1": {
+            "a": 0.044,
+            "b": 0.294,
+            "take": 0.508,
+            "q": 0.753
+          },
+          "sub2": {
+            "a": 0.07,
+            "b": 0.316,
+            "take": 0.48,
+            "q": 0.718
+          },
+          "rule": {
+            "fam": 0.219,
+            "glow": 0.494,
+            "sub": 0.683
+          }
+        }
+      },
+      "audio": {
+        "intro1": "vo2_t3_intro1",
+        "intro2": "vo2_t3_intro2",
+        "family": "vo2_t3_family",
+        "add1": "vo2_t3_add1",
+        "add2": "vo2_t3_add2",
+        "slide": "vo2_t3_slide",
+        "sub1": "vo2_t3_sub1",
+        "sub2": "vo2_t3_sub2",
+        "rule": "vo2_t3_rule"
+      }
+    },
+    {
+      "id": "T3",
+      "phase": "tutorial",
+      "eis": "iconic",
+      "type": "HTO_TUT5",
       "prompt_hi": "",
       "data": {
         "a": 362,
@@ -219,45 +219,52 @@
         "form": "h",
         "cues": {
           "intro": {
-            "a": 0.315,
-            "b": 0.491,
-            "q": 0.745
+            "a": 0.329,
+            "b": 0.505,
+            "q": 0.775
           },
           "back": {
-            "q": 0.12,
-            "b": 0.468
+            "ask": 0.079,
+            "q": 0.355,
+            "b": 0.668
           },
           "add_o": {
-            "back": 0.377
+            "back": 0.447
           },
           "carry_o": {
-            "join": 0.01,
-            "digit": 0.392,
-            "mark": 0.591
+            "join": 0.048,
+            "mark": 0.379,
+            "digit": 0.731
           },
           "add_t": {
-            "back": 0.259,
-            "sum": 0.626
+            "back": 0.315,
+            "cin": 0.549,
+            "sum": 0.79
           },
           "add_h": {
-            "back": 0.331,
-            "sum": 0.609
+            "back": 0.359,
+            "sum": 0.782
           },
           "match": {
-            "n": 0.183
+            "n": 0.231,
+            "start": 0.521
+          },
+          "rule": {
+            "left": 0.318,
+            "taken": 0.455,
+            "start": 0.738
           }
         }
       },
       "audio": {
-        "intro": "vo_t2_intro",
-        "why": "vo_t2_why",
-        "back": "vo_t2_back",
-        "add_o": "vo_t2_add_o_r1",
-        "carry_o": "vo_t2_carry_o_r1",
-        "add_t": "vo_t2_add_t_r1",
-        "add_h": "vo_t2_add_h_r1",
-        "match": "vo_t2_match_r1",
-        "rule": "vo_t2_rule_r1"
+        "intro": "vo5_t3_intro",
+        "back": "vo5_t3_back",
+        "add_o": "vo5_t3_add_o",
+        "carry_o": "vo5_t3_carry_o",
+        "add_t": "vo5_t3_add_t",
+        "add_h": "vo5_t3_add_h",
+        "match": "vo5_t3_match",
+        "rule": "vo5_t3_rule"
       }
     },
     {
@@ -265,7 +272,7 @@
       "phase": "guided",
       "eis": "enactive",
       "type": "HTO_INV",
-      "prompt_hi": "हटाइए, फिर वापस रखकर देखिए।",
+      "prompt_hi": "ब्लॉक पर टैप करके बॉक्स निकालिए, फिर वापस रखिए।",
       "data": {
         "a": 437,
         "b": 215,
@@ -278,55 +285,59 @@
           652
         ],
         "form": "h",
+        "bg": "godown",
         "cues": {
           "intro": {
             "table": 0.03,
-            "a": 0.097
+            "a": 0.31
           },
           "sub": {
-            "b": 0.176,
-            "q": 0.609
+            "b": 0.158,
+            "q": 0.584
+          },
+          "left": {
+            "n": 0.742
           },
           "back": {
-            "q": 0.147,
-            "b": 0.55
+            "q": 0.197,
+            "b": 0.541
           },
           "add_o": {
-            "sum": 0.62
+            "sum": 0.713
           },
           "add_t": {
-            "sum": 0.604
+            "sum": 0.727
           },
           "add_h": {
-            "sum": 0.616
+            "sum": 0.732
           },
           "match": {
-            "n": 0.117
+            "n": 0.294
           }
         }
       },
       "audio": {
-        "intro": "vo_g1_intro_r1",
-        "sub": "vo_g1_sub_r1",
-        "take_o": "vo_g1_take_o_r1",
-        "take_t": "vo_g1_take_t_r1",
-        "take_h": "vo_g1_take_h_r1",
-        "left": "vo_g1_left_r1",
-        "ask": "vo_g1_ask",
-        "hint1": "vo_g1_hint1",
-        "hint2": "vo_g1_hint2",
-        "reveal": "vo_g1_reveal",
-        "yes": "vo_g1_yes",
-        "back": "vo_g1_back",
-        "tap_o": "vo_iv_tap_o",
-        "tap_t": "vo_iv_tap_t",
-        "tap_h": "vo_iv_tap_h",
-        "add_o": "vo_g1_add_o",
-        "add_t": "vo_g1_add_t",
-        "add_h": "vo_g1_add_h",
-        "match": "vo_g1_match",
-        "correct": "vo_g1_correct",
-        "correct_late": "vo_g1_correct_late"
+        "intro": "vo2_g1_intro",
+        "sub": "vo3_g1_sub",
+        "take_o": "vo3_g1_take_o",
+        "take_t": "vo3_g1_take_t",
+        "take_h": "vo3_g1_take_h",
+        "left": "vo3_g1_left",
+        "ask": "vo6_g1_ask",
+        "hint1": "vo2_g1_hint1",
+        "hint2": "vo2_g1_hint2",
+        "reveal": "vo2_g1_reveal",
+        "yes": "vo2_g1_yes",
+        "back": "vo2_g1_back",
+        "add_o": "vo2_g1_add_o",
+        "add_t": "vo2_g1_add_t",
+        "add_h": "vo2_g1_add_h",
+        "match": "vo2_g1_match",
+        "correct": "vo2_g1_correct",
+        "correct_late": "vo2_g1_correct_late",
+        "tap_o": "vo2_iv_tap_o",
+        "tap_t": "vo2_iv_tap_t",
+        "tap_h": "vo2_iv_tap_h"
       }
     },
     {
@@ -334,7 +345,7 @@
       "phase": "guided",
       "eis": "enactive",
       "type": "HTO_ADD3",
-      "prompt_hi": "जोड़िए, फिर हटाकर देखिए।",
+      "prompt_hi": "ट्रक के बॉक्स पर टैप करके उन्हें ब्लॉक्स में मिलाइए।",
       "data": {
         "a": 325,
         "b": 218,
@@ -343,49 +354,50 @@
           543,
           761
         ],
+        "bg": "godown",
         "cues": {
           "intro": {
-            "a": 0.049,
-            "b": 0.55
+            "a": 0.144,
+            "b": 0.559
           },
           "sum_t": {
-            "n": 0.186
+            "n": 0.633
           },
           "sum_h": {
-            "n": 0.233
+            "n": 0.169
           },
           "take": {
-            "a": 0.377,
-            "b": 0.652
+            "a": 0.471,
+            "b": 0.748
           },
           "open_o": {
-            "open": 0.579
+            "open": 0.532
           },
           "match": {
-            "n": 0.12
+            "n": 0.163
           }
         }
       },
       "audio": {
-        "intro": "vo_g2_intro_r1",
-        "add_o": "vo_g2_add_o",
-        "make_o": "vo_g2_make_o",
-        "add_t": "vo_g2_add_t",
-        "sum_t": "vo_g2_sum_t",
-        "add_h": "vo_g2_add_h",
-        "sum_h": "vo_g2_sum_h",
-        "ask": "vo_g2_ask",
-        "hint1": "vo_g2_hint1",
-        "hint2": "vo_g2_hint2",
-        "reveal": "vo_g2_reveal_r1",
-        "take": "vo_g2_take",
-        "open_o": "vo_g2_open_o",
-        "rm_o": "vo_g2_rm_o",
-        "rm_t": "vo_g1_take_t_r1",
-        "rm_h": "vo_g2_rm_h",
-        "match": "vo_g2_match_r1",
-        "correct": "vo_g1_correct",
-        "correct_late": "vo_g2_correct_late_r1"
+        "intro": "vo2_g2_intro",
+        "add_o": "vo3_g2_add_o",
+        "make_o": "vo2_g2_make_o",
+        "add_t": "vo3_g2_add_t",
+        "sum_t": "vo2_g2_sum_t",
+        "add_h": "vo3_g2_add_h",
+        "sum_h": "vo2_g2_sum_h",
+        "ask": "vo6_g2_ask",
+        "hint1": "vo2_g2_hint1",
+        "hint2": "vo2_g2_hint2",
+        "reveal": "vo2_g2_reveal",
+        "take": "vo2_g2_take",
+        "open_o": "vo2_g2_open_o",
+        "rm_o": "vo3_g2_rm_o",
+        "rm_t": "vo3_g2_rm_t",
+        "rm_h": "vo3_g2_rm_h",
+        "match": "vo2_g2_match",
+        "correct": "vo2_g2_correct",
+        "correct_late": "vo2_g2_correct_late"
       }
     },
     {
@@ -393,17 +405,7 @@
       "phase": "guided",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "सही जाँच चुनिए।",
-      "audio": {
-        "intro": "vo_g3_intro",
-        "ask": "vo_g3_ask",
-        "hint1": "vo_g3_hint1",
-        "hint2": "vo_g3_hint2",
-        "reveal": "vo_g3_reveal",
-        "sum": "vo_g3_sum",
-        "correct": "vo_g3_correct",
-        "correct_late": "vo_g3_correct_late"
-      },
+      "prompt_hi": "इस घटाव की जाँच किस जोड़ से करेंगे?",
       "data": {
         "kind": "pick",
         "a": 614,
@@ -414,19 +416,32 @@
           "614+238",
           "614+376"
         ],
+        "check": "376+238",
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
         "cues": {
           "intro": [
-            0.277,
-            0.494,
-            0.771
+            0.324,
+            0.497,
+            0.807
           ],
           "sum": [
-            0.36,
-            0.48,
-            0.6
+            0.331,
+            0.435,
+            0.561
           ]
-        },
-        "form": "h"
+        }
+      },
+      "audio": {
+        "intro": "vo2_g3_intro",
+        "hint1": "vo2_g3_hint1",
+        "hint2": "vo2_g3_hint2",
+        "reveal": "vo2_g3_reveal",
+        "sum": "vo2_g3_sum",
+        "correct": "vo2_g3_correct",
+        "correct_late": "vo2_g3_correct_late",
+        "ask": "vo6_g3_ask"
       }
     },
     {
@@ -434,49 +449,52 @@
       "phase": "guided",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "जाँचिए: उत्तर सही है या गलत?",
-      "audio": {
-        "intro": "vo_g4_intro",
-        "h2": "vo_g4_h2",
-        "cmp": "vo_g4_cmp",
-        "stamp_reveal": "vo_g4_stamp_reveal",
-        "end": "vo_g4_end",
-        "back": "vo_g4_back",
-        "reveal": "vo_g4_reveal",
-        "stamp_hint": "vo_iv_stamp_hint",
-        "ask": "vo_iv_ask_sum",
-        "order": "vo_iv_add_order",
-        "stamp_ask": "vo_iv_stamp_ask"
-      },
+      "prompt_hi": "जोड़कर जाँचिए: दोनों संख्याएँ बराबर हैं या नहीं?",
       "data": {
         "kind": "record",
         "a": 452,
         "b": 237,
         "given": 225,
         "answer": "mcq",
-        "cues": {
-          "intro": [
-            0.248,
-            0.416,
-            0.619
-          ],
-          "h2": [
-            0.0,
-            0.525,
-            0.778
-          ],
-          "fix": 0.584,
-          "back": [
-            0.0,
-            0.481
-          ]
-        },
         "options": [
           462,
           452,
           352
         ],
-        "form": "h"
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "cues": {
+          "intro": [
+            0.303,
+            0.436,
+            0.654
+          ],
+          "back": [
+            0.158,
+            0.628
+          ],
+          "h2": [
+            0.019,
+            0.5,
+            0.791
+          ],
+          "fix": 0.443,
+          "match": 0.815
+        }
+      },
+      "audio": {
+        "intro": "vo2_g4_intro",
+        "back": "vo2_g4_back",
+        "h2": "vo2_g4_h2",
+        "reveal": "vo2_g4_reveal",
+        "cmp": "vo2_g4_cmp",
+        "stamp_reveal": "vo2_g4_stamp_reveal",
+        "end": "vo2_g4_end",
+        "ask": "vo6_iv_ask_sum",
+        "order": "vo2_iv_add_order",
+        "stamp_hint": "vo2_iv_stamp_hint",
+        "stamp_ask": "vo4_g4_ask"
       }
     },
     {
@@ -484,45 +502,13 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
-      "audio": {
-        "intro": "vo_p1_intro",
-        "h2": "vo_p1_h2",
-        "cmp": "vo_p1_cmp",
-        "stamp_reveal": "vo_p1_stamp_reveal",
-        "end": "vo_p1_end",
-        "ask_type": "vo_iv_ask_type",
-        "keys": "vo_iv_keys",
-        "great": "vo_iv_great",
-        "stamp_hint": "vo_iv_stamp_hint",
-        "back": "vo_iv_pr_back",
-        "order": "vo_iv_add_order",
-        "stamp_ask": "vo_iv_stamp_ask_pr"
-      },
+      "prompt_hi": "जोड़ लिखिए, फिर बताइए: दोनों संख्याएँ बराबर हैं या नहीं?",
       "data": {
         "kind": "record",
         "a": 586,
         "b": 243,
         "given": 343,
         "answer": "type",
-        "cues": {
-          "intro": [
-            0.189,
-            0.441,
-            0.606
-          ],
-          "h2": [
-            0.0,
-            0.324,
-            0.647
-          ],
-          "fix": 0.55,
-          "back": [
-            0.317,
-            0.61
-          ]
-        },
-        "story": true,
         "labels": {
           "L": [
             "शुरू में",
@@ -535,7 +521,45 @@
             "जोड़"
           ]
         },
-        "form": "h"
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "walk",
+        "cues": {
+          "intro": [
+            0.254,
+            0.437,
+            0.625
+          ],
+          "back": [
+            0.333,
+            0.551
+          ],
+          "h2": [
+            0.027,
+            0.366,
+            0.696
+          ],
+          "ask": [
+            0.067,
+            0.163
+          ]
+        }
+      },
+      "audio": {
+        "h2": "vo2_p1_h2",
+        "cmp": "vo2_p1_cmp",
+        "stamp_reveal": "vo2_p1_stamp_reveal",
+        "back": "vo2_iv_pr_back",
+        "ask_type": "vo2_iv_ask_type",
+        "keys": "vo2_iv_keys",
+        "great": "vo2_iv_great",
+        "order": "vo2_iv_add_order",
+        "stamp_hint": "vo2_iv_stamp_hint",
+        "stamp_ask": "vo8_iv_judge_ask",
+        "intro": "vo8_p1_intro",
+        "end": "vo8_p1_end"
       }
     },
     {
@@ -543,45 +567,13 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
-      "audio": {
-        "intro": "vo_p2_intro",
-        "h2": "vo_p2_h2",
-        "cmp": "vo_p2_cmp",
-        "stamp_reveal": "vo_p2_stamp_reveal",
-        "end": "vo_p2_end",
-        "ask_type": "vo_iv_ask_type",
-        "keys": "vo_iv_keys",
-        "great": "vo_iv_great",
-        "stamp_hint": "vo_iv_stamp_hint",
-        "back": "vo_iv_pr_back",
-        "order": "vo_iv_add_order",
-        "stamp_ask": "vo_iv_stamp_ask_pr"
-      },
+      "prompt_hi": "जोड़ लिखिए, फिर बताइए: दोनों संख्याएँ बराबर हैं या नहीं?",
       "data": {
         "kind": "record",
         "a": 471,
         "b": 156,
         "given": 325,
         "answer": "type",
-        "cues": {
-          "intro": [
-            0.148,
-            0.457,
-            0.679
-          ],
-          "h2": [
-            0.0,
-            0.52,
-            0.775
-          ],
-          "fix": 0.495,
-          "back": [
-            0.317,
-            0.61
-          ]
-        },
-        "story": true,
         "labels": {
           "L": [
             "शुरू में",
@@ -594,7 +586,48 @@
             "जोड़"
           ]
         },
-        "form": "h"
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "walk",
+        "cues": {
+          "intro": [
+            0.296,
+            0.556,
+            0.787
+          ],
+          "back": [
+            0.333,
+            0.551
+          ],
+          "h2": [
+            0.019,
+            0.499,
+            0.789
+          ],
+          "ask": [
+            0.067,
+            0.163
+          ],
+          "fix": 0.342,
+          "rescan": 0.758
+        }
+      },
+      "audio": {
+        "h2": "vo2_p2_h2",
+        "cmp": "vo2_p2_cmp",
+        "stamp_reveal": "vo2_p2_stamp_reveal",
+        "back": "vo2_iv_pr_back",
+        "ask_type": "vo2_iv_ask_type",
+        "keys": "vo2_iv_keys",
+        "great": "vo2_iv_great",
+        "order": "vo2_iv_add_order",
+        "stamp_hint": "vo2_iv_stamp_hint",
+        "stamp_ask": "vo8_iv_judge_ask",
+        "intro": "vo8_p2_intro",
+        "end": "vo8_p2_end",
+        "fix": "vo8_p2_fix"
       }
     },
     {
@@ -602,45 +635,13 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
-      "audio": {
-        "intro": "vo_p3_intro",
-        "h2": "vo_p3_h2",
-        "cmp": "vo_p3_cmp",
-        "stamp_reveal": "vo_p3_stamp_reveal",
-        "end": "vo_p3_end",
-        "ask_type": "vo_iv_ask_type",
-        "keys": "vo_iv_keys",
-        "great": "vo_iv_great",
-        "stamp_hint": "vo_iv_stamp_hint",
-        "back": "vo_iv_pr_back",
-        "order": "vo_iv_add_order",
-        "stamp_ask": "vo_iv_stamp_ask_pr"
-      },
+      "prompt_hi": "जोड़ लिखिए, फिर बताइए: दोनों संख्याएँ बराबर हैं या नहीं?",
       "data": {
         "kind": "record",
         "a": 730,
         "b": 384,
         "given": 346,
         "answer": "type",
-        "cues": {
-          "intro": [
-            0.167,
-            0.458,
-            0.736
-          ],
-          "h2": [
-            0.0,
-            0.375,
-            0.794
-          ],
-          "fix": 0.55,
-          "back": [
-            0.317,
-            0.61
-          ]
-        },
-        "story": true,
         "labels": {
           "L": [
             "शुरू में",
@@ -653,7 +654,45 @@
             "जोड़"
           ]
         },
-        "form": "h"
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "run",
+        "cues": {
+          "intro": [
+            0.287,
+            0.539,
+            0.781
+          ],
+          "back": [
+            0.333,
+            0.551
+          ],
+          "h2": [
+            0.015,
+            0.375,
+            0.686
+          ],
+          "ask": [
+            0.067,
+            0.163
+          ]
+        }
+      },
+      "audio": {
+        "h2": "vo2_p3_h2",
+        "cmp": "vo2_p3_cmp",
+        "stamp_reveal": "vo2_p3_stamp_reveal",
+        "back": "vo2_iv_pr_back",
+        "ask_type": "vo2_iv_ask_type",
+        "keys": "vo2_iv_keys",
+        "great": "vo2_iv_great",
+        "order": "vo2_iv_add_order",
+        "stamp_hint": "vo2_iv_stamp_hint",
+        "stamp_ask": "vo8_iv_judge_ask",
+        "intro": "vo8_p3_intro",
+        "end": "vo8_p3_end"
       }
     },
     {
@@ -661,16 +700,7 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "जोड़ देखकर बताइए: कितने बचे?",
-      "audio": {
-        "intro": "vo_p4_intro",
-        "prompt": "vo_p4_prompt",
-        "hint1": "vo_p4_hint1",
-        "hint2": "vo_p4_hint2",
-        "reveal": "vo_p4_reveal",
-        "correct": "vo_p4_correct",
-        "correct_late": "vo_p4_correct_late"
-      },
+      "prompt_hi": "बिना घटाए, पर्ची देखकर सही संख्या चुनिए।",
       "data": {
         "kind": "fact",
         "a": 423,
@@ -681,32 +711,49 @@
           175,
           598
         ],
-        "story": true,
         "labels": {
           "L": [
-            "लाल",
-            "नीले",
+            "पहला",
+            "दूसरा",
             "कुल"
           ],
           "R": [
             "कुल",
-            "भेजे",
-            "बचे"
+            "हटाए",
+            "बाकी"
           ]
         },
         "tags": {
           "L": "क्योंकि",
           "R": "इसलिए"
         },
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "walk",
         "cues": {
           "intro": [
-            0.097,
-            0.311,
-            0.583,
-            0.835
+            0.319,
+            0.539,
+            0.79
+          ],
+          "copy": [
+            0.173,
+            0.42
           ]
-        },
-        "form": "h"
+        }
+      },
+      "audio": {
+        "hint1": "vo2_p4_hint1",
+        "hint2": "vo2_p4_hint2",
+        "intro": "vo8_p4_intro",
+        "copy": "vo8_p4_copy",
+        "reveal": "vo8_p4_reveal",
+        "correct": "vo8_p4_correct",
+        "correct_late": "vo8_p4_correct_late",
+        "end": "vo8_p4_end",
+        "prompt": "vo8_p4_ask"
       }
     },
     {
@@ -714,24 +761,13 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "मिटी हुई संख्या जोड़कर पता कीजिए।",
-      "audio": {
-        "intro": "vo_p5_intro",
-        "back": "vo_p5_back",
-        "h2": "vo_p5_h2",
-        "end": "vo_p5_end",
-        "ask_type": "vo_iv_ask_type",
-        "keys": "vo_iv_keys",
-        "great": "vo_iv_great",
-        "order": "vo_iv_add_order"
-      },
+      "prompt_hi": "मिटी हुई संख्या जोड़कर वापस बनाइए।",
       "data": {
         "kind": "start",
         "a": 405,
         "b": 258,
         "given": 147,
         "answer": "type",
-        "story": true,
         "labels": {
           "L": [
             "शुरू में",
@@ -744,23 +780,39 @@
             "शुरू में"
           ]
         },
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "walk",
         "cues": {
           "intro": [
-            0.242,
-            0.427,
-            0.589
+            0.38,
+            0.642,
+            0.831
           ],
           "back": [
-            0.482,
-            0.714
+            0.503,
+            0.704
           ],
           "h2": [
-            0.0,
-            0.388,
-            0.813
-          ]
-        },
-        "form": "h"
+            0.015,
+            0.395,
+            0.707
+          ],
+          "fill": 0.607
+        }
+      },
+      "audio": {
+        "back": "vo2_p5_back",
+        "h2": "vo2_p5_h2",
+        "ask_type": "vo2_iv_ask_type",
+        "keys": "vo2_iv_keys",
+        "great": "vo2_iv_great",
+        "order": "vo2_iv_add_order",
+        "intro": "vo8_p5_intro",
+        "fill": "vo8_p5_fill",
+        "end": "vo8_p5_end"
       }
     },
     {
@@ -768,45 +820,13 @@
       "phase": "practice",
       "eis": "symbolic",
       "type": "HTO_CHECK",
-      "prompt_hi": "हिसाब जाँचिए: जोड़ लिखिए, फिर सही या गलत चुनिए।",
-      "audio": {
-        "intro": "vo_p6_intro",
-        "h2": "vo_p6_h2",
-        "cmp": "vo_p6_cmp",
-        "stamp_reveal": "vo_p6_stamp_reveal",
-        "end": "vo_p6_end",
-        "ask_type": "vo_iv_ask_type",
-        "keys": "vo_iv_keys",
-        "great": "vo_iv_great",
-        "stamp_hint": "vo_iv_stamp_hint",
-        "back": "vo_iv_pr_back",
-        "order": "vo_iv_add_order",
-        "stamp_ask": "vo_iv_stamp_ask_pr"
-      },
+      "prompt_hi": "जोड़ लिखिए, फिर बताइए: दोनों संख्याएँ बराबर हैं या नहीं?",
       "data": {
         "kind": "record",
         "a": 905,
         "b": 467,
         "given": 438,
         "answer": "type",
-        "cues": {
-          "intro": [
-            0.183,
-            0.479,
-            0.746
-          ],
-          "h2": [
-            0.0,
-            0.391,
-            0.804
-          ],
-          "fix": 0.55,
-          "back": [
-            0.317,
-            0.61
-          ]
-        },
-        "story": true,
         "labels": {
           "L": [
             "शुरू में",
@@ -819,7 +839,46 @@
             "जोड़"
           ]
         },
-        "form": "h"
+        "form": "h",
+        "bg": "godown",
+        "bot": true,
+        "rohan": true,
+        "walk": "run",
+        "last": true,
+        "cues": {
+          "intro": [
+            0.3,
+            0.545,
+            0.782
+          ],
+          "back": [
+            0.333,
+            0.551
+          ],
+          "h2": [
+            0.015,
+            0.396,
+            0.71
+          ],
+          "ask": [
+            0.067,
+            0.163
+          ]
+        }
+      },
+      "audio": {
+        "h2": "vo2_p6_h2",
+        "cmp": "vo2_p6_cmp",
+        "stamp_reveal": "vo2_p6_stamp_reveal",
+        "back": "vo2_iv_pr_back",
+        "ask_type": "vo2_iv_ask_type",
+        "keys": "vo2_iv_keys",
+        "great": "vo2_iv_great",
+        "order": "vo2_iv_add_order",
+        "stamp_hint": "vo2_iv_stamp_hint",
+        "stamp_ask": "vo8_iv_judge_ask",
+        "intro": "vo8_p6_intro",
+        "end": "vo8_p6_end"
       }
     },
     {
@@ -829,7 +888,7 @@
       "type": "CELEBRATION",
       "prompt_hi": "",
       "audio": {
-        "prompt": "vo_cel"
+        "prompt": "vo2_cel"
       },
       "data": {}
     }
@@ -949,270 +1008,2541 @@
     "audio_ext": "ogg",
     "img_ext": "webp",
     "audio": {
-      "vo_t1_left": "assets/voiceover/vo_t1_left.ogg",
-      "vo_t1_predict": "assets/voiceover/vo_t1_predict.ogg",
-      "vo_t1_back": "assets/voiceover/vo_t1_back.ogg",
-      "vo_t1_add_o": "assets/voiceover/vo_t1_add_o.ogg",
-      "vo_t1_add_t": "assets/voiceover/vo_t1_add_t.ogg",
-      "vo_t1_add_h": "assets/voiceover/vo_t1_add_h.ogg",
-      "vo_t1_match": "assets/voiceover/vo_t1_match.ogg",
-      "vo_t1_rule": "assets/voiceover/vo_t1_rule.ogg",
-      "vo_t2_intro": "assets/voiceover/vo_t2_intro.ogg",
-      "vo_t2_why": "assets/voiceover/vo_t2_why.ogg",
-      "vo_t2_back": "assets/voiceover/vo_t2_back.ogg",
-      "vo_t3_whole": "assets/voiceover/vo_t3_whole.ogg",
-      "vo_t3_sub1": "assets/voiceover/vo_t3_sub1.ogg",
-      "vo_g1_ask": "assets/voiceover/vo_g1_ask.ogg",
-      "vo_g1_hint1": "assets/voiceover/vo_g1_hint1.ogg",
-      "vo_g1_hint2": "assets/voiceover/vo_g1_hint2.ogg",
-      "vo_g1_reveal": "assets/voiceover/vo_g1_reveal.ogg",
-      "vo_g1_yes": "assets/voiceover/vo_g1_yes.ogg",
-      "vo_g1_back": "assets/voiceover/vo_g1_back.ogg",
-      "vo_g1_add_o": "assets/voiceover/vo_g1_add_o.ogg",
-      "vo_g1_add_t": "assets/voiceover/vo_g1_add_t.ogg",
-      "vo_g1_add_h": "assets/voiceover/vo_g1_add_h.ogg",
-      "vo_g1_match": "assets/voiceover/vo_g1_match.ogg",
-      "vo_g1_correct": "assets/voiceover/vo_g1_correct.ogg",
-      "vo_g1_correct_late": "assets/voiceover/vo_g1_correct_late.ogg",
-      "vo_iv_tap_o": "assets/voiceover/vo_iv_tap_o.ogg",
-      "vo_iv_tap_t": "assets/voiceover/vo_iv_tap_t.ogg",
-      "vo_iv_tap_h": "assets/voiceover/vo_iv_tap_h.ogg",
-      "vo_iv_ask_sum": "assets/voiceover/vo_iv_ask_sum.ogg",
-      "vo_iv_add_order": "assets/voiceover/vo_iv_add_order.ogg",
-      "vo_g3_intro": "assets/voiceover/vo_g3_intro.ogg",
-      "vo_g3_ask": "assets/voiceover/vo_g3_ask.ogg",
-      "vo_g3_hint1": "assets/voiceover/vo_g3_hint1.ogg",
-      "vo_g3_hint2": "assets/voiceover/vo_g3_hint2.ogg",
-      "vo_g3_reveal": "assets/voiceover/vo_g3_reveal.ogg",
-      "vo_g3_sum": "assets/voiceover/vo_g3_sum.ogg",
-      "vo_g3_correct": "assets/voiceover/vo_g3_correct.ogg",
-      "vo_g3_correct_late": "assets/voiceover/vo_g3_correct_late.ogg",
-      "vo_g4_intro": "assets/voiceover/vo_g4_intro.ogg",
-      "vo_g4_h2": "assets/voiceover/vo_g4_h2.ogg",
-      "vo_g4_cmp": "assets/voiceover/vo_g4_cmp.ogg",
-      "vo_g4_stamp_reveal": "assets/voiceover/vo_g4_stamp_reveal.ogg",
-      "vo_g4_end": "assets/voiceover/vo_g4_end.ogg",
-      "vo_g4_back": "assets/voiceover/vo_g4_back.ogg",
-      "vo_g4_reveal": "assets/voiceover/vo_g4_reveal.ogg",
-      "vo_iv_stamp_hint": "assets/voiceover/vo_iv_stamp_hint.ogg",
-      "vo_iv_stamp_ask": "assets/voiceover/vo_iv_stamp_ask.ogg",
-      "vo_p1_intro": "assets/voiceover/vo_p1_intro.ogg",
-      "vo_p1_h2": "assets/voiceover/vo_p1_h2.ogg",
-      "vo_p1_cmp": "assets/voiceover/vo_p1_cmp.ogg",
-      "vo_p1_stamp_reveal": "assets/voiceover/vo_p1_stamp_reveal.ogg",
-      "vo_p1_end": "assets/voiceover/vo_p1_end.ogg",
-      "vo_iv_ask_type": "assets/voiceover/vo_iv_ask_type.ogg",
-      "vo_iv_keys": "assets/voiceover/vo_iv_keys.ogg",
-      "vo_iv_great": "assets/voiceover/vo_iv_great.ogg",
-      "vo_iv_pr_back": "assets/voiceover/vo_iv_pr_back.ogg",
-      "vo_iv_stamp_ask_pr": "assets/voiceover/vo_iv_stamp_ask_pr.ogg",
-      "vo_p2_intro": "assets/voiceover/vo_p2_intro.ogg",
-      "vo_p2_h2": "assets/voiceover/vo_p2_h2.ogg",
-      "vo_p2_cmp": "assets/voiceover/vo_p2_cmp.ogg",
-      "vo_p2_stamp_reveal": "assets/voiceover/vo_p2_stamp_reveal.ogg",
-      "vo_p2_end": "assets/voiceover/vo_p2_end.ogg",
-      "vo_p3_intro": "assets/voiceover/vo_p3_intro.ogg",
-      "vo_p3_h2": "assets/voiceover/vo_p3_h2.ogg",
-      "vo_p3_cmp": "assets/voiceover/vo_p3_cmp.ogg",
-      "vo_p3_stamp_reveal": "assets/voiceover/vo_p3_stamp_reveal.ogg",
-      "vo_p3_end": "assets/voiceover/vo_p3_end.ogg",
-      "vo_p4_intro": "assets/voiceover/vo_p4_intro.ogg",
-      "vo_p4_prompt": "assets/voiceover/vo_p4_prompt.ogg",
-      "vo_p4_hint1": "assets/voiceover/vo_p4_hint1.ogg",
-      "vo_p4_hint2": "assets/voiceover/vo_p4_hint2.ogg",
-      "vo_p4_reveal": "assets/voiceover/vo_p4_reveal.ogg",
-      "vo_p4_correct": "assets/voiceover/vo_p4_correct.ogg",
-      "vo_p4_correct_late": "assets/voiceover/vo_p4_correct_late.ogg",
-      "vo_p5_intro": "assets/voiceover/vo_p5_intro.ogg",
-      "vo_p5_back": "assets/voiceover/vo_p5_back.ogg",
-      "vo_p5_h2": "assets/voiceover/vo_p5_h2.ogg",
-      "vo_p5_end": "assets/voiceover/vo_p5_end.ogg",
-      "vo_p6_intro": "assets/voiceover/vo_p6_intro.ogg",
-      "vo_p6_h2": "assets/voiceover/vo_p6_h2.ogg",
-      "vo_p6_cmp": "assets/voiceover/vo_p6_cmp.ogg",
-      "vo_p6_stamp_reveal": "assets/voiceover/vo_p6_stamp_reveal.ogg",
-      "vo_p6_end": "assets/voiceover/vo_p6_end.ogg",
-      "vo_cel": "assets/voiceover/vo_cel.ogg",
-      "vo_landing": "assets/voiceover/vo_landing.ogg",
-      "vo_pt_tutorial": "assets/voiceover/vo_pt_tutorial.ogg",
-      "vo_pt_guided": "assets/voiceover/vo_pt_guided.ogg",
-      "vo_pt_practice": "assets/voiceover/vo_pt_practice.ogg",
-      "vo_t1_story1": "assets/voiceover/vo_t1_story1.ogg",
-      "vo_t1_story2": "assets/voiceover/vo_t1_story2.ogg",
-      "vo_t1_intro_r1": "assets/voiceover/vo_t1_intro_r1.ogg",
-      "vo_t1_sub_r1": "assets/voiceover/vo_t1_sub_r1.ogg",
-      "vo_t1_take_r1": "assets/voiceover/vo_t1_take_r1.ogg",
-      "vo_t3_intro1": "assets/voiceover/vo_t3_intro1.ogg",
-      "vo_t3_intro2": "assets/voiceover/vo_t3_intro2.ogg",
-      "vo_t3_family": "assets/voiceover/vo_t3_family.ogg",
-      "vo_t3_add1_r1": "assets/voiceover/vo_t3_add1_r1.ogg",
-      "vo_t3_add2_r1": "assets/voiceover/vo_t3_add2_r1.ogg",
-      "vo_t3_rule_add": "assets/voiceover/vo_t3_rule_add.ogg",
-      "vo_t3_intro_sub": "assets/voiceover/vo_t3_intro_sub.ogg",
-      "vo_t3_sub2_r1": "assets/voiceover/vo_t3_sub2_r1.ogg",
-      "vo_t3_rule_r1": "assets/voiceover/vo_t3_rule_r1.ogg",
-      "vo_t2_add_o_r1": "assets/voiceover/vo_t2_add_o_r1.ogg",
-      "vo_t2_carry_o_r1": "assets/voiceover/vo_t2_carry_o_r1.ogg",
-      "vo_t2_add_t_r1": "assets/voiceover/vo_t2_add_t_r1.ogg",
-      "vo_t2_add_h_r1": "assets/voiceover/vo_t2_add_h_r1.ogg",
-      "vo_t2_match_r1": "assets/voiceover/vo_t2_match_r1.ogg",
-      "vo_t2_rule_r1": "assets/voiceover/vo_t2_rule_r1.ogg",
-      "vo_g1_intro_r1": "assets/voiceover/vo_g1_intro_r1.ogg",
-      "vo_g1_sub_r1": "assets/voiceover/vo_g1_sub_r1.ogg",
-      "vo_g1_take_o_r1": "assets/voiceover/vo_g1_take_o_r1.ogg",
-      "vo_g1_take_t_r1": "assets/voiceover/vo_g1_take_t_r1.ogg",
-      "vo_g1_take_h_r1": "assets/voiceover/vo_g1_take_h_r1.ogg",
-      "vo_g1_left_r1": "assets/voiceover/vo_g1_left_r1.ogg",
-      "vo_g2_intro_r1": "assets/voiceover/vo_g2_intro_r1.ogg",
-      "vo_g2_add_o": "assets/voiceover/vo_g2_add_o.ogg",
-      "vo_g2_make_o": "assets/voiceover/vo_g2_make_o.ogg",
-      "vo_g2_add_t": "assets/voiceover/vo_g2_add_t.ogg",
-      "vo_g2_sum_t": "assets/voiceover/vo_g2_sum_t.ogg",
-      "vo_g2_add_h": "assets/voiceover/vo_g2_add_h.ogg",
-      "vo_g2_sum_h": "assets/voiceover/vo_g2_sum_h.ogg",
-      "vo_g2_ask": "assets/voiceover/vo_g2_ask.ogg",
-      "vo_g2_hint1": "assets/voiceover/vo_g2_hint1.ogg",
-      "vo_g2_hint2": "assets/voiceover/vo_g2_hint2.ogg",
-      "vo_g2_reveal_r1": "assets/voiceover/vo_g2_reveal_r1.ogg",
-      "vo_g2_take": "assets/voiceover/vo_g2_take.ogg",
-      "vo_g2_open_o": "assets/voiceover/vo_g2_open_o.ogg",
-      "vo_g2_rm_o": "assets/voiceover/vo_g2_rm_o.ogg",
-      "vo_g2_rm_h": "assets/voiceover/vo_g2_rm_h.ogg",
-      "vo_g2_match_r1": "assets/voiceover/vo_g2_match_r1.ogg",
-      "vo_g2_correct_late_r1": "assets/voiceover/vo_g2_correct_late_r1.ogg"
+      "vo_landing": "assets/voiceover/vo2_landing.ogg",
+      "vo_pt_tutorial": "assets/voiceover/vo2_pt_tutorial.ogg",
+      "vo_pt_guided": "assets/voiceover/vo2_pt_guided.ogg",
+      "vo_pt_practice": "assets/voiceover/vo8_pt_practice.ogg",
+      "vo_cel": "assets/voiceover/vo2_cel.ogg",
+      "vo2_t1_story1": "assets/voiceover/vo2_t1_story1.ogg",
+      "vo2_t1_story2": "assets/voiceover/vo2_t1_story2.ogg",
+      "vo2_t1_blocks": "assets/voiceover/vo2_t1_blocks.ogg",
+      "vo5_t1_intro": "assets/voiceover/vo5_t1_intro.ogg",
+      "vo2_t1_take": "assets/voiceover/vo2_t1_take.ogg",
+      "vo5_t1_left": "assets/voiceover/vo5_t1_left.ogg",
+      "vo5_t1_predict": "assets/voiceover/vo5_t1_predict.ogg",
+      "vo5_t1_back": "assets/voiceover/vo5_t1_back.ogg",
+      "vo2_t1_add_o": "assets/voiceover/vo2_t1_add_o.ogg",
+      "vo2_t1_add_t": "assets/voiceover/vo2_t1_add_t.ogg",
+      "vo2_t1_add_h": "assets/voiceover/vo2_t1_add_h.ogg",
+      "vo2_t1_match": "assets/voiceover/vo2_t1_match.ogg",
+      "vo2_t1_rule": "assets/voiceover/vo2_t1_rule.ogg",
+      "vo2_t3_intro1": "assets/voiceover/vo2_t3_intro1.ogg",
+      "vo2_t3_intro2": "assets/voiceover/vo2_t3_intro2.ogg",
+      "vo2_t3_family": "assets/voiceover/vo2_t3_family.ogg",
+      "vo2_t3_add1": "assets/voiceover/vo2_t3_add1.ogg",
+      "vo2_t3_add2": "assets/voiceover/vo2_t3_add2.ogg",
+      "vo2_t3_slide": "assets/voiceover/vo2_t3_slide.ogg",
+      "vo2_t3_sub1": "assets/voiceover/vo2_t3_sub1.ogg",
+      "vo2_t3_sub2": "assets/voiceover/vo2_t3_sub2.ogg",
+      "vo2_t3_rule": "assets/voiceover/vo2_t3_rule.ogg",
+      "vo5_t3_intro": "assets/voiceover/vo5_t3_intro.ogg",
+      "vo5_t3_back": "assets/voiceover/vo5_t3_back.ogg",
+      "vo5_t3_add_o": "assets/voiceover/vo5_t3_add_o.ogg",
+      "vo5_t3_carry_o": "assets/voiceover/vo5_t3_carry_o.ogg",
+      "vo5_t3_add_t": "assets/voiceover/vo5_t3_add_t.ogg",
+      "vo5_t3_add_h": "assets/voiceover/vo5_t3_add_h.ogg",
+      "vo5_t3_match": "assets/voiceover/vo5_t3_match.ogg",
+      "vo5_t3_rule": "assets/voiceover/vo5_t3_rule.ogg",
+      "vo2_g1_intro": "assets/voiceover/vo2_g1_intro.ogg",
+      "vo3_g1_sub": "assets/voiceover/vo3_g1_sub.ogg",
+      "vo3_g1_take_o": "assets/voiceover/vo3_g1_take_o.ogg",
+      "vo3_g1_take_t": "assets/voiceover/vo3_g1_take_t.ogg",
+      "vo3_g1_take_h": "assets/voiceover/vo3_g1_take_h.ogg",
+      "vo3_g1_left": "assets/voiceover/vo3_g1_left.ogg",
+      "vo6_g1_ask": "assets/voiceover/vo6_g1_ask.ogg",
+      "vo2_g1_hint1": "assets/voiceover/vo2_g1_hint1.ogg",
+      "vo2_g1_hint2": "assets/voiceover/vo2_g1_hint2.ogg",
+      "vo2_g1_reveal": "assets/voiceover/vo2_g1_reveal.ogg",
+      "vo2_g1_yes": "assets/voiceover/vo2_g1_yes.ogg",
+      "vo2_g1_back": "assets/voiceover/vo2_g1_back.ogg",
+      "vo2_g1_add_o": "assets/voiceover/vo2_g1_add_o.ogg",
+      "vo2_g1_add_t": "assets/voiceover/vo2_g1_add_t.ogg",
+      "vo2_g1_add_h": "assets/voiceover/vo2_g1_add_h.ogg",
+      "vo2_g1_match": "assets/voiceover/vo2_g1_match.ogg",
+      "vo2_g1_correct": "assets/voiceover/vo2_g1_correct.ogg",
+      "vo2_g1_correct_late": "assets/voiceover/vo2_g1_correct_late.ogg",
+      "vo2_iv_tap_o": "assets/voiceover/vo2_iv_tap_o.ogg",
+      "vo2_iv_tap_t": "assets/voiceover/vo2_iv_tap_t.ogg",
+      "vo2_iv_tap_h": "assets/voiceover/vo2_iv_tap_h.ogg",
+      "vo2_g2_intro": "assets/voiceover/vo2_g2_intro.ogg",
+      "vo3_g2_add_o": "assets/voiceover/vo3_g2_add_o.ogg",
+      "vo2_g2_make_o": "assets/voiceover/vo2_g2_make_o.ogg",
+      "vo3_g2_add_t": "assets/voiceover/vo3_g2_add_t.ogg",
+      "vo2_g2_sum_t": "assets/voiceover/vo2_g2_sum_t.ogg",
+      "vo3_g2_add_h": "assets/voiceover/vo3_g2_add_h.ogg",
+      "vo2_g2_sum_h": "assets/voiceover/vo2_g2_sum_h.ogg",
+      "vo6_g2_ask": "assets/voiceover/vo6_g2_ask.ogg",
+      "vo2_g2_hint1": "assets/voiceover/vo2_g2_hint1.ogg",
+      "vo2_g2_hint2": "assets/voiceover/vo2_g2_hint2.ogg",
+      "vo2_g2_reveal": "assets/voiceover/vo2_g2_reveal.ogg",
+      "vo2_g2_take": "assets/voiceover/vo2_g2_take.ogg",
+      "vo2_g2_open_o": "assets/voiceover/vo2_g2_open_o.ogg",
+      "vo3_g2_rm_o": "assets/voiceover/vo3_g2_rm_o.ogg",
+      "vo3_g2_rm_t": "assets/voiceover/vo3_g2_rm_t.ogg",
+      "vo3_g2_rm_h": "assets/voiceover/vo3_g2_rm_h.ogg",
+      "vo2_g2_match": "assets/voiceover/vo2_g2_match.ogg",
+      "vo2_g2_correct": "assets/voiceover/vo2_g2_correct.ogg",
+      "vo2_g2_correct_late": "assets/voiceover/vo2_g2_correct_late.ogg",
+      "vo2_g3_intro": "assets/voiceover/vo2_g3_intro.ogg",
+      "vo2_g3_hint1": "assets/voiceover/vo2_g3_hint1.ogg",
+      "vo2_g3_hint2": "assets/voiceover/vo2_g3_hint2.ogg",
+      "vo2_g3_reveal": "assets/voiceover/vo2_g3_reveal.ogg",
+      "vo2_g3_sum": "assets/voiceover/vo2_g3_sum.ogg",
+      "vo2_g3_correct": "assets/voiceover/vo2_g3_correct.ogg",
+      "vo2_g3_correct_late": "assets/voiceover/vo2_g3_correct_late.ogg",
+      "vo6_g3_ask": "assets/voiceover/vo6_g3_ask.ogg",
+      "vo2_g4_intro": "assets/voiceover/vo2_g4_intro.ogg",
+      "vo2_g4_back": "assets/voiceover/vo2_g4_back.ogg",
+      "vo2_g4_h2": "assets/voiceover/vo2_g4_h2.ogg",
+      "vo2_g4_reveal": "assets/voiceover/vo2_g4_reveal.ogg",
+      "vo2_g4_cmp": "assets/voiceover/vo2_g4_cmp.ogg",
+      "vo2_g4_stamp_reveal": "assets/voiceover/vo2_g4_stamp_reveal.ogg",
+      "vo2_g4_end": "assets/voiceover/vo2_g4_end.ogg",
+      "vo6_iv_ask_sum": "assets/voiceover/vo6_iv_ask_sum.ogg",
+      "vo2_iv_add_order": "assets/voiceover/vo2_iv_add_order.ogg",
+      "vo2_iv_stamp_hint": "assets/voiceover/vo2_iv_stamp_hint.ogg",
+      "vo4_g4_ask": "assets/voiceover/vo4_g4_ask.ogg",
+      "vo2_p1_h2": "assets/voiceover/vo2_p1_h2.ogg",
+      "vo2_p1_cmp": "assets/voiceover/vo2_p1_cmp.ogg",
+      "vo2_p1_stamp_reveal": "assets/voiceover/vo2_p1_stamp_reveal.ogg",
+      "vo2_iv_pr_back": "assets/voiceover/vo2_iv_pr_back.ogg",
+      "vo2_iv_ask_type": "assets/voiceover/vo2_iv_ask_type.ogg",
+      "vo2_iv_keys": "assets/voiceover/vo2_iv_keys.ogg",
+      "vo2_iv_great": "assets/voiceover/vo2_iv_great.ogg",
+      "vo8_iv_judge_ask": "assets/voiceover/vo8_iv_judge_ask.ogg",
+      "vo8_p1_intro": "assets/voiceover/vo8_p1_intro.ogg",
+      "vo8_p1_end": "assets/voiceover/vo8_p1_end.ogg",
+      "vo2_p2_h2": "assets/voiceover/vo2_p2_h2.ogg",
+      "vo2_p2_cmp": "assets/voiceover/vo2_p2_cmp.ogg",
+      "vo2_p2_stamp_reveal": "assets/voiceover/vo2_p2_stamp_reveal.ogg",
+      "vo8_p2_intro": "assets/voiceover/vo8_p2_intro.ogg",
+      "vo8_p2_end": "assets/voiceover/vo8_p2_end.ogg",
+      "vo8_p2_fix": "assets/voiceover/vo8_p2_fix.ogg",
+      "vo2_p3_h2": "assets/voiceover/vo2_p3_h2.ogg",
+      "vo2_p3_cmp": "assets/voiceover/vo2_p3_cmp.ogg",
+      "vo2_p3_stamp_reveal": "assets/voiceover/vo2_p3_stamp_reveal.ogg",
+      "vo8_p3_intro": "assets/voiceover/vo8_p3_intro.ogg",
+      "vo8_p3_end": "assets/voiceover/vo8_p3_end.ogg",
+      "vo2_p4_hint1": "assets/voiceover/vo2_p4_hint1.ogg",
+      "vo2_p4_hint2": "assets/voiceover/vo2_p4_hint2.ogg",
+      "vo8_p4_intro": "assets/voiceover/vo8_p4_intro.ogg",
+      "vo8_p4_copy": "assets/voiceover/vo8_p4_copy.ogg",
+      "vo8_p4_reveal": "assets/voiceover/vo8_p4_reveal.ogg",
+      "vo8_p4_correct": "assets/voiceover/vo8_p4_correct.ogg",
+      "vo8_p4_correct_late": "assets/voiceover/vo8_p4_correct_late.ogg",
+      "vo8_p4_end": "assets/voiceover/vo8_p4_end.ogg",
+      "vo8_p4_ask": "assets/voiceover/vo8_p4_ask.ogg",
+      "vo2_p5_back": "assets/voiceover/vo2_p5_back.ogg",
+      "vo2_p5_h2": "assets/voiceover/vo2_p5_h2.ogg",
+      "vo8_p5_intro": "assets/voiceover/vo8_p5_intro.ogg",
+      "vo8_p5_fill": "assets/voiceover/vo8_p5_fill.ogg",
+      "vo8_p5_end": "assets/voiceover/vo8_p5_end.ogg",
+      "vo2_p6_h2": "assets/voiceover/vo2_p6_h2.ogg",
+      "vo2_p6_cmp": "assets/voiceover/vo2_p6_cmp.ogg",
+      "vo2_p6_stamp_reveal": "assets/voiceover/vo2_p6_stamp_reveal.ogg",
+      "vo8_p6_intro": "assets/voiceover/vo8_p6_intro.ogg",
+      "vo8_p6_end": "assets/voiceover/vo8_p6_end.ogg",
+      "vo2_cel": "assets/voiceover/vo2_cel.ogg"
     },
     "audio_text": {
-      "vo_t1_left": "बचे एक सौ बाईस।",
-      "vo_t1_predict": "अब सोचिए — हटाए हुए एक सौ तेईस अगर वापस रख दें, तो कितने हो जाएँगे?",
-      "vo_t1_back": "चलिए, वापस रखकर देखते हैं। बचे हुए एक सौ बाईस में, हटाए हुए एक सौ तेईस जोड़ते हैं।",
-      "vo_t1_add_o": "इकाई: दो और तीन, पाँच।",
-      "vo_t1_add_t": "दहाई: दो और दो, चार।",
-      "vo_t1_add_h": "सैकड़ा: एक और एक, दो।",
-      "vo_t1_match": "फिर से दो सौ पैंतालीस! वही संख्या, जिससे हमने शुरू किया था।",
-      "vo_t1_rule": "घटाने पर जो बचता है, उसमें हटाई हुई संख्या जोड़ें, तो शुरू की संख्या वापस मिल जाती है।",
-      "vo_t2_intro": "यह घटाव हल हो चुका है। तीन सौ बासठ में से एक सौ पैंतालीस हटाने पर, दो सौ सत्रह बचे।",
-      "vo_t2_why": "क्या यह उत्तर सही है? जोड़कर जाँच करते हैं।",
-      "vo_t2_back": "बचे हुए दो सौ सत्रह में, हटाए हुए एक सौ पैंतालीस वापस जोड़ते हैं।",
-      "vo_t3_whole": "सबसे बड़ी संख्या, तीन सौ बासठ, बाकी दो संख्याओं को जोड़कर बनती है।",
-      "vo_t3_sub1": "तीन सौ बासठ में से एक सौ पैंतालीस हटाएँ, तो बचे दो सौ सत्रह।",
-      "vo_g1_ask": "अगर हटाए हुए दो सौ पंद्रह वापस रख दें, तो कितने हो जाएँगे? सही संख्या चुनिए।",
-      "vo_g1_hint1": "हटाए हुए ब्लॉक वापस रखें, तो उतने ही हो जाएँगे, जितने हटाने से पहले थे।",
-      "vo_g1_hint2": "हटाने से पहले कितने थे? घटाव में सबसे पहले लिखी संख्या देखिए।",
-      "vo_g1_reveal": "हटाने से पहले चार सौ सैंतीस थे — वापस रखें, तो फिर से चार सौ सैंतीस।",
-      "vo_g1_yes": "चलिए, वापस रखकर जाँचते हैं।",
-      "vo_g1_back": "बचे हुए दो सौ बाईस में, हटाए हुए दो सौ पंद्रह जोड़िए।",
-      "vo_g1_add_o": "इकाई: दो और पाँच, सात।",
-      "vo_g1_add_t": "दहाई: दो और एक, तीन।",
-      "vo_g1_add_h": "सैकड़ा: दो और दो, चार।",
-      "vo_g1_match": "फिर से चार सौ सैंतीस — हटाने से पहले जितने थे!",
-      "vo_g1_correct": "शाबाश! आपका अंदाज़ा सही था।",
-      "vo_g1_correct_late": "हटाए हुए वापस रखे, तो शुरू की संख्या मिल गई।",
-      "vo_iv_tap_o": "अब वापस रखिए — पहले इकाई के हटाए हुए ब्लॉकों पर टैप कीजिए।",
-      "vo_iv_tap_t": "अब दहाई के हटाए हुए ब्लॉकों पर टैप कीजिए।",
-      "vo_iv_tap_h": "अब सैकड़े के हटाए हुए ब्लॉकों पर टैप कीजिए।",
-      "vo_iv_ask_sum": "जोड़ने पर कितने होंगे? सही संख्या चुनिए।",
-      "vo_iv_add_order": "पहले इकाई जोड़िए, फिर दहाई, फिर सैकड़ा।",
-      "vo_g3_intro": "यह घटाव हल हो चुका है। छह सौ चौदह में से दो सौ अड़तीस घटाने पर, तीन सौ छिहत्तर बचे।",
-      "vo_g3_ask": "इसकी जाँच किस जोड़ से करेंगे? सही जोड़ चुनिए।",
-      "vo_g3_hint1": "जाँच में, बची हुई संख्या में घटाई गई संख्या जोड़ते हैं।",
-      "vo_g3_hint2": "बचे तीन सौ छिहत्तर, और घटाए दो सौ अड़तीस — इन दोनों का जोड़ चुनिए।",
-      "vo_g3_reveal": "तीन सौ छिहत्तर में दो सौ अड़तीस — यही सही जाँच है।",
-      "vo_g3_sum": "जोड़कर देखते हैं: इकाई, दहाई, सैकड़ा — छह सौ चौदह!",
-      "vo_g3_correct": "शाबाश! शुरू वाली संख्या मिल गई — सही जाँच चुनी।",
-      "vo_g3_correct_late": "शुरू वाली संख्या मिल गई, तो घटाव सही है।",
-      "vo_g4_intro": "यह घटाव किसी ने हल किया है: चार सौ बावन में से दो सौ सैंतीस घटाने पर, दो सौ पच्चीस। जाँचकर बताइए, क्या यह सही है?",
-      "vo_g4_h2": "इकाई: पाँच और सात, बारह — इकाई में दो, एक दहाई आगे। दहाई: दो, तीन और एक, छह। सैकड़ा: दो और दो, चार।",
-      "vo_g4_cmp": "चार सौ बासठ और चार सौ बावन — दहाई के अंक अलग हैं: छह और पाँच। संख्याएँ मेल नहीं खातीं।",
-      "vo_g4_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो उत्तर गलत है।",
-      "vo_g4_end": "सही पकड़ा! जाँच में चार सौ बासठ आया, चार सौ बावन नहीं — तो उत्तर गलत था। सही में दो सौ पंद्रह बचते हैं, और अब जाँच भी मिल गई।",
-      "vo_g4_back": "बचे हुए दो सौ पच्चीस में, घटाए गए दो सौ सैंतीस जोड़िए।",
-      "vo_g4_reveal": "जोड़ने पर चार सौ बासठ।",
-      "vo_iv_stamp_hint": "दोनों संख्याओं के अंक एक-एक करके मिलाइए।",
-      "vo_iv_stamp_ask": "अब जोड़ के उत्तर को घटाव की पहली संख्या से मिलाइए। उत्तर सही है या गलत?",
-      "vo_p1_intro": "यह दुकान का रजिस्टर है! शुरू में पाँच सौ छियासी पेन थे, भेजे दो सौ तैंतालीस, बचे तीन सौ तैंतालीस। जाँचिए, हिसाब सही है या नहीं।",
-      "vo_p1_h2": "इकाई: तीन और तीन, छह। दहाई: चार और चार, आठ। सैकड़ा: तीन और दो, पाँच।",
-      "vo_p1_cmp": "पाँच सौ छियासी और पाँच सौ छियासी — दोनों एक जैसी हैं।",
-      "vo_p1_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
-      "vo_p1_end": "हिसाब सही है! जोड़ने पर शुरू के पाँच सौ छियासी फिर से मिल गए।",
-      "vo_iv_ask_type": "जोड़ लिखिए — पहले इकाई का अंक।",
-      "vo_iv_keys": "चमकता हुआ बटन दबाइए।",
-      "vo_iv_great": "शाबाश!",
-      "vo_iv_pr_back": "जाँच के लिए, बचे हुए में भेजे हुए जोड़िए।",
-      "vo_iv_stamp_ask_pr": "अब जोड़ को शुरू की संख्या से मिलाइए। हिसाब सही है या गलत?",
-      "vo_p2_intro": "अगला पन्ना। शुरू में चार सौ इकहत्तर, भेजे एक सौ छप्पन, बचे तीन सौ पच्चीस। जाँचिए!",
-      "vo_p2_h2": "इकाई: पाँच और छह, ग्यारह — इकाई में एक, एक दहाई आगे। दहाई: दो, पाँच और एक, आठ। सैकड़ा: तीन और एक, चार।",
-      "vo_p2_cmp": "चार सौ इक्यासी और चार सौ इकहत्तर — दहाई के अंक अलग हैं: आठ और सात। संख्याएँ मेल नहीं खातीं।",
-      "vo_p2_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो हिसाब गलत है।",
-      "vo_p2_end": "आपने गलती पकड़ ली! जाँच में चार सौ इक्यासी आया। सही में तीन सौ पंद्रह बचे थे — अब जाँच भी मिल गई।",
-      "vo_p3_intro": "अगला पन्ना। शुरू में सात सौ तीस, भेजे तीन सौ चौरासी, बचे तीन सौ छियालीस।",
-      "vo_p3_h2": "इकाई: छह और चार, दस — इकाई में शून्य, एक दहाई आगे। दहाई: चार, आठ और एक, तेरह — दहाई में तीन, एक सैकड़ा आगे। सैकड़ा: तीन, तीन और एक, सात।",
-      "vo_p3_cmp": "सात सौ तीस और सात सौ तीस — दोनों एक जैसी हैं।",
-      "vo_p3_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
-      "vo_p3_end": "हिसाब सही है! सात सौ तीस फिर से मिल गए।",
-      "vo_p4_intro": "दुकान में दो सौ अड़तालीस लाल और एक सौ पचहत्तर नीले पेन थे — कुल चार सौ तेईस। फिर सारे नीले पेन भेज दिए।",
-      "vo_p4_prompt": "अब कितने बचे? बिना घटाए, जोड़ देखकर सही संख्या चुनिए।",
-      "vo_p4_hint1": "चार सौ तेईस, दो सौ अड़तालीस और एक सौ पचहत्तर को जोड़कर बना है।",
-      "vo_p4_hint2": "चार सौ तेईस में से एक सौ पचहत्तर हटाएँ, तो दूसरी संख्या बचेगी।",
-      "vo_p4_reveal": "दो सौ अड़तालीस बचे।",
-      "vo_p4_correct": "शाबाश! दो सौ अड़तालीस लाल पेन बचे — बिना घटाए!",
-      "vo_p4_correct_late": "दो सौ अड़तालीस लाल पेन बचे।",
-      "vo_p5_intro": "अरे! रजिस्टर पर पानी गिर गया, शुरू की संख्या मिट गई। भेजे दो सौ अट्ठावन, बचे एक सौ सैंतालीस। शुरू में तो इनसे ज़्यादा ही थे!",
-      "vo_p5_back": "शुरू की संख्या वापस बनाइए: बचे हुए में, भेजे हुए जोड़िए।",
-      "vo_p5_h2": "इकाई: सात और आठ, पंद्रह — इकाई में पाँच, एक दहाई आगे। दहाई: चार, पाँच और एक, दस — दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: एक, दो और एक, चार।",
-      "vo_p5_end": "शुरू में चार सौ पाँच पेन थे! मिटी हुई संख्या मिल गई।",
-      "vo_p6_intro": "आखिरी पन्ना। शुरू में नौ सौ पाँच, भेजे चार सौ सड़सठ, बचे चार सौ अड़तीस।",
-      "vo_p6_h2": "इकाई: आठ और सात, पंद्रह — इकाई में पाँच, एक दहाई आगे। दहाई: तीन, छह और एक, दस — दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: चार, चार और एक, नौ।",
-      "vo_p6_cmp": "नौ सौ पाँच और नौ सौ पाँच — दोनों एक जैसी हैं।",
-      "vo_p6_stamp_reveal": "दोनों मेल खाती हैं, तो हिसाब सही है।",
-      "vo_p6_end": "हिसाब सही है! पूरा रजिस्टर जाँच लिया — आप तो हिसाब-मास्टर बन गए!",
+      "vo_landing": "नमस्ते दोस्तों! मैं हूँ स्विफ्टी! आज रोहन के गोदाम में, हम जोड़ से घटाव की जाँच करना सीखेंगे।",
+      "vo_pt_tutorial": "ध्यान से देखिए, और मेरे साथ सीखिए। चलिए, शुरू करें!",
+      "vo_pt_guided": "बहुत बढ़िया! अब हम साथ मिलकर करते हैं।",
+      "vo_pt_practice": "वाह! अब आपकी बारी। चलिए, रोहन की पर्चियों की जाँच करते हैं!",
       "vo_cel": "शाबाश! आपने कर दिखाया।",
-      "vo_landing": "नमस्ते दोस्त! मैं हूँ स्विफ्टी! आज हम सीखेंगे कि जोड़ से घटाव की जाँच कैसे करते हैं।",
-      "vo_pt_tutorial": "ध्यान से देखिए और मेरे साथ जानिए। चलिए, शुरू करें!",
-      "vo_pt_guided": "बहुत बढ़िया! अब हम साथ मिलकर शुरू करते हैं। चलिए, साथ में करें!",
-      "vo_pt_practice": "वाह! अब आपकी बारी।",
-      "vo_t1_story1": "रोहन गोदाम से सामान दुकानों में भेजता है। चलिए, जोड़ और घटाव की मदद से रोहन के हिसाब की जाँच करें।",
-      "vo_t1_story2": "गोदाम में दो सौ पैंतालीस बॉक्स हैं, जिनमें से एक सौ तेईस एक दुकान में भेजने हैं।",
-      "vo_t1_intro_r1": "चलिए, ब्लॉक्स की सहायता से इसको घटाना सीखते हैं। ये दो सौ पैंतालीस ब्लॉक्स हैं।",
-      "vo_t1_sub_r1": "इनमें से एक सौ तेईस ब्लॉक्स हटाते हैं।",
-      "vo_t1_take_r1": "पहले तीन इकाइयाँ, फिर दो दहाइयाँ, फिर एक सैकड़ा हटाते हैं।",
-      "vo_t3_intro1": "यहाँ एक और तरीके से समझते हैं। यह एक बड़ी पट्टी, तीन सौ बासठ, की है।",
-      "vo_t3_intro2": "इसकी पट्टियाँ, दो सौ सत्रह और एक सौ पैंतालीस की हैं।",
-      "vo_t3_family": "तो ये तीन संख्याएँ एक परिवार हैं।",
-      "vo_t3_add1_r1": "दो सौ सत्रह में एक सौ पैंतालीस जोड़ें, तो तीन सौ बासठ मिलता है।",
-      "vo_t3_add2_r1": "और एक सौ पैंतालीस में दो सौ सत्रह जोड़ें, तब भी तीन सौ बासठ मिलता है।",
-      "vo_t3_rule_add": "तो यहाँ हमने तीन संख्याओं से, दो जोड़ करके देखे।",
-      "vo_t3_intro_sub": "अब इनसे घटाव करके देखते हैं।",
-      "vo_t3_sub2_r1": "और अब तीन सौ बासठ में से दो सौ सत्रह हटाएँ, तो बचे एक सौ पैंतालीस।",
-      "vo_t3_rule_r1": "तो यहाँ एक जोड़ से दो घटाव बनते हैं। इसलिए घटाव की जाँच हम जोड़ से कर सकते हैं।",
-      "vo_t2_add_o_r1": "इकाइयाँ: सात और पाँच, बारह इकाइयाँ।",
-      "vo_t2_carry_o_r1": "दस इकाइयाँ मिलकर फिर से एक दहाई बन गईं! इकाई में दो लिखते हैं, और यह एक दहाई, दहाई वाले खाने में जाती है।",
-      "vo_t2_add_t_r1": "दहाइयाँ: एक, चार, और यह आई हुई एक — कुल छह दहाइयाँ।",
-      "vo_t2_add_h_r1": "सैकड़े: दो और एक, हुए कुल तीन।",
-      "vo_t2_match_r1": "संख्या मिली, तीन सौ बासठ — जो शुरू में थी! तो घटाव सही है।",
-      "vo_t2_rule_r1": "यहाँ घटाव की जाँच ऐसे करते हैं: बचे हुए में, घटाई गई संख्या जोड़िए। शुरू की संख्या मिले, तो उत्तर सही है।",
-      "vo_g1_intro_r1": "ये चार सौ सैंतीस ब्लॉक्स हैं।",
-      "vo_g1_sub_r1": "इनमें से दो सौ पंद्रह ब्लॉक्स हटाइए।",
-      "vo_g1_take_o_r1": "पहले सात इकाइयों में से पाँच इकाइयाँ हटाइए।",
-      "vo_g1_take_t_r1": "अब तीन दहाइयों में से एक दहाई हटाइए।",
-      "vo_g1_take_h_r1": "अब चार सैकड़ों में से दो सैकड़े हटाइए।",
-      "vo_g1_left_r1": "अब बचे दो सौ बाईस।",
-      "vo_g2_intro_r1": "ये तीन सौ पच्चीस ब्लॉक्स हैं। इनमें दो सौ अठारह ब्लॉक्स जोड़िए।",
-      "vo_g2_add_o": "पहले पाँच इकाइयों और आठ इकाइयों पर टैप कीजिए।",
-      "vo_g2_make_o": "तेरह इकाइयाँ — दस इकाइयों से एक दहाई बनाइए।",
-      "vo_g2_add_t": "अब दो दहाइयों और एक दहाई पर टैप कीजिए।",
-      "vo_g2_sum_t": "कुल चार दहाइयाँ।",
-      "vo_g2_add_h": "अब तीन सैकड़ों और दो सैकड़ों पर टैप कीजिए।",
-      "vo_g2_sum_h": "कुल हुए पाँच सौ तैंतालीस।",
-      "vo_g2_ask": "अगर जोड़े हुए दो सौ अठारह वापस हटा दें, तो कितने बचेंगे? सही संख्या चुनिए।",
-      "vo_g2_hint1": "जोड़े हुए ब्लॉक हटाएँ, तो उतने ही बचते हैं, जितने पहले थे।",
-      "vo_g2_hint2": "जोड़ने से पहले कितने थे? जोड़ में सबसे पहले लिखी संख्या देखिए।",
-      "vo_g2_reveal_r1": "पहले तीन सौ पच्चीस थे — हटाएँ, तो फिर से तीन सौ पच्चीस।",
-      "vo_g2_take": "चलिए, हटाकर जाँचते हैं: पाँच सौ तैंतालीस में से दो सौ अठारह हटाइए।",
-      "vo_g2_open_o": "तीन इकाइयों में से आठ नहीं हटतीं — एक दहाई खोलिए।",
-      "vo_g2_rm_o": "अब तेरह इकाइयों में से आठ इकाइयाँ हटाइए।",
-      "vo_g2_rm_h": "अब पाँच सैकड़ों में से दो सैकड़े हटाइए।",
-      "vo_g2_match_r1": "फिर से तीन सौ पच्चीस — जोड़ने से पहले जितने थे!",
-      "vo_g2_correct_late_r1": "जोड़े हुए हटाए, तो शुरू की संख्या मिल गई।"
+      "vo2_t1_story1": "यह रोहन का गोदाम है। देखिए, उसका ट्रक आ गया!",
+      "vo2_t1_story2": "गोदाम में दो सौ पैंतालीस बॉक्स हैं। इनमें से एक सौ तेईस बॉक्स, ट्रक से दुकान भेजने हैं।",
+      "vo2_t1_blocks": "चलिए, इन बॉक्स को ब्लॉक्स से समझते हैं। सौ बॉक्स का ढेर, एक सैकड़ा। दस बॉक्स का बंडल, एक दहाई। और एक बॉक्स, एक इकाई।",
+      "vo5_t1_intro": "ये दो सौ पैंतालीस ब्लॉक्स हैं। इनमें से एक सौ तेईस ब्लॉक्स हटाते हैं।",
+      "vo2_t1_take": "पहले तीन इकाइयाँ, फिर दो दहाइयाँ, और फिर एक सैकड़ा।",
+      "vo5_t1_left": "बचे एक सौ बाईस।",
+      "vo5_t1_predict": "अब सोचिए, हटाए हुए एक सौ तेईस अगर वापस रख दें, तो कितने हो जाएँगे?",
+      "vo5_t1_back": "चलिए, वापस रखकर देखते हैं। बचे हुए एक सौ बाईस में, हटाए हुए एक सौ तेईस जोड़ते हैं।",
+      "vo2_t1_add_o": "इकाई: दो और तीन, पाँच।",
+      "vo2_t1_add_t": "दहाई: दो और दो, चार।",
+      "vo2_t1_add_h": "सैकड़ा: एक और एक, दो।",
+      "vo2_t1_match": "फिर से दो सौ पैंतालीस! जितने शुरू में थे, उतने ही।",
+      "vo2_t1_rule": "घटाव की जाँच जोड़ से होती है। बचे हुए में घटाए हुए जोड़ें, तो शुरू वाली संख्या मिलती है।",
+      "vo2_t3_intro1": "यह पूरी पट्टी, तीन सौ बासठ की है।",
+      "vo2_t3_intro2": "इसके दो हिस्से हैं, दो सौ सत्रह और एक सौ पैंतालीस।",
+      "vo2_t3_family": "दोनों हिस्से मिलकर पूरी पट्टी बनाते हैं। ये तीन संख्याएँ, एक परिवार हैं।",
+      "vo2_t3_add1": "दो सौ सत्रह और एक सौ पैंतालीस, मिलकर तीन सौ बासठ।",
+      "vo2_t3_add2": "जगह बदलें, तो एक सौ पैंतालीस और दो सौ सत्रह, फिर भी तीन सौ बासठ।",
+      "vo2_t3_slide": "अब घटाकर देखते हैं।",
+      "vo2_t3_sub1": "तीन सौ बासठ में से एक सौ पैंतालीस हटाएँ, तो बचे दो सौ सत्रह।",
+      "vo2_t3_sub2": "और तीन सौ बासठ में से दो सौ सत्रह हटाएँ, तो बचे एक सौ पैंतालीस।",
+      "vo2_t3_rule": "एक परिवार की तीन संख्याओं से, दो जोड़ और दो घटाव बनते हैं।",
+      "vo5_t3_intro": "यह घटाव हल हो चुका है। तीन सौ बासठ में से एक सौ पैंतालीस हटाने पर, दो सौ सत्रह बचे।",
+      "vo5_t3_back": "क्या यह उत्तर सही है? बचे हुए दो सौ सत्रह में, हटाए हुए एक सौ पैंतालीस वापस जोड़ते हैं।",
+      "vo5_t3_add_o": "इकाइयाँ: सात और पाँच, बारह इकाइयाँ।",
+      "vo5_t3_carry_o": "दस इकाइयाँ मिलकर फिर से एक दहाई बन गईं! इकाई में बचे दो।",
+      "vo5_t3_add_t": "दहाइयाँ: एक, चार, और यह आई हुई एक, कुल छह दहाइयाँ।",
+      "vo5_t3_add_h": "सैकड़े: दो और एक, हुए कुल तीन।",
+      "vo5_t3_match": "संख्या मिली, तीन सौ बासठ, जो शुरू में थी! तो घटाव सही है।",
+      "vo5_t3_rule": "यहाँ घटाव की जाँच ऐसे करते हैं: बचे हुए में, घटाई गई संख्या जोड़िए। तो शुरू वाली संख्या मिल जाती है।",
+      "vo2_g1_intro": "गोदाम में चार सौ सैंतीस बॉक्स हैं।",
+      "vo3_g1_sub": "ट्रक के लिए, दो सौ पंद्रह बॉक्स निकालने हैं। ब्लॉक पर टैप करके, बॉक्स निकालिए।",
+      "vo3_g1_take_o": "पहले पाँच इकाइयाँ निकालिए।",
+      "vo3_g1_take_t": "अब एक दहाई निकालिए।",
+      "vo3_g1_take_h": "अब दो सैकड़े निकालिए।",
+      "vo3_g1_left": "ट्रक आया, और बॉक्स ले गया! गोदाम में बचे, दो सौ बाईस।",
+      "vo6_g1_ask": "ट्रक ये दो सौ पंद्रह बॉक्स वापस ले आया। अब गोदाम में कितने बॉक्स होंगे? सही संख्या चुनिए।",
+      "vo2_g1_hint1": "ग्रे ब्लॉक्स देखिए। यही बॉक्स वापस आएँगे।",
+      "vo2_g1_hint2": "सारे बॉक्स वापस आएँ, तो उतने ही हो जाएँगे, जितने शुरू में थे।",
+      "vo2_g1_reveal": "शुरू में चार सौ सैंतीस थे, तो फिर से चार सौ सैंतीस होंगे।",
+      "vo2_g1_yes": "चलिए, करके देखते हैं।",
+      "vo2_g1_back": "बचे हुए दो सौ बाईस में, दो सौ पंद्रह जोड़िए।",
+      "vo2_g1_add_o": "इकाई: दो और पाँच, सात।",
+      "vo2_g1_add_t": "दहाई: दो और एक, तीन।",
+      "vo2_g1_add_h": "सैकड़ा: दो और दो, चार।",
+      "vo2_g1_match": "फिर से चार सौ सैंतीस!",
+      "vo2_g1_correct": "शाबाश! जोड़कर घटाव की जाँच हो गई।",
+      "vo2_g1_correct_late": "जोड़कर घटाव की जाँच हो गई।",
+      "vo2_iv_tap_o": "ग्रे इकाइयों पर टैप करके, उन्हें वापस रखिए।",
+      "vo2_iv_tap_t": "ग्रे दहाई पर टैप करके, उसे वापस रखिए।",
+      "vo2_iv_tap_h": "ग्रे सैकड़ों पर टैप करके, उन्हें वापस रखिए।",
+      "vo2_g2_intro": "गोदाम में तीन सौ पच्चीस बॉक्स हैं। ट्रक दो सौ अठारह बॉक्स और लाया।",
+      "vo3_g2_add_o": "पहले इकाइयाँ। ट्रक के बॉक्स पर टैप करके, उन्हें ब्लॉक्स में मिलाइए।",
+      "vo2_g2_make_o": "तेरह इकाइयाँ हो गईं! घेरे वाली इकाइयों पर टैप करके, एक दहाई बनाइए।",
+      "vo3_g2_add_t": "अब दहाइयाँ मिलाइए।",
+      "vo2_g2_sum_t": "अब दहाइयाँ हो गईं चार।",
+      "vo3_g2_add_h": "अब सैकड़े मिलाइए।",
+      "vo2_g2_sum_h": "कुल पाँच सौ तैंतालीस बॉक्स!",
+      "vo6_g2_ask": "अगर ट्रक अपने दो सौ अठारह बॉक्स वापस ले जाए, तो कितने बचेंगे? सही संख्या चुनिए।",
+      "vo2_g2_hint1": "ट्रक के बॉक्स देखिए। यही वापस जाएँगे।",
+      "vo2_g2_hint2": "ट्रक के बॉक्स गए, तो गोदाम के अपने बॉक्स बचेंगे।",
+      "vo2_g2_reveal": "तीन सौ पच्चीस बचेंगे, जितने गोदाम में पहले थे।",
+      "vo2_g2_take": "चलिए, घटाकर देखते हैं। पाँच सौ तैंतालीस में से, दो सौ अठारह।",
+      "vo2_g2_open_o": "तीन इकाइयों में से आठ नहीं हटा सकते। एक दहाई पर टैप करके, उसे खोलिए।",
+      "vo3_g2_rm_o": "अब आठ इकाइयाँ निकालिए।",
+      "vo3_g2_rm_t": "अब एक दहाई निकालिए।",
+      "vo3_g2_rm_h": "अब दो सैकड़े निकालिए।",
+      "vo2_g2_match": "बचे तीन सौ पच्चीस, जितने पहले थे!",
+      "vo2_g2_correct": "शाबाश! घटाकर जोड़ की जाँच हो गई।",
+      "vo2_g2_correct_late": "घटाकर जोड़ की जाँच हो गई।",
+      "vo2_g3_intro": "यह घटाव हल हो चुका है। छह सौ चौदह में से दो सौ अड़तीस घटाने पर, बचे तीन सौ छिहत्तर।",
+      "vo2_g3_hint1": "जाँच में, बची हुई संख्या में घटाई गई संख्या जोड़ते हैं।",
+      "vo2_g3_hint2": "बचे तीन सौ छिहत्तर, और घटाए दो सौ अड़तीस। इन दोनों का जोड़ चुनिए।",
+      "vo2_g3_reveal": "तीन सौ छिहत्तर और दो सौ अड़तीस, यही सही जाँच है।",
+      "vo2_g3_sum": "जोड़कर देखते हैं। इकाई, दहाई, सैकड़ा। छह सौ चौदह!",
+      "vo2_g3_correct": "शाबाश! शुरू वाली संख्या मिल गई।",
+      "vo2_g3_correct_late": "शुरू वाली संख्या मिल गई, तो घटाव सही है।",
+      "vo6_g3_ask": "इसकी जाँच किस जोड़ से करेंगे? सही जोड़ चुनिए।",
+      "vo2_g4_intro": "किसी ने यह घटाव हल किया है। चार सौ बावन में से दो सौ सैंतीस घटाने पर, दो सौ पच्चीस। क्या यह सही है?",
+      "vo2_g4_back": "बचे हुए दो सौ पच्चीस में, घटाए गए दो सौ सैंतीस जोड़िए।",
+      "vo2_g4_h2": "इकाई: पाँच और सात, बारह। इकाई में दो, एक दहाई आगे। दहाई: दो, तीन और एक, छह। सैकड़ा: दो और दो, चार।",
+      "vo2_g4_reveal": "जोड़ने पर चार सौ बासठ।",
+      "vo2_g4_cmp": "चार सौ बासठ और चार सौ बावन। दहाई के अंक अलग हैं, छह और पाँच।",
+      "vo2_g4_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो उत्तर गलत है।",
+      "vo2_g4_end": "सही पकड़ा! उत्तर गलत था। सही उत्तर है दो सौ पंद्रह, और अब जाँच भी मिल गई।",
+      "vo6_iv_ask_sum": "जोड़ने पर कितने होंगे? सही संख्या चुनिए।",
+      "vo2_iv_add_order": "पहले इकाई जोड़िए, फिर दहाई, फिर सैकड़ा।",
+      "vo2_iv_stamp_hint": "दोनों संख्याओं के अंक, एक-एक करके मिलाइए।",
+      "vo4_g4_ask": "अब चार सौ बासठ को, चार सौ बावन से मिलाइए। क्या दोनों बराबर हैं?",
+      "vo2_p1_h2": "इकाई: तीन और तीन, छह। दहाई: चार और चार, आठ। सैकड़ा: तीन और दो, पाँच।",
+      "vo2_p1_cmp": "पाँच सौ छियासी और पाँच सौ छियासी, दोनों एक जैसी हैं।",
+      "vo2_p1_stamp_reveal": "दोनों मेल खाती हैं, तो पर्ची सही है।",
+      "vo2_iv_pr_back": "जाँच के लिए, बचे हुए में भेजे हुए जोड़िए।",
+      "vo2_iv_ask_type": "जोड़ लिखिए। पहले इकाई का अंक।",
+      "vo2_iv_keys": "चमकता हुआ बटन दबाइए।",
+      "vo2_iv_great": "शाबाश!",
+      "vo8_iv_judge_ask": "अब जोड़ को शुरू की संख्या से मिलाइए। बराबर हैं, या बराबर नहीं?",
+      "vo8_p1_intro": "रोहन अपनी पर्ची लाया है: शुरू में पाँच सौ छियासी, भेजे दो सौ तैंतालीस, बचे तीन सौ तैंतालीस। चलिए, जाँचते हैं!",
+      "vo8_p1_end": "पर्ची सही है! जोड़ने पर शुरू के पाँच सौ छियासी फिर से मिल गए।",
+      "vo2_p2_h2": "इकाई: पाँच और छह, ग्यारह। इकाई में एक, एक दहाई आगे। दहाई: दो, पाँच और एक, आठ। सैकड़ा: तीन और एक, चार।",
+      "vo2_p2_cmp": "चार सौ इक्यासी और चार सौ इकहत्तर। दहाई के अंक अलग हैं, आठ और सात।",
+      "vo2_p2_stamp_reveal": "संख्याएँ मेल नहीं खातीं, तो पर्ची गलत है।",
+      "vo8_p2_intro": "अगली पर्ची! शुरू में चार सौ इकहत्तर, भेजे एक सौ छप्पन, बचे तीन सौ पच्चीस।",
+      "vo8_p2_end": "अब जाँच मिल गई! तीन सौ पंद्रह और एक सौ छप्पन, मिलकर चार सौ इकहत्तर।",
+      "vo8_p2_fix": "आपने गलती पकड़ ली! सही में तीन सौ पंद्रह बचे थे। अब फिर से जाँचते हैं।",
+      "vo2_p3_h2": "इकाई: छह और चार, दस। इकाई में शून्य, एक दहाई आगे। दहाई: चार, आठ और एक, तेरह। दहाई में तीन, एक सैकड़ा आगे। सैकड़ा: तीन, तीन और एक, सात।",
+      "vo2_p3_cmp": "सात सौ तीस और सात सौ तीस, दोनों एक जैसी हैं।",
+      "vo2_p3_stamp_reveal": "दोनों मेल खाती हैं, तो पर्ची सही है।",
+      "vo8_p3_intro": "अगली पर्ची! शुरू में सात सौ तीस, भेजे तीन सौ चौरासी, बचे तीन सौ छियालीस।",
+      "vo8_p3_end": "पर्ची सही है! सात सौ तीस फिर से मिल गए।",
+      "vo2_p4_hint1": "चार सौ तेईस, दो सौ अड़तालीस और एक सौ पचहत्तर को जोड़कर बना है।",
+      "vo2_p4_hint2": "चार सौ तेईस में से एक सौ पचहत्तर हटाएँ, तो दूसरी संख्या बचेगी।",
+      "vo8_p4_intro": "रोहन की पर्ची पर लिखा है: दो सौ अड़तालीस और एक सौ पचहत्तर, मिलकर चार सौ तेईस।",
+      "vo8_p4_copy": "इसलिए: चार सौ तेईस में से एक सौ पचहत्तर हटाएँ, तो कितने बचेंगे?",
+      "vo8_p4_reveal": "दो सौ अड़तालीस।",
+      "vo8_p4_correct": "शाबाश! दो सौ अड़तालीस बचे, बिना घटाए!",
+      "vo8_p4_correct_late": "दो सौ अड़तालीस बचे, बिना घटाए।",
+      "vo8_p4_end": "पर्ची से ही उत्तर मिल गया: दो सौ अड़तालीस!",
+      "vo8_p4_ask": "बिना घटाए, पर्ची देखकर सही संख्या चुनिए।",
+      "vo2_p5_back": "शुरू की संख्या वापस बनाइए। बचे हुए में, भेजे हुए जोड़िए।",
+      "vo2_p5_h2": "इकाई: सात और आठ, पंद्रह। इकाई में पाँच, एक दहाई आगे। दहाई: चार, पाँच और एक, दस। दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: एक, दो और एक, चार।",
+      "vo8_p5_intro": "अरे! रोहन की पर्ची पर पानी गिर गया, और शुरू की संख्या मिट गई। भेजे दो सौ अट्ठावन, बचे एक सौ सैंतालीस।",
+      "vo8_p5_fill": "जोड़ आया चार सौ पाँच। यही शुरू की संख्या है!",
+      "vo8_p5_end": "शुरू में चार सौ पाँच बॉक्स थे! मिटी हुई संख्या मिल गई।",
+      "vo2_p6_h2": "इकाई: आठ और सात, पंद्रह। इकाई में पाँच, एक दहाई आगे। दहाई: तीन, छह और एक, दस। दहाई में शून्य, एक सैकड़ा आगे। सैकड़ा: चार, चार और एक, नौ।",
+      "vo2_p6_cmp": "नौ सौ पाँच और नौ सौ पाँच, दोनों एक जैसी हैं।",
+      "vo2_p6_stamp_reveal": "दोनों मेल खाती हैं, तो पर्ची सही है।",
+      "vo8_p6_intro": "आखिरी पर्ची! शुरू में नौ सौ पाँच, भेजे चार सौ सड़सठ, बचे चार सौ अड़तीस।",
+      "vo8_p6_end": "पर्ची सही है! सारी पर्चियाँ जाँच लीं। आप तो जाँच के मास्टर बन गए!",
+      "vo2_cel": "शाबाश! आपने कर दिखाया।"
+    },
+    "vo_sync": {
+      "vo2_cel": [],
+      "vo2_g1_add_h": [
+        [
+          0.0851,
+          0.3905,
+          "col",
+          "h"
+        ],
+        [
+          0.354,
+          0.4949,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.5588,
+          0.768,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.7315,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_g1_add_o": [
+        [
+          0.079,
+          0.3184,
+          "col",
+          "o"
+        ],
+        [
+          0.2846,
+          0.4339,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.497,
+          0.7469,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.7131,
+          1.0,
+          "d",
+          "o",
+          "q"
+        ]
+      ],
+      "vo2_g1_add_t": [
+        [
+          0.0825,
+          0.3651,
+          "col",
+          "t"
+        ],
+        [
+          0.3298,
+          0.4818,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.5438,
+          0.762,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.7267,
+          1.0,
+          "d",
+          "t",
+          "q"
+        ]
+      ],
+      "vo2_g1_back": [
+        [
+          0.1965,
+          0.4497,
+          "n",
+          222
+        ],
+        [
+          0.5413,
+          0.8223,
+          "n",
+          215
+        ]
+      ],
+      "vo2_g1_correct": [],
+      "vo2_g1_correct_late": [],
+      "vo2_g1_hint1": [],
+      "vo2_g1_hint2": [],
+      "vo2_g1_intro": [
+        [
+          0.3105,
+          0.7377,
+          "n",
+          437
+        ]
+      ],
+      "vo2_g1_match": [
+        [
+          0.2938,
+          1.0,
+          "n",
+          437
+        ]
+      ],
+      "vo2_g1_reveal": [
+        [
+          0.1563,
+          0.4009,
+          "n",
+          437
+        ],
+        [
+          0.6358,
+          0.8688,
+          "n",
+          437
+        ]
+      ],
+      "vo2_g1_yes": [],
+      "vo2_g2_correct": [],
+      "vo2_g2_correct_late": [],
+      "vo2_g2_hint1": [],
+      "vo2_g2_hint2": [],
+      "vo2_g2_intro": [
+        [
+          0.1438,
+          0.358,
+          "n",
+          325
+        ],
+        [
+          0.592,
+          0.8042,
+          "n",
+          218
+        ]
+      ],
+      "vo2_g2_make_o": [
+        [
+          0.042,
+          0.0981,
+          "n",
+          13
+        ],
+        [
+          0.0801,
+          0.1755,
+          "col",
+          "o"
+        ],
+        [
+          0.4629,
+          0.5662,
+          "col",
+          "o"
+        ],
+        [
+          0.7447,
+          0.8083,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.7903,
+          0.8678,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_g2_match": [
+        [
+          0.1631,
+          0.6294,
+          "n",
+          325
+        ]
+      ],
+      "vo2_g2_open_o": [
+        [
+          0.0392,
+          0.0827,
+          "dv",
+          "o",
+          3
+        ],
+        [
+          0.0659,
+          0.1622,
+          "col",
+          "o"
+        ],
+        [
+          0.5323,
+          0.5817,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.5649,
+          0.6445,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_g2_reveal": [
+        [
+          0.0598,
+          0.3155,
+          "n",
+          325
+        ]
+      ],
+      "vo2_g2_sum_h": [
+        [
+          0.1689,
+          0.7169,
+          "n",
+          543
+        ]
+      ],
+      "vo2_g2_sum_t": [
+        [
+          0.1743,
+          0.4593,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_g2_take": [
+        [
+          0.4706,
+          0.6746,
+          "n",
+          543
+        ],
+        [
+          0.7481,
+          1.0,
+          "n",
+          218
+        ]
+      ],
+      "vo2_g3_correct": [],
+      "vo2_g3_correct_late": [],
+      "vo2_g3_hint1": [],
+      "vo2_g3_hint2": [
+        [
+          0.0821,
+          0.3289,
+          "n",
+          376
+        ],
+        [
+          0.4212,
+          0.7357,
+          "n",
+          238
+        ]
+      ],
+      "vo2_g3_intro": [
+        [
+          0.3235,
+          0.4557,
+          "n",
+          614
+        ],
+        [
+          0.497,
+          0.6498,
+          "n",
+          238
+        ],
+        [
+          0.8068,
+          1.0,
+          "n",
+          376
+        ]
+      ],
+      "vo2_g3_reveal": [
+        [
+          0.0551,
+          0.3034,
+          "n",
+          376
+        ],
+        [
+          0.337,
+          0.6699,
+          "n",
+          238
+        ]
+      ],
+      "vo2_g3_sum": [
+        [
+          0.3314,
+          0.4519,
+          "col",
+          "o"
+        ],
+        [
+          0.435,
+          0.5783,
+          "col",
+          "t"
+        ],
+        [
+          0.5614,
+          0.8069,
+          "col",
+          "h"
+        ],
+        [
+          0.79,
+          1.0,
+          "n",
+          614
+        ]
+      ],
+      "vo2_g4_back": [
+        [
+          0.1584,
+          0.3877,
+          "n",
+          225
+        ],
+        [
+          0.628,
+          0.8618,
+          "n",
+          237
+        ]
+      ],
+      "vo2_g4_cmp": [
+        [
+          0.0391,
+          0.2102,
+          "n",
+          462
+        ],
+        [
+          0.2378,
+          0.5265,
+          "n",
+          452
+        ],
+        [
+          0.5097,
+          0.5831,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_g4_end": [
+        [
+          0.5664,
+          0.7621,
+          "n",
+          215
+        ]
+      ],
+      "vo2_g4_h2": [
+        [
+          0.0194,
+          0.0813,
+          "col",
+          "o"
+        ],
+        [
+          0.073,
+          0.1142,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.1205,
+          0.1828,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.1745,
+          0.2856,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.2773,
+          0.3118,
+          "col",
+          "o"
+        ],
+        [
+          0.3135,
+          0.3639,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.3556,
+          0.3876,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.3793,
+          0.4224,
+          "col",
+          "t"
+        ],
+        [
+          0.4999,
+          0.5628,
+          "col",
+          "t"
+        ],
+        [
+          0.5545,
+          0.614,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.6057,
+          0.6423,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.6551,
+          0.7109,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.7026,
+          0.7996,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.7913,
+          0.8611,
+          "col",
+          "h"
+        ],
+        [
+          0.8528,
+          0.8849,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8994,
+          0.9471,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9388,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_g4_intro": [
+        [
+          0.3034,
+          0.4079,
+          "n",
+          452
+        ],
+        [
+          0.436,
+          0.5669,
+          "n",
+          237
+        ],
+        [
+          0.654,
+          0.8782,
+          "n",
+          225
+        ]
+      ],
+      "vo2_g4_reveal": [
+        [
+          0.3894,
+          1.0,
+          "n",
+          462
+        ]
+      ],
+      "vo2_g4_stamp_reveal": [],
+      "vo2_iv_add_order": [
+        [
+          0.1434,
+          0.2748,
+          "col",
+          "o"
+        ],
+        [
+          0.5249,
+          0.7249,
+          "col",
+          "t"
+        ],
+        [
+          0.7753,
+          1.0,
+          "col",
+          "h"
+        ]
+      ],
+      "vo2_iv_ask_type": [
+        [
+          0.6178,
+          0.7732,
+          "col",
+          "o"
+        ]
+      ],
+      "vo2_iv_great": [],
+      "vo2_iv_keys": [],
+      "vo2_iv_pr_back": [],
+      "vo2_iv_stamp_hint": [],
+      "vo2_iv_tap_h": [
+        [
+          0.1066,
+          0.2778,
+          "col",
+          "h"
+        ]
+      ],
+      "vo2_iv_tap_o": [
+        [
+          0.1191,
+          0.2968,
+          "col",
+          "o"
+        ]
+      ],
+      "vo2_iv_tap_t": [
+        [
+          0.1272,
+          0.2608,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_landing": [],
+      "vo2_p1_cmp": [
+        [
+          0.0514,
+          0.2999,
+          "n",
+          586
+        ],
+        [
+          0.341,
+          0.6662,
+          "n",
+          586
+        ]
+      ],
+      "vo2_p1_h2": [
+        [
+          0.0268,
+          0.1069,
+          "col",
+          "o"
+        ],
+        [
+          0.0954,
+          0.1462,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.1638,
+          0.26,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.2485,
+          0.3778,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.3663,
+          0.4471,
+          "col",
+          "t"
+        ],
+        [
+          0.4356,
+          0.4913,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.5039,
+          0.5837,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.5722,
+          0.7071,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.6956,
+          0.7944,
+          "col",
+          "h"
+        ],
+        [
+          0.7829,
+          0.8311,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8475,
+          0.9134,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9019,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_p1_stamp_reveal": [],
+      "vo2_p2_cmp": [
+        [
+          0.0384,
+          0.2313,
+          "n",
+          481
+        ],
+        [
+          0.2566,
+          0.5569,
+          "n",
+          471
+        ],
+        [
+          0.5404,
+          0.6138,
+          "col",
+          "t"
+        ]
+      ],
+      "vo2_p2_h2": [
+        [
+          0.0192,
+          0.0786,
+          "col",
+          "o"
+        ],
+        [
+          0.0704,
+          0.1121,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.1211,
+          0.1791,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.1709,
+          0.2812,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.273,
+          0.3063,
+          "col",
+          "o"
+        ],
+        [
+          0.3108,
+          0.3652,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.357,
+          0.3878,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.3796,
+          0.4213,
+          "col",
+          "t"
+        ],
+        [
+          0.4988,
+          0.5618,
+          "col",
+          "t"
+        ],
+        [
+          0.5536,
+          0.6117,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.6035,
+          0.6433,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.6523,
+          0.7076,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.6994,
+          0.7969,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.7887,
+          0.8606,
+          "col",
+          "h"
+        ],
+        [
+          0.8524,
+          0.886,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8959,
+          0.9475,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9393,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_p2_stamp_reveal": [],
+      "vo2_p3_cmp": [
+        [
+          0.0538,
+          0.2776,
+          "n",
+          730
+        ],
+        [
+          0.2977,
+          0.6355,
+          "n",
+          730
+        ]
+      ],
+      "vo2_p3_h2": [
+        [
+          0.0145,
+          0.0627,
+          "col",
+          "o"
+        ],
+        [
+          0.0565,
+          0.0819,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.0907,
+          0.1331,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.1269,
+          0.2042,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.198,
+          0.2245,
+          "col",
+          "o"
+        ],
+        [
+          0.2264,
+          0.2736,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.2674,
+          0.2914,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.2852,
+          0.318,
+          "col",
+          "t"
+        ],
+        [
+          0.3749,
+          0.4226,
+          "col",
+          "t"
+        ],
+        [
+          0.4164,
+          0.467,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.4608,
+          0.4861,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.4929,
+          0.5339,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.5277,
+          0.604,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.5978,
+          0.623,
+          "col",
+          "t"
+        ],
+        [
+          0.625,
+          0.6756,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.6694,
+          0.692,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.6858,
+          0.7241,
+          "col",
+          "h"
+        ],
+        [
+          0.7808,
+          0.836,
+          "col",
+          "h"
+        ],
+        [
+          0.8298,
+          0.8845,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8783,
+          0.905,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9131,
+          0.9514,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.9452,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_p3_stamp_reveal": [],
+      "vo2_p4_hint1": [
+        [
+          0.044,
+          0.289,
+          "n",
+          423
+        ],
+        [
+          0.2701,
+          0.5155,
+          "n",
+          248
+        ],
+        [
+          0.5424,
+          0.7525,
+          "n",
+          175
+        ]
+      ],
+      "vo2_p4_hint2": [
+        [
+          0.046,
+          0.2229,
+          "n",
+          423
+        ],
+        [
+          0.2771,
+          0.4923,
+          "n",
+          175
+        ]
+      ],
+      "vo2_p5_back": [],
+      "vo2_p5_h2": [
+        [
+          0.0145,
+          0.0607,
+          "col",
+          "o"
+        ],
+        [
+          0.0545,
+          0.0888,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.0983,
+          0.1394,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.1332,
+          0.2142,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.208,
+          0.2345,
+          "col",
+          "o"
+        ],
+        [
+          0.2379,
+          0.2919,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.2857,
+          0.3111,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.3049,
+          0.3378,
+          "col",
+          "t"
+        ],
+        [
+          0.3947,
+          0.4417,
+          "col",
+          "t"
+        ],
+        [
+          0.4355,
+          0.4854,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.4792,
+          0.5094,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.5162,
+          0.5545,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.5483,
+          0.6263,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.6201,
+          0.6472,
+          "col",
+          "t"
+        ],
+        [
+          0.6499,
+          0.6965,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.6903,
+          0.7129,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.7067,
+          0.7436,
+          "col",
+          "h"
+        ],
+        [
+          0.8005,
+          0.8569,
+          "col",
+          "h"
+        ],
+        [
+          0.8507,
+          0.8918,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8856,
+          0.9103,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9205,
+          0.9588,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.9526,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_p6_cmp": [
+        [
+          0.0565,
+          0.2892,
+          "n",
+          905
+        ],
+        [
+          0.3104,
+          0.6335,
+          "n",
+          905
+        ]
+      ],
+      "vo2_p6_h2": [
+        [
+          0.0145,
+          0.0668,
+          "col",
+          "o"
+        ],
+        [
+          0.0606,
+          0.088,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.0928,
+          0.1394,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.1332,
+          0.2149,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.2087,
+          0.2352,
+          "col",
+          "o"
+        ],
+        [
+          0.2386,
+          0.2927,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.2865,
+          0.3119,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.3057,
+          0.3386,
+          "col",
+          "t"
+        ],
+        [
+          0.3955,
+          0.4446,
+          "col",
+          "t"
+        ],
+        [
+          0.4384,
+          0.4891,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.4829,
+          0.5103,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.5198,
+          0.5582,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.552,
+          0.6292,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.623,
+          0.6501,
+          "col",
+          "t"
+        ],
+        [
+          0.6528,
+          0.6994,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.6932,
+          0.7159,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.7097,
+          0.7467,
+          "col",
+          "h"
+        ],
+        [
+          0.8041,
+          0.854,
+          "col",
+          "h"
+        ],
+        [
+          0.8478,
+          0.893,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.8868,
+          0.917,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.9245,
+          0.9615,
+          "d",
+          "h",
+          "c"
+        ],
+        [
+          0.9553,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_p6_stamp_reveal": [],
+      "vo2_pt_guided": [],
+      "vo2_pt_tutorial": [],
+      "vo2_t1_add_h": [
+        [
+          0.0855,
+          0.4099,
+          "col",
+          "h"
+        ],
+        [
+          0.3733,
+          0.5108,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.563,
+          0.7892,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.7526,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo2_t1_add_o": [
+        [
+          0.0776,
+          0.3167,
+          "col",
+          "o"
+        ],
+        [
+          0.2834,
+          0.434,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.4923,
+          0.7674,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.7341,
+          1.0,
+          "d",
+          "o",
+          "q"
+        ]
+      ],
+      "vo2_t1_add_t": [
+        [
+          0.0854,
+          0.3702,
+          "col",
+          "t"
+        ],
+        [
+          0.3336,
+          0.4993,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.5595,
+          0.7614,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.7248,
+          1.0,
+          "d",
+          "t",
+          "q"
+        ]
+      ],
+      "vo2_t1_blocks": [
+        [
+          0.3117,
+          0.3447,
+          "n",
+          100
+        ],
+        [
+          0.4375,
+          0.4679,
+          "dv",
+          "h",
+          1
+        ],
+        [
+          0.459,
+          0.5743,
+          "col",
+          "h"
+        ],
+        [
+          0.5654,
+          0.5946,
+          "n",
+          10
+        ],
+        [
+          0.6875,
+          0.7218,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.7129,
+          0.8215,
+          "col",
+          "t"
+        ],
+        [
+          0.9067,
+          0.9362,
+          "dv",
+          "o",
+          1
+        ],
+        [
+          0.9273,
+          1.0,
+          "col",
+          "o"
+        ]
+      ],
+      "vo2_t1_match": [
+        [
+          0.1274,
+          0.5672,
+          "n",
+          245
+        ]
+      ],
+      "vo2_t1_rule": [],
+      "vo2_t1_story1": [],
+      "vo2_t1_story2": [
+        [
+          0.1132,
+          0.2978,
+          "n",
+          245
+        ],
+        [
+          0.5261,
+          0.6665,
+          "n",
+          123
+        ]
+      ],
+      "vo2_t1_take": [
+        [
+          0.1136,
+          0.2022,
+          "dv",
+          "o",
+          3
+        ],
+        [
+          0.1793,
+          0.3842,
+          "col",
+          "o"
+        ],
+        [
+          0.4245,
+          0.4928,
+          "dv",
+          "t",
+          2
+        ],
+        [
+          0.4699,
+          0.6698,
+          "col",
+          "t"
+        ],
+        [
+          0.7657,
+          0.829,
+          "dv",
+          "h",
+          1
+        ],
+        [
+          0.8061,
+          1.0,
+          "col",
+          "h"
+        ]
+      ],
+      "vo2_t3_add1": [
+        [
+          0.0504,
+          0.2701,
+          "n",
+          217
+        ],
+        [
+          0.3104,
+          0.6485,
+          "n",
+          145
+        ],
+        [
+          0.7197,
+          1.0,
+          "n",
+          362
+        ]
+      ],
+      "vo2_t3_add2": [
+        [
+          0.26,
+          0.4623,
+          "n",
+          145
+        ],
+        [
+          0.4822,
+          0.7173,
+          "n",
+          217
+        ],
+        [
+          0.7864,
+          1.0,
+          "n",
+          362
+        ]
+      ],
+      "vo2_t3_family": [],
+      "vo2_t3_intro1": [
+        [
+          0.4651,
+          0.8035,
+          "n",
+          362
+        ]
+      ],
+      "vo2_t3_intro2": [
+        [
+          0.3557,
+          0.6005,
+          "n",
+          217
+        ],
+        [
+          0.6427,
+          1.0,
+          "n",
+          145
+        ]
+      ],
+      "vo2_t3_rule": [],
+      "vo2_t3_slide": [],
+      "vo2_t3_sub1": [
+        [
+          0.044,
+          0.2278,
+          "n",
+          362
+        ],
+        [
+          0.2941,
+          0.5266,
+          "n",
+          145
+        ],
+        [
+          0.7527,
+          1.0,
+          "n",
+          217
+        ]
+      ],
+      "vo2_t3_sub2": [
+        [
+          0.07,
+          0.2664,
+          "n",
+          362
+        ],
+        [
+          0.3157,
+          0.4982,
+          "n",
+          217
+        ],
+        [
+          0.718,
+          1.0,
+          "n",
+          145
+        ]
+      ],
+      "vo3_g1_left": [
+        [
+          0.7416,
+          1.0,
+          "n",
+          222
+        ]
+      ],
+      "vo3_g1_sub": [
+        [
+          0.1581,
+          0.3357,
+          "n",
+          215
+        ]
+      ],
+      "vo3_g1_take_h": [
+        [
+          0.179,
+          0.3451,
+          "dv",
+          "h",
+          2
+        ],
+        [
+          0.2932,
+          0.5736,
+          "col",
+          "h"
+        ]
+      ],
+      "vo3_g1_take_o": [
+        [
+          0.2152,
+          0.4244,
+          "dv",
+          "o",
+          5
+        ],
+        [
+          0.3793,
+          0.6283,
+          "col",
+          "o"
+        ]
+      ],
+      "vo3_g1_take_t": [
+        [
+          0.1916,
+          0.3748,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.3195,
+          0.5514,
+          "col",
+          "t"
+        ]
+      ],
+      "vo3_g2_add_h": [
+        [
+          0.1875,
+          0.5379,
+          "col",
+          "h"
+        ]
+      ],
+      "vo3_g2_add_o": [
+        [
+          0.0987,
+          0.3458,
+          "col",
+          "o"
+        ]
+      ],
+      "vo3_g2_add_t": [
+        [
+          0.2052,
+          0.5633,
+          "col",
+          "t"
+        ]
+      ],
+      "vo3_g2_rm_h": [
+        [
+          0.1789,
+          0.3449,
+          "dv",
+          "h",
+          2
+        ],
+        [
+          0.2931,
+          0.5732,
+          "col",
+          "h"
+        ]
+      ],
+      "vo3_g2_rm_o": [
+        [
+          0.1785,
+          0.3656,
+          "dv",
+          "o",
+          8
+        ],
+        [
+          0.3142,
+          0.5863,
+          "col",
+          "o"
+        ]
+      ],
+      "vo3_g2_rm_t": [
+        [
+          0.192,
+          0.3755,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.3201,
+          0.5524,
+          "col",
+          "t"
+        ]
+      ],
+      "vo4_g4_ask": [
+        [
+          0.065,
+          0.2693,
+          "n",
+          462
+        ],
+        [
+          0.3292,
+          0.5255,
+          "n",
+          452
+        ]
+      ],
+      "vo5_t1_back": [
+        [
+          0.4741,
+          0.6022,
+          "n",
+          122
+        ],
+        [
+          0.7592,
+          0.8902,
+          "n",
+          123
+        ]
+      ],
+      "vo5_t1_intro": [
+        [
+          0.0663,
+          0.2998,
+          "n",
+          245
+        ],
+        [
+          0.6005,
+          0.7777,
+          "n",
+          123
+        ]
+      ],
+      "vo5_t1_left": [
+        [
+          0.3027,
+          1.0,
+          "n",
+          122
+        ]
+      ],
+      "vo5_t1_predict": [
+        [
+          0.3305,
+          0.5011,
+          "n",
+          123
+        ]
+      ],
+      "vo5_t3_add_h": [
+        [
+          0.0674,
+          0.3021,
+          "col",
+          "h"
+        ],
+        [
+          0.2732,
+          0.3881,
+          "d",
+          "h",
+          "a"
+        ],
+        [
+          0.4324,
+          0.6427,
+          "d",
+          "h",
+          "b"
+        ],
+        [
+          0.7825,
+          1.0,
+          "d",
+          "h",
+          "q"
+        ]
+      ],
+      "vo5_t3_add_o": [
+        [
+          0.0665,
+          0.2966,
+          "col",
+          "o"
+        ],
+        [
+          0.2681,
+          0.4222,
+          "d",
+          "o",
+          "a"
+        ],
+        [
+          0.4471,
+          0.6671,
+          "d",
+          "o",
+          "b"
+        ],
+        [
+          0.6386,
+          0.7958,
+          "d",
+          "o",
+          "q"
+        ],
+        [
+          0.7673,
+          1.0,
+          "col",
+          "o"
+        ]
+      ],
+      "vo5_t3_add_t": [
+        [
+          0.0459,
+          0.2223,
+          "col",
+          "t"
+        ],
+        [
+          0.2026,
+          0.335,
+          "d",
+          "t",
+          "a"
+        ],
+        [
+          0.3153,
+          0.4673,
+          "d",
+          "t",
+          "b"
+        ],
+        [
+          0.6492,
+          0.7643,
+          "d",
+          "t",
+          "c"
+        ],
+        [
+          0.7901,
+          0.8575,
+          "d",
+          "t",
+          "q"
+        ],
+        [
+          0.8378,
+          1.0,
+          "col",
+          "t"
+        ]
+      ],
+      "vo5_t3_back": [
+        [
+          0.3546,
+          0.5008,
+          "n",
+          217
+        ],
+        [
+          0.6681,
+          0.8417,
+          "n",
+          145
+        ]
+      ],
+      "vo5_t3_carry_o": [
+        [
+          0.0482,
+          0.1129,
+          "n",
+          10
+        ],
+        [
+          0.0922,
+          0.2017,
+          "col",
+          "o"
+        ],
+        [
+          0.3791,
+          0.4453,
+          "dv",
+          "t",
+          1
+        ],
+        [
+          0.4246,
+          0.5136,
+          "col",
+          "t"
+        ],
+        [
+          0.7312,
+          0.815,
+          "col",
+          "o"
+        ],
+        [
+          0.8831,
+          1.0,
+          "d",
+          "o",
+          "q"
+        ]
+      ],
+      "vo5_t3_intro": [
+        [
+          0.329,
+          0.4601,
+          "n",
+          362
+        ],
+        [
+          0.5052,
+          0.6697,
+          "n",
+          145
+        ],
+        [
+          0.7751,
+          0.9199,
+          "n",
+          217
+        ]
+      ],
+      "vo5_t3_match": [
+        [
+          0.2314,
+          0.4845,
+          "n",
+          362
+        ]
+      ],
+      "vo5_t3_rule": [],
+      "vo6_g1_ask": [
+        [
+          0.0803,
+          0.2254,
+          "n",
+          215
+        ]
+      ],
+      "vo6_g2_ask": [
+        [
+          0.1463,
+          0.3133,
+          "n",
+          218
+        ]
+      ],
+      "vo6_g3_ask": [],
+      "vo6_iv_ask_sum": [],
+      "vo8_iv_judge_ask": [],
+      "vo8_p1_end": [
+        [
+          0.5431,
+          0.7768,
+          "n",
+          586
+        ]
+      ],
+      "vo8_p1_intro": [
+        [
+          0.2543,
+          0.401,
+          "n",
+          586
+        ],
+        [
+          0.437,
+          0.595,
+          "n",
+          243
+        ],
+        [
+          0.6254,
+          0.8345,
+          "n",
+          343
+        ]
+      ],
+      "vo8_p2_end": [
+        [
+          0.3205,
+          0.4749,
+          "n",
+          315
+        ],
+        [
+          0.5024,
+          0.7222,
+          "n",
+          156
+        ],
+        [
+          0.7792,
+          1.0,
+          "n",
+          471
+        ]
+      ],
+      "vo8_p2_fix": [
+        [
+          0.4044,
+          0.5833,
+          "n",
+          315
+        ]
+      ],
+      "vo8_p2_intro": [
+        [
+          0.2962,
+          0.4996,
+          "n",
+          471
+        ],
+        [
+          0.5557,
+          0.7466,
+          "n",
+          156
+        ],
+        [
+          0.7871,
+          1.0,
+          "n",
+          325
+        ]
+      ],
+      "vo8_p3_end": [
+        [
+          0.4346,
+          0.7006,
+          "n",
+          730
+        ]
+      ],
+      "vo8_p3_intro": [
+        [
+          0.2875,
+          0.4909,
+          "n",
+          730
+        ],
+        [
+          0.539,
+          0.7424,
+          "n",
+          384
+        ],
+        [
+          0.7814,
+          1.0,
+          "n",
+          346
+        ]
+      ],
+      "vo8_p4_ask": [],
+      "vo8_p4_copy": [
+        [
+          0.1726,
+          0.3721,
+          "n",
+          423
+        ],
+        [
+          0.4202,
+          0.6176,
+          "n",
+          175
+        ]
+      ],
+      "vo8_p4_correct": [
+        [
+          0.3439,
+          0.6259,
+          "n",
+          248
+        ]
+      ],
+      "vo8_p4_correct_late": [
+        [
+          0.0764,
+          0.4755,
+          "n",
+          248
+        ]
+      ],
+      "vo8_p4_end": [
+        [
+          0.5492,
+          1.0,
+          "n",
+          248
+        ]
+      ],
+      "vo8_p4_intro": [
+        [
+          0.3188,
+          0.5172,
+          "n",
+          248
+        ],
+        [
+          0.5388,
+          0.7439,
+          "n",
+          175
+        ],
+        [
+          0.7904,
+          1.0,
+          "n",
+          423
+        ]
+      ],
+      "vo8_p4_reveal": [
+        [
+          0.1279,
+          1.0,
+          "n",
+          248
+        ]
+      ],
+      "vo8_p5_end": [
+        [
+          0.1523,
+          0.3793,
+          "n",
+          405
+        ]
+      ],
+      "vo8_p5_fill": [
+        [
+          0.2029,
+          0.6302,
+          "n",
+          405
+        ]
+      ],
+      "vo8_p5_intro": [
+        [
+          0.6423,
+          0.7996,
+          "n",
+          258
+        ],
+        [
+          0.831,
+          1.0,
+          "n",
+          147
+        ]
+      ],
+      "vo8_p6_end": [],
+      "vo8_p6_intro": [
+        [
+          0.3005,
+          0.4962,
+          "n",
+          905
+        ],
+        [
+          0.5446,
+          0.7419,
+          "n",
+          467
+        ],
+        [
+          0.7825,
+          1.0,
+          "n",
+          438
+        ]
+      ],
+      "vo8_pt_practice": []
     }
   }
 }

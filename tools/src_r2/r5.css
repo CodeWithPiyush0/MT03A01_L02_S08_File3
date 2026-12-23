@@ -1,0 +1,44 @@
+/* ================= round 5 (2026-12-19): T1-T3 in File2's way - every number in File2's digit cards (.r5c) =================
+   "we need the number in cards like my file1 and file2": one rounded card a digit (File2's .pv-vc .pv-d - 1.08em x 1.4em,
+   white, a light grey edge), the digit in its place's colour; an unknown digit is File2's dashed "?" card; the card said /
+   worked / matched is File2's lit card (yellow, a gold edge). Scoped to the T pages' scene (.r5c): G1-P6 are untouched. */
+.r5c .pvs-vc.pvi-vc{border:none !important;background:none !important;box-shadow:none !important;border-radius:0 !important;padding:0;}
+.r5c .pvs-vc.pvi-vc.pvi-one{gap:.08em !important;justify-content:center;}
+.r5c .pvs-vc.pvi-vc .pv-d.pvs-d{width:1.08em !important;height:1.4em !important;flex:none;border:3px solid #D5D8DF !important;background:#fff !important;
+  box-shadow:0 4px 0 #D9D9D9 !important;border-radius:.28em !important;transition:border-color .25s,background-color .25s,box-shadow .25s,scale .2s;}
+.r5c .pvs-vc.pvs-q .pv-d.pvs-dh{color:#1E56B8;} .r5c .pvs-vc.pvs-q .pv-d.pvs-dt{color:#2E7D0F;} .r5c .pvs-vc.pvs-q .pv-d.pvs-do{color:#C46A00;}
+.r5c .pvs-vc.pvi-vc .pv-d.pvs-d.pv-qd{border:3px dashed #8DB8E8 !important;background:#F4F9FF !important;color:#5A7CAD !important;box-shadow:none !important;}
+.r5c .pvs-vc.pvi-vc .pv-d.pvs-d.g4-say,.r5c .pvs-vc.pvi-vc .pv-d.pvs-d.pvs-on,.r5c .pvs-vc.pvi-vc.r5-lit .pv-d.pvs-d{
+  border-color:#F5B301 !important;background:#FFF6D6 !important;box-shadow:inset 0 0 0 2px #FFD65A,0 4px 0 #E9B320 !important;}
+.r5c .pvs-vc.pvi-vc .pv-d.pvs-d.g4-say{animation:r5Say .75s ease-in-out 1;}
+@keyframes r5Say{0%,100%{scale:1;}40%{scale:1.1;}}
+.r5c .pvs-vc.pvi-vc.r5-lit{animation:r5Lit 1.1s ease-in-out 2;}
+@keyframes r5Lit{0%,100%{scale:1;}50%{scale:1.06;}}
+/* the check's carry (SME T3 step 4: "a small green 1 appears over 217's दहाई digit") - File2's mark, sized to the card */
+.r5c .pvs-ex.pvi-cm{font-size:.5em;}
+.r5c .pvi-sign,.r5c .pvs-minus{color:#0B3D8C;}
+.r5c .pvi-eq{color:#35507A;}
+/* T1's story picture: the sky, the grass, the road; the truck's order (123) in cards on its side */
+.r5-sky{position:absolute;pointer-events:none !important;}
+.r5-sky svg{display:block;}
+.r5c .tk .tk-board .r5-num{position:absolute;}
+/* T2: the bars' numbers in cards; a part taken away hatched (SME T2: "the part taken away is hatched") */
+.r5c .pvi-bar .r5-num{position:relative;z-index:1;}
+.r5c .pvi-bar.r5-hatch{opacity:.6;border-style:dashed;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.85) 0 8px,rgba(255,255,255,0) 8px 16px) !important;}
+.r5c .pvi-bar.r5-hatch .r5-num{opacity:.75;}
+@media (prefers-reduced-motion:reduce){.r5c .pvs-vc.pvi-vc .pv-d.pvs-d.g4-say,.r5c .pvs-vc.pvi-vc.r5-lit{animation:none;}}
+/* (round 5b, 2026-12-22, point 1) T1's story: the picture's layers (the stage's size, cut to the card's inside - nothing they
+   hold can be tapped), the godown's sign, the bright sweep that runs across the rack as it turns into the table; (T3 "यह आई
+   हुई एक") the carried 1 lit while it is said */
+.r5c .r5-view{width:1333px;height:750px;clip-path:inset(62px round 22px);pointer-events:none !important;}
+.r5c .r5-view *{pointer-events:none !important;}
+.r5c .r5-pic svg{display:block;}
+.r5c .r5-sign{padding:4px 26px 10px;border-radius:14px;background:#2E7D4F;border:4px solid #1F5C38;color:#fff;font-family:var(--font-hi);font-weight:800;
+  font-size:40px;line-height:1.2;box-shadow:0 5px 0 #1A4D2F;white-space:nowrap;}
+.r5c .r5-sweep{width:46px;margin-left:-23px;border-radius:24px;pointer-events:none !important;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 45%,rgba(255,230,140,.95) 55%,rgba(255,255,255,0));box-shadow:0 0 28px 10px rgba(255,214,90,.55);}
+.r5c .pvs-ex.pvi-cm{transition:scale .25s;}
+.r5c .pvs-ex.pvi-cm.r5-cm-lit{scale:1.6;}
+.r5c .pvs-ex.pvi-cm.r5-cm-lit b{color:#E08E00 !important;text-shadow:0 0 10px #FFE08A;}
+/* (round 5b, point 2) T2: a part's copy joining the whole / lifted away */
+.r5c .pvi-bar.r5-ghost{pointer-events:none !important;}

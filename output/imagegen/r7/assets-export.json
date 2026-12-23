@@ -1,0 +1,18 @@
+[
+  {
+    "file": "assets/codex/bg_godown.webp",
+    "width": 2666,
+    "height": 1500,
+    "alpha": false,
+    "bytes": 28508,
+    "quality": 88
+  },
+  {
+    "file": "assets/codex/t1_godown.webp",
+    "width": 1200,
+    "height": 1064,
+    "alpha": true,
+    "bytes": 50190,
+    "quality": 88
+  }
+]
